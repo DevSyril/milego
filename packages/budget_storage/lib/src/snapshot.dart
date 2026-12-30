@@ -8,12 +8,34 @@ final class StoredChallenge {
   final ChallengeState state;
 }
 
+/// A purchase the user wants to think about.
+final class PostponedPurchase {
+  PostponedPurchase({
+    required this.id,
+    this.name,
+    required this.price,
+    required this.envelopeId,
+    required this.remindOn,
+  }) {
+    if (price <= 0) {
+      throw ArgumentError.value(price, 'price', 'must be positive');
+    }
+  }
+
+  final String id;
+  final String? name;
+  final int price;
+  final String envelopeId;
+  final Day remindOn;
+}
+
 final class BudgetSettings {
   const BudgetSettings({
     this.startDay = 1,
     this.closedThrough,
     this.shownOn,
     this.shown,
+    this.reconciledOn,
   });
 
   /// First day of the budget month, from 1 to 31.
@@ -25,6 +47,9 @@ final class BudgetSettings {
   /// Last advice shown, and when.
   final Day? shownOn;
   final Advice? shown;
+
+  /// Last time the budget was compared with the real money.
+  final Day? reconciledOn;
 }
 
 /// Everything the app stores. Balances are derived from [journal].
@@ -38,6 +63,7 @@ final class BudgetSnapshot {
     List<Project> projects = const [],
     List<StoredChallenge> challenges = const [],
     Map<String, Day> refusedAdvice = const {},
+    List<PostponedPurchase> postponed = const [],
     this.settings = const BudgetSettings(),
   }) : envelopes = List.unmodifiable(envelopes),
        archivedEnvelopes = List.unmodifiable(archivedEnvelopes),
@@ -45,7 +71,8 @@ final class BudgetSnapshot {
        archivedReserves = List.unmodifiable(archivedReserves),
        projects = List.unmodifiable(projects),
        challenges = List.unmodifiable(challenges),
-       refusedAdvice = Map.unmodifiable(refusedAdvice);
+       refusedAdvice = Map.unmodifiable(refusedAdvice),
+       postponed = List.unmodifiable(postponed);
 
   static final empty = BudgetSnapshot(journal: Journal([]));
 
@@ -66,6 +93,9 @@ final class BudgetSnapshot {
   /// Sorted by week.
   final List<StoredChallenge> challenges;
   final Map<String, Day> refusedAdvice;
+
+  /// Sorted by reminder day.
+  final List<PostponedPurchase> postponed;
   final BudgetSettings settings;
 
   Project? get activeProject => projects.where((p) => p.isActive).firstOrNull;

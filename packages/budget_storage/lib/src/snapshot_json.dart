@@ -18,10 +18,21 @@ Map<String, Object?> snapshotToJson(BudgetSnapshot s) => {
   'projects': [for (final p in s.projects) _project(p)],
   'challenges': [for (final c in s.challenges) _challenge(c)],
   'refusedAdvice': s.refusedAdvice.map((key, day) => MapEntry(key, '$day')),
+  'postponed': [
+    for (final p in s.postponed)
+      {
+        'id': p.id,
+        'name': p.name,
+        'price': p.price,
+        'envelopeId': p.envelopeId,
+        'remindOn': '${p.remindOn}',
+      },
+  ],
   'settings': {
     'startDay': s.settings.startDay,
     'closedThrough': s.settings.closedThrough?.toString(),
     'shownOn': s.settings.shownOn?.toString(),
+    'reconciledOn': s.settings.reconciledOn?.toString(),
     'shown': switch (s.settings.shown) {
       null => null,
       final a => {
@@ -65,10 +76,23 @@ BudgetSnapshot _snapshot(_Json json) {
     refusedAdvice: (json['refusedAdvice'] as _Json).map(
       (key, day) => MapEntry(key, Day.parse(day as String)),
     ),
+    // Older backups lack the fields read with a default here and below.
+    postponed: [
+      if (json['postponed'] != null)
+        for (final p in _list(json, 'postponed'))
+          PostponedPurchase(
+            id: p['id'] as String,
+            name: p['name'] as String?,
+            price: p['price'] as int,
+            envelopeId: p['envelopeId'] as String,
+            remindOn: Day.parse(p['remindOn'] as String),
+          ),
+    ],
     settings: BudgetSettings(
       startDay: startDay,
       closedThrough: _dayOrNull(settings['closedThrough']),
       shownOn: _dayOrNull(settings['shownOn']),
+      reconciledOn: _dayOrNull(settings['reconciledOn']),
       shown: shown == null
           ? null
           : Advice(
@@ -174,6 +198,7 @@ _Json _reserve(Reserve r, bool archived) => {
   'name': r.name,
   'target': r.target,
   'due': '${r.due}',
+  'dueDay': r.dueDay,
   'repeat': r.repeat.name,
   'archived': archived,
 };
@@ -183,6 +208,7 @@ Reserve _reserveFrom(_Json j) => Reserve(
   name: j['name'] as String,
   target: j['target'] as int,
   due: Day.parse(j['due'] as String),
+  dueDay: j['dueDay'] as int?,
   repeat: enumFrom(Repeat.values, j['repeat'] as String, 'repeat'),
 );
 
@@ -192,6 +218,7 @@ _Json _project(Project p) => {
   'target': p.target,
   'plannedMonthly': p.plannedMonthly,
   'createdOn': '${p.createdOn}',
+  'resumedOn': p.resumedOn?.toString(),
   'status': p.status.name,
   'funding': _funding(p.funding),
   'milestones': [
@@ -205,6 +232,7 @@ Project _projectFrom(_Json j) => Project(
   target: j['target'] as int,
   plannedMonthly: j['plannedMonthly'] as int,
   createdOn: Day.parse(j['createdOn'] as String),
+  resumedOn: _dayOrNull(j['resumedOn']),
   status: enumFrom(ProjectStatus.values, j['status'] as String, 'status'),
   funding: _fundingFrom(j['funding']),
   milestones: [

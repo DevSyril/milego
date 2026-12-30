@@ -83,6 +83,7 @@ Reserve reserveFrom(ReserveRow r) => Reserve(
   name: r.name,
   target: r.target,
   due: Day.parse(r.due),
+  dueDay: r.dueDay,
   repeat: enumFrom(Repeat.values, r.repeat, 'reserves.repeat'),
 );
 
@@ -92,6 +93,7 @@ Project projectFrom(ProjectRow r, List<MilestoneRow> milestones) => Project(
   target: r.target,
   plannedMonthly: r.plannedMonthly,
   createdOn: Day.parse(r.createdOn),
+  resumedOn: _dayOrNull(r.resumedOn),
   status: enumFrom(ProjectStatus.values, r.status, 'projects.status'),
   funding: fundingFrom(r.fundingKind, r.fundingValue),
   milestones: [for (final m in milestones) Milestone(m.name, m.amount)],
@@ -121,6 +123,7 @@ BudgetSettings settingsFrom(SettingsRow? r) {
             r.shownTarget!,
             r.shownAmount!,
           ),
+    reconciledOn: _dayOrNull(r.reconciledOn),
   );
 }
 
@@ -147,6 +150,7 @@ ReservesCompanion reserveRow(Reserve r, {bool archived = false}) =>
       name: r.name,
       target: r.target,
       due: '${r.due}',
+      dueDay: r.dueDay,
       repeat: r.repeat.name,
       archived: archived,
     );
@@ -159,6 +163,7 @@ ProjectsCompanion projectRow(Project p) {
     target: p.target,
     plannedMonthly: p.plannedMonthly,
     createdOn: '${p.createdOn}',
+    resumedOn: Value(p.resumedOn?.toString()),
     status: p.status.name,
     fundingKind: kind,
     fundingValue: Value(value),
@@ -193,4 +198,22 @@ SettingsCompanion settingsRow(BudgetSettings s) => SettingsCompanion.insert(
   shownRule: Value(s.shown?.rule.name),
   shownTarget: Value(s.shown?.targetId),
   shownAmount: Value(s.shown?.amount),
+  reconciledOn: Value(s.reconciledOn?.toString()),
 );
+
+PostponedPurchase postponedFrom(PostponedRow r) => PostponedPurchase(
+  id: r.id,
+  name: r.name,
+  price: r.price,
+  envelopeId: r.envelopeId,
+  remindOn: Day.parse(r.remindOn),
+);
+
+PostponedPurchasesCompanion postponedRow(PostponedPurchase p) =>
+    PostponedPurchasesCompanion.insert(
+      id: p.id,
+      name: Value(p.name),
+      price: p.price,
+      envelopeId: p.envelopeId,
+      remindOn: '${p.remindOn}',
+    );

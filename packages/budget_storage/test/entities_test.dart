@@ -1,4 +1,5 @@
-import 'package:budget_engine/budget_engine.dart' hide payReserve;
+import 'package:budget_engine/budget_engine.dart'
+    hide payReserve, settleChallenge;
 import 'package:budget_storage/budget_storage.dart';
 import 'package:test/test.dart';
 
@@ -62,6 +63,10 @@ void main() {
     }
     await repo.setStartDay(full.settings.startDay);
     await repo.markAdviceShown(full.settings.shown!, full.settings.shownOn!);
+    await repo.reconcileBudget([], full.settings.reconciledOn!);
+    for (final p in full.postponed.reversed) {
+      await repo.postpone(p);
+    }
     await repo.closeEndedPeriods(Day(2027, 5, 1));
 
     final loaded = await repo.load();
@@ -293,5 +298,135 @@ void main() {
     expect((await repo.load()).envelopes.map((e) => e.id), ['c', 'a', 'b']);
     await expectLater(repo.reorderEnvelopes(['a', 'b']), throwsArgumentError);
     expect((await repo.load()).envelopes.map((e) => e.id), ['c', 'a', 'b']);
+  });
+
+  group('la boucle', () {
+    final moto = project('moto').pocket;
+    Future<void> fund(Pocket to) =>
+        repo.record([opening(5000, today), transfer(5000, today, to)]);
+
+    test('un défi se règle une seule fois', () async {
+      await repo.saveEnvelope(leisure(Leftover.carryOver));
+      await repo.saveProject(project('moto'));
+      await fund(fun);
+      final c = challenge(Day(2027, 4, 5));
+      await repo.saveChallenge(c, ChallengeState.active);
+      List<Movement> transferred() => [
+        Movement(
+          id: newId(),
+          kind: MovementKind.transfer,
+          date: Day(2027, 4, 12),
+          amount: 100,
+          from: fun,
+          to: moto,
+        ),
+      ];
+      await repo.settleChallenge(c, transferred());
+      await expectLater(
+        repo.settleChallenge(c, transferred()),
+        throwsStateError,
+      );
+      final s = await repo.load();
+      expect(s.journal.balance(moto), 100);
+      expect(s.challenges.single.state, ChallengeState.settled);
+    });
+
+    test('la fin d\'un projet est tout ou rien', () async {
+      final p = project('moto');
+      await repo.saveProject(p);
+      await fund(moto);
+      final done = p.copyWith(status: ProjectStatus.completed);
+      final twice = opening(1, today);
+      await expectLater(
+        repo.closeProject(done, [twice, twice]),
+        throwsA(isA<StorageException>()),
+      );
+      expect((await repo.load()).activeProject, isNotNull);
+
+      final end = finishProject(
+        project: p,
+        paid: 3000,
+        journal: (await repo.load()).journal,
+        on: today,
+        newId: newId,
+      );
+      await repo.closeProject(done, end);
+      var s = await repo.load();
+      expect(s.activeProject, isNull);
+      expect(s.journal.balance(Pocket.unallocated), 2000);
+
+      await repo.revert(undo: [end.first.operationId], project: p);
+      s = await repo.load();
+      expect(s.activeProject!.id, 'moto');
+      expect(s.journal.balance(moto), 5000);
+    });
+
+    test('annuler un paiement remet l\'échéance', () async {
+      final r = Reserve(
+        id: 'r',
+        name: 'Taxe',
+        target: 5000,
+        due: Day(2027, 5, 31),
+        repeat: Repeat.quarterly,
+      );
+      await repo.saveReserve(r);
+      await fund(r.pocket);
+      final id = await repo.payReserve(
+        r,
+        amount: 5000,
+        on: today,
+        newId: newId,
+      );
+      expect((await repo.load()).reserves.single.due, Day(2027, 8, 31));
+      await repo.revert(undo: [id], reserve: r);
+      final s = await repo.load();
+      expect(s.reserves.single.due, r.due);
+      expect(s.journal.balance(r.pocket), 5000);
+    });
+
+    test('un achat remis à plus tard disparaît une fois fait', () async {
+      final wait = PostponedPurchase(
+        id: 'w',
+        price: 700,
+        envelopeId: 'loisirs',
+        remindOn: Day(2027, 4, 3),
+      );
+      await repo.saveEnvelope(leisure(Leftover.carryOver));
+      await fund(fun);
+      await repo.postpone(wait);
+      final same = opening(1, today);
+      await expectLater(
+        repo.recordPurchase([same, same], postponedId: 'w'),
+        throwsA(isA<StorageException>()),
+      );
+      expect((await repo.load()).postponed.single.price, 700);
+      await repo.recordPurchase(
+        spend(from: fun, amount: 700, on: today, newId: newId),
+        postponedId: 'w',
+      );
+      expect((await repo.load()).postponed, isEmpty);
+
+      await repo.postpone(wait);
+      await repo.dropPostponed('w');
+      await repo.dropPostponed('w');
+      expect((await repo.load()).postponed, isEmpty);
+    });
+
+    test('faire le point retient sa date, même sans écart', () async {
+      await repo.reconcileBudget([], today);
+      expect((await repo.load()).settings.reconciledOn, today);
+    });
+
+    test('prix impossible', () {
+      expect(
+        () => PostponedPurchase(
+          id: 'w',
+          price: 0,
+          envelopeId: 'e',
+          remindOn: today,
+        ),
+        throwsArgumentError,
+      );
+    });
   });
 }

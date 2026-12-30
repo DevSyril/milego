@@ -1,4 +1,5 @@
-import 'package:budget_engine/budget_engine.dart' hide payReserve;
+import 'package:budget_engine/budget_engine.dart'
+    hide payReserve, settleChallenge;
 import 'package:budget_engine/budget_engine.dart' as engine show payReserve;
 import 'package:drift/drift.dart';
 
@@ -47,6 +48,12 @@ final class BudgetRepository {
     final refusals = await (_db.select(
       _db.adviceRefusals,
     )..orderBy([(t) => OrderingTerm(expression: t.key)])).get();
+    final postponed =
+        await (_db.select(_db.postponedPurchases)..orderBy([
+              (t) => OrderingTerm(expression: t.remindOn),
+              (t) => OrderingTerm(expression: t.id),
+            ]))
+            .get();
     final settings = await _db.select(_db.settings).getSingleOrNull();
 
     return BudgetSnapshot(
@@ -76,6 +83,7 @@ final class BudgetRepository {
       ],
       challenges: [for (final r in challenges) challengeFrom(r)],
       refusedAdvice: {for (final r in refusals) r.key: Day.parse(r.refusedOn)},
+      postponed: [for (final r in postponed) postponedFrom(r)],
       settings: settingsFrom(settings),
     );
   });
@@ -116,7 +124,7 @@ final class BudgetRepository {
   /// Removes every movement of one user action.
   ///
   /// Undoing the payment of a repeating reserve does not bring its previous
-  /// due date back: save the previous [Reserve] again for that.
+  /// due date back: use [revert] with the previous [Reserve] for that.
   Future<void> undoOperation(String operationId) => _transaction(() async {
     final removed = await (_db.delete(
       _db.movements,
@@ -126,17 +134,22 @@ final class BudgetRepository {
   });
 
   /// Takes back a whole user action at once: removes the operations of
-  /// [undo], then puts back [restore] and the previous state of [replace].
+  /// [undo], then puts back [restore] and the previous state of [replace],
+  /// [reserve] and [project].
   Future<void> revert({
     List<String> undo = const [],
     List<Movement> restore = const [],
     Movement? replace,
+    Reserve? reserve,
+    Project? project,
   }) => _transaction(() async {
     for (final id in undo) {
       await undoOperation(id);
     }
     await record(restore);
     if (replace != null) await replaceMovement(replace);
+    if (reserve != null) await saveReserve(reserve);
+    if (project != null) await saveProject(project);
   });
 
   /// Creates or replaces an active envelope.
@@ -196,6 +209,42 @@ final class BudgetRepository {
     await _db.batch((b) => b.insertAll(_db.milestones, milestoneRows(p)));
   });
 
+  /// Records the last [movements] of [p], saved with its new status.
+  Future<void> closeProject(Project p, List<Movement> movements) =>
+      _transaction(() async {
+        await record(movements);
+        await saveProject(p);
+      });
+
+  /// Keeps a purchase in mind until its reminder day.
+  Future<void> postpone(PostponedPurchase p) => _transaction(
+    () => _db
+        .into(_db.postponedPurchases)
+        .insertOnConflictUpdate(postponedRow(p)),
+  );
+
+  Future<void> dropPostponed(String id) => _transaction(
+    () => (_db.delete(
+      _db.postponedPurchases,
+    )..where((t) => t.id.equals(id))).go(),
+  );
+
+  /// Records a purchase, and forgets that it was postponed.
+  Future<void> recordPurchase(
+    List<Movement> movements, {
+    String? postponedId,
+  }) => _transaction(() async {
+    await record(movements);
+    if (postponedId != null) await dropPostponed(postponedId);
+  });
+
+  /// Records the gap found on [on], if any, and that the budget was checked.
+  Future<void> reconcileBudget(List<Movement> movements, Day on) =>
+      _transaction(() async {
+        await record(movements);
+        await _updateSettings(SettingsCompanion(reconciledOn: Value('$on')));
+      });
+
   Future<void> setStartDay(int startDay) async {
     if (startDay < 1 || startDay > 31) {
       throw ArgumentError.value(startDay, 'startDay', 'must be 1 to 31');
@@ -235,6 +284,17 @@ final class BudgetRepository {
             .insertOnConflictUpdate(challengeRow(c, state));
       });
 
+  /// Ends an active challenge with the [movements] it leads to, only once.
+  Future<void> settleChallenge(Challenge c, List<Movement> movements) =>
+      _transaction(() async {
+        final active = (await load()).activeChallenge;
+        if (active?.envelopeId != c.envelopeId || active?.week != c.week) {
+          throw StateError('This challenge is not active');
+        }
+        await record(movements);
+        await saveChallenge(c, ChallengeState.settled);
+      });
+
   /// Handles the money left in every period ended before [today]. Safe to
   /// call at each launch, even if the phone clock went back.
   Future<void> closeEndedPeriods(Day today) => _transaction(() async {
@@ -261,8 +321,9 @@ final class BudgetRepository {
     );
   });
 
-  /// Pays [r], then moves it to its next due date or archives it.
-  Future<void> payReserve(
+  /// Pays [r], then moves it to its next due date or archives it. Returns
+  /// the id of the operation.
+  Future<String> payReserve(
     Reserve r, {
     required int amount,
     required Day on,
@@ -280,6 +341,7 @@ final class BudgetRepository {
     await record(payment.movements);
     final next = payment.next;
     await (next == null ? archiveReserve(r.id) : saveReserve(next));
+    return payment.movements.first.operationId;
   });
 
   /// Replaces all the data, for example with an imported backup.
@@ -294,6 +356,7 @@ final class BudgetRepository {
         _db.challenges,
         _db.adviceRefusals,
         _db.settings,
+        _db.postponedPurchases,
       ]) {
         b.deleteAll(table);
       }
@@ -315,6 +378,7 @@ final class BudgetRepository {
         for (final MapEntry(:key, value: day) in s.refusedAdvice.entries)
           AdviceRefusalsCompanion.insert(key: key, refusedOn: '$day'),
       ]);
+      b.insertAll(_db.postponedPurchases, s.postponed.map(postponedRow));
       b.insert(_db.settings, settingsRow(s.settings));
     });
   });

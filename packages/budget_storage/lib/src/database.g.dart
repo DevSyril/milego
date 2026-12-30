@@ -1454,6 +1454,15 @@ class $ReservesTable extends Reserves
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _dueDayMeta = const VerificationMeta('dueDay');
+  @override
+  late final GeneratedColumn<int> dueDay = GeneratedColumn<int>(
+    'due_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _repeatMeta = const VerificationMeta('repeat');
   @override
   late final GeneratedColumn<String> repeat = GeneratedColumn<String>(
@@ -1483,6 +1492,7 @@ class $ReservesTable extends Reserves
     name,
     target,
     due,
+    dueDay,
     repeat,
     archived,
   ];
@@ -1527,6 +1537,14 @@ class $ReservesTable extends Reserves
     } else if (isInserting) {
       context.missing(_dueMeta);
     }
+    if (data.containsKey('due_day')) {
+      context.handle(
+        _dueDayMeta,
+        dueDay.isAcceptableOrUnknown(data['due_day']!, _dueDayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueDayMeta);
+    }
     if (data.containsKey('repeat')) {
       context.handle(
         _repeatMeta,
@@ -1568,6 +1586,10 @@ class $ReservesTable extends Reserves
         DriftSqlType.string,
         data['${effectivePrefix}due'],
       )!,
+      dueDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_day'],
+      )!,
       repeat: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}repeat'],
@@ -1590,6 +1612,7 @@ class ReserveRow extends DataClass implements Insertable<ReserveRow> {
   final String name;
   final int target;
   final String due;
+  final int dueDay;
   final String repeat;
   final bool archived;
   const ReserveRow({
@@ -1597,6 +1620,7 @@ class ReserveRow extends DataClass implements Insertable<ReserveRow> {
     required this.name,
     required this.target,
     required this.due,
+    required this.dueDay,
     required this.repeat,
     required this.archived,
   });
@@ -1607,6 +1631,7 @@ class ReserveRow extends DataClass implements Insertable<ReserveRow> {
     map['name'] = Variable<String>(name);
     map['target'] = Variable<int>(target);
     map['due'] = Variable<String>(due);
+    map['due_day'] = Variable<int>(dueDay);
     map['repeat'] = Variable<String>(repeat);
     map['archived'] = Variable<bool>(archived);
     return map;
@@ -1618,6 +1643,7 @@ class ReserveRow extends DataClass implements Insertable<ReserveRow> {
       name: Value(name),
       target: Value(target),
       due: Value(due),
+      dueDay: Value(dueDay),
       repeat: Value(repeat),
       archived: Value(archived),
     );
@@ -1633,6 +1659,7 @@ class ReserveRow extends DataClass implements Insertable<ReserveRow> {
       name: serializer.fromJson<String>(json['name']),
       target: serializer.fromJson<int>(json['target']),
       due: serializer.fromJson<String>(json['due']),
+      dueDay: serializer.fromJson<int>(json['dueDay']),
       repeat: serializer.fromJson<String>(json['repeat']),
       archived: serializer.fromJson<bool>(json['archived']),
     );
@@ -1645,6 +1672,7 @@ class ReserveRow extends DataClass implements Insertable<ReserveRow> {
       'name': serializer.toJson<String>(name),
       'target': serializer.toJson<int>(target),
       'due': serializer.toJson<String>(due),
+      'dueDay': serializer.toJson<int>(dueDay),
       'repeat': serializer.toJson<String>(repeat),
       'archived': serializer.toJson<bool>(archived),
     };
@@ -1655,6 +1683,7 @@ class ReserveRow extends DataClass implements Insertable<ReserveRow> {
     String? name,
     int? target,
     String? due,
+    int? dueDay,
     String? repeat,
     bool? archived,
   }) => ReserveRow(
@@ -1662,6 +1691,7 @@ class ReserveRow extends DataClass implements Insertable<ReserveRow> {
     name: name ?? this.name,
     target: target ?? this.target,
     due: due ?? this.due,
+    dueDay: dueDay ?? this.dueDay,
     repeat: repeat ?? this.repeat,
     archived: archived ?? this.archived,
   );
@@ -1671,6 +1701,7 @@ class ReserveRow extends DataClass implements Insertable<ReserveRow> {
       name: data.name.present ? data.name.value : this.name,
       target: data.target.present ? data.target.value : this.target,
       due: data.due.present ? data.due.value : this.due,
+      dueDay: data.dueDay.present ? data.dueDay.value : this.dueDay,
       repeat: data.repeat.present ? data.repeat.value : this.repeat,
       archived: data.archived.present ? data.archived.value : this.archived,
     );
@@ -1683,6 +1714,7 @@ class ReserveRow extends DataClass implements Insertable<ReserveRow> {
           ..write('name: $name, ')
           ..write('target: $target, ')
           ..write('due: $due, ')
+          ..write('dueDay: $dueDay, ')
           ..write('repeat: $repeat, ')
           ..write('archived: $archived')
           ..write(')'))
@@ -1690,7 +1722,8 @@ class ReserveRow extends DataClass implements Insertable<ReserveRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, name, target, due, repeat, archived);
+  int get hashCode =>
+      Object.hash(id, name, target, due, dueDay, repeat, archived);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1699,6 +1732,7 @@ class ReserveRow extends DataClass implements Insertable<ReserveRow> {
           other.name == this.name &&
           other.target == this.target &&
           other.due == this.due &&
+          other.dueDay == this.dueDay &&
           other.repeat == this.repeat &&
           other.archived == this.archived);
 }
@@ -1708,6 +1742,7 @@ class ReservesCompanion extends UpdateCompanion<ReserveRow> {
   final Value<String> name;
   final Value<int> target;
   final Value<String> due;
+  final Value<int> dueDay;
   final Value<String> repeat;
   final Value<bool> archived;
   final Value<int> rowid;
@@ -1716,6 +1751,7 @@ class ReservesCompanion extends UpdateCompanion<ReserveRow> {
     this.name = const Value.absent(),
     this.target = const Value.absent(),
     this.due = const Value.absent(),
+    this.dueDay = const Value.absent(),
     this.repeat = const Value.absent(),
     this.archived = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1725,6 +1761,7 @@ class ReservesCompanion extends UpdateCompanion<ReserveRow> {
     required String name,
     required int target,
     required String due,
+    required int dueDay,
     required String repeat,
     required bool archived,
     this.rowid = const Value.absent(),
@@ -1732,6 +1769,7 @@ class ReservesCompanion extends UpdateCompanion<ReserveRow> {
        name = Value(name),
        target = Value(target),
        due = Value(due),
+       dueDay = Value(dueDay),
        repeat = Value(repeat),
        archived = Value(archived);
   static Insertable<ReserveRow> custom({
@@ -1739,6 +1777,7 @@ class ReservesCompanion extends UpdateCompanion<ReserveRow> {
     Expression<String>? name,
     Expression<int>? target,
     Expression<String>? due,
+    Expression<int>? dueDay,
     Expression<String>? repeat,
     Expression<bool>? archived,
     Expression<int>? rowid,
@@ -1748,6 +1787,7 @@ class ReservesCompanion extends UpdateCompanion<ReserveRow> {
       if (name != null) 'name': name,
       if (target != null) 'target': target,
       if (due != null) 'due': due,
+      if (dueDay != null) 'due_day': dueDay,
       if (repeat != null) 'repeat': repeat,
       if (archived != null) 'archived': archived,
       if (rowid != null) 'rowid': rowid,
@@ -1759,6 +1799,7 @@ class ReservesCompanion extends UpdateCompanion<ReserveRow> {
     Value<String>? name,
     Value<int>? target,
     Value<String>? due,
+    Value<int>? dueDay,
     Value<String>? repeat,
     Value<bool>? archived,
     Value<int>? rowid,
@@ -1768,6 +1809,7 @@ class ReservesCompanion extends UpdateCompanion<ReserveRow> {
       name: name ?? this.name,
       target: target ?? this.target,
       due: due ?? this.due,
+      dueDay: dueDay ?? this.dueDay,
       repeat: repeat ?? this.repeat,
       archived: archived ?? this.archived,
       rowid: rowid ?? this.rowid,
@@ -1789,6 +1831,9 @@ class ReservesCompanion extends UpdateCompanion<ReserveRow> {
     if (due.present) {
       map['due'] = Variable<String>(due.value);
     }
+    if (dueDay.present) {
+      map['due_day'] = Variable<int>(dueDay.value);
+    }
     if (repeat.present) {
       map['repeat'] = Variable<String>(repeat.value);
     }
@@ -1808,6 +1853,7 @@ class ReservesCompanion extends UpdateCompanion<ReserveRow> {
           ..write('name: $name, ')
           ..write('target: $target, ')
           ..write('due: $due, ')
+          ..write('dueDay: $dueDay, ')
           ..write('repeat: $repeat, ')
           ..write('archived: $archived, ')
           ..write('rowid: $rowid')
@@ -1871,6 +1917,17 @@ class $ProjectsTable extends Projects
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _resumedOnMeta = const VerificationMeta(
+    'resumedOn',
+  );
+  @override
+  late final GeneratedColumn<String> resumedOn = GeneratedColumn<String>(
+    'resumed_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
   late final GeneratedColumn<String> status = GeneratedColumn<String>(
@@ -1909,6 +1966,7 @@ class $ProjectsTable extends Projects
     target,
     plannedMonthly,
     createdOn,
+    resumedOn,
     status,
     fundingKind,
     fundingValue,
@@ -1964,6 +2022,12 @@ class $ProjectsTable extends Projects
       );
     } else if (isInserting) {
       context.missing(_createdOnMeta);
+    }
+    if (data.containsKey('resumed_on')) {
+      context.handle(
+        _resumedOnMeta,
+        resumedOn.isAcceptableOrUnknown(data['resumed_on']!, _resumedOnMeta),
+      );
     }
     if (data.containsKey('status')) {
       context.handle(
@@ -2022,6 +2086,10 @@ class $ProjectsTable extends Projects
         DriftSqlType.string,
         data['${effectivePrefix}created_on'],
       )!,
+      resumedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}resumed_on'],
+      ),
       status: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}status'],
@@ -2049,6 +2117,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
   final int target;
   final int plannedMonthly;
   final String createdOn;
+  final String? resumedOn;
   final String status;
   final String fundingKind;
   final int? fundingValue;
@@ -2058,6 +2127,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     required this.target,
     required this.plannedMonthly,
     required this.createdOn,
+    this.resumedOn,
     required this.status,
     required this.fundingKind,
     this.fundingValue,
@@ -2070,6 +2140,9 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     map['target'] = Variable<int>(target);
     map['planned_monthly'] = Variable<int>(plannedMonthly);
     map['created_on'] = Variable<String>(createdOn);
+    if (!nullToAbsent || resumedOn != null) {
+      map['resumed_on'] = Variable<String>(resumedOn);
+    }
     map['status'] = Variable<String>(status);
     map['funding_kind'] = Variable<String>(fundingKind);
     if (!nullToAbsent || fundingValue != null) {
@@ -2085,6 +2158,9 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
       target: Value(target),
       plannedMonthly: Value(plannedMonthly),
       createdOn: Value(createdOn),
+      resumedOn: resumedOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(resumedOn),
       status: Value(status),
       fundingKind: Value(fundingKind),
       fundingValue: fundingValue == null && nullToAbsent
@@ -2104,6 +2180,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
       target: serializer.fromJson<int>(json['target']),
       plannedMonthly: serializer.fromJson<int>(json['plannedMonthly']),
       createdOn: serializer.fromJson<String>(json['createdOn']),
+      resumedOn: serializer.fromJson<String?>(json['resumedOn']),
       status: serializer.fromJson<String>(json['status']),
       fundingKind: serializer.fromJson<String>(json['fundingKind']),
       fundingValue: serializer.fromJson<int?>(json['fundingValue']),
@@ -2118,6 +2195,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
       'target': serializer.toJson<int>(target),
       'plannedMonthly': serializer.toJson<int>(plannedMonthly),
       'createdOn': serializer.toJson<String>(createdOn),
+      'resumedOn': serializer.toJson<String?>(resumedOn),
       'status': serializer.toJson<String>(status),
       'fundingKind': serializer.toJson<String>(fundingKind),
       'fundingValue': serializer.toJson<int?>(fundingValue),
@@ -2130,6 +2208,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     int? target,
     int? plannedMonthly,
     String? createdOn,
+    Value<String?> resumedOn = const Value.absent(),
     String? status,
     String? fundingKind,
     Value<int?> fundingValue = const Value.absent(),
@@ -2139,6 +2218,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     target: target ?? this.target,
     plannedMonthly: plannedMonthly ?? this.plannedMonthly,
     createdOn: createdOn ?? this.createdOn,
+    resumedOn: resumedOn.present ? resumedOn.value : this.resumedOn,
     status: status ?? this.status,
     fundingKind: fundingKind ?? this.fundingKind,
     fundingValue: fundingValue.present ? fundingValue.value : this.fundingValue,
@@ -2152,6 +2232,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
           ? data.plannedMonthly.value
           : this.plannedMonthly,
       createdOn: data.createdOn.present ? data.createdOn.value : this.createdOn,
+      resumedOn: data.resumedOn.present ? data.resumedOn.value : this.resumedOn,
       status: data.status.present ? data.status.value : this.status,
       fundingKind: data.fundingKind.present
           ? data.fundingKind.value
@@ -2170,6 +2251,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
           ..write('target: $target, ')
           ..write('plannedMonthly: $plannedMonthly, ')
           ..write('createdOn: $createdOn, ')
+          ..write('resumedOn: $resumedOn, ')
           ..write('status: $status, ')
           ..write('fundingKind: $fundingKind, ')
           ..write('fundingValue: $fundingValue')
@@ -2184,6 +2266,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     target,
     plannedMonthly,
     createdOn,
+    resumedOn,
     status,
     fundingKind,
     fundingValue,
@@ -2197,6 +2280,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
           other.target == this.target &&
           other.plannedMonthly == this.plannedMonthly &&
           other.createdOn == this.createdOn &&
+          other.resumedOn == this.resumedOn &&
           other.status == this.status &&
           other.fundingKind == this.fundingKind &&
           other.fundingValue == this.fundingValue);
@@ -2208,6 +2292,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
   final Value<int> target;
   final Value<int> plannedMonthly;
   final Value<String> createdOn;
+  final Value<String?> resumedOn;
   final Value<String> status;
   final Value<String> fundingKind;
   final Value<int?> fundingValue;
@@ -2218,6 +2303,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     this.target = const Value.absent(),
     this.plannedMonthly = const Value.absent(),
     this.createdOn = const Value.absent(),
+    this.resumedOn = const Value.absent(),
     this.status = const Value.absent(),
     this.fundingKind = const Value.absent(),
     this.fundingValue = const Value.absent(),
@@ -2229,6 +2315,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     required int target,
     required int plannedMonthly,
     required String createdOn,
+    this.resumedOn = const Value.absent(),
     required String status,
     required String fundingKind,
     this.fundingValue = const Value.absent(),
@@ -2246,6 +2333,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     Expression<int>? target,
     Expression<int>? plannedMonthly,
     Expression<String>? createdOn,
+    Expression<String>? resumedOn,
     Expression<String>? status,
     Expression<String>? fundingKind,
     Expression<int>? fundingValue,
@@ -2257,6 +2345,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
       if (target != null) 'target': target,
       if (plannedMonthly != null) 'planned_monthly': plannedMonthly,
       if (createdOn != null) 'created_on': createdOn,
+      if (resumedOn != null) 'resumed_on': resumedOn,
       if (status != null) 'status': status,
       if (fundingKind != null) 'funding_kind': fundingKind,
       if (fundingValue != null) 'funding_value': fundingValue,
@@ -2270,6 +2359,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     Value<int>? target,
     Value<int>? plannedMonthly,
     Value<String>? createdOn,
+    Value<String?>? resumedOn,
     Value<String>? status,
     Value<String>? fundingKind,
     Value<int?>? fundingValue,
@@ -2281,6 +2371,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
       target: target ?? this.target,
       plannedMonthly: plannedMonthly ?? this.plannedMonthly,
       createdOn: createdOn ?? this.createdOn,
+      resumedOn: resumedOn ?? this.resumedOn,
       status: status ?? this.status,
       fundingKind: fundingKind ?? this.fundingKind,
       fundingValue: fundingValue ?? this.fundingValue,
@@ -2306,6 +2397,9 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     if (createdOn.present) {
       map['created_on'] = Variable<String>(createdOn.value);
     }
+    if (resumedOn.present) {
+      map['resumed_on'] = Variable<String>(resumedOn.value);
+    }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
     }
@@ -2329,6 +2423,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
           ..write('target: $target, ')
           ..write('plannedMonthly: $plannedMonthly, ')
           ..write('createdOn: $createdOn, ')
+          ..write('resumedOn: $resumedOn, ')
           ..write('status: $status, ')
           ..write('fundingKind: $fundingKind, ')
           ..write('fundingValue: $fundingValue, ')
@@ -3363,6 +3458,17 @@ class $SettingsTable extends Settings
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _reconciledOnMeta = const VerificationMeta(
+    'reconciledOn',
+  );
+  @override
+  late final GeneratedColumn<String> reconciledOn = GeneratedColumn<String>(
+    'reconciled_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3372,6 +3478,7 @@ class $SettingsTable extends Settings
     shownRule,
     shownTarget,
     shownAmount,
+    reconciledOn,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3435,6 +3542,15 @@ class $SettingsTable extends Settings
         ),
       );
     }
+    if (data.containsKey('reconciled_on')) {
+      context.handle(
+        _reconciledOnMeta,
+        reconciledOn.isAcceptableOrUnknown(
+          data['reconciled_on']!,
+          _reconciledOnMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3472,6 +3588,10 @@ class $SettingsTable extends Settings
         DriftSqlType.int,
         data['${effectivePrefix}shown_amount'],
       ),
+      reconciledOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reconciled_on'],
+      ),
     );
   }
 
@@ -3489,6 +3609,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
   final String? shownRule;
   final String? shownTarget;
   final int? shownAmount;
+  final String? reconciledOn;
   const SettingsRow({
     required this.id,
     required this.startDay,
@@ -3497,6 +3618,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     this.shownRule,
     this.shownTarget,
     this.shownAmount,
+    this.reconciledOn,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3517,6 +3639,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     }
     if (!nullToAbsent || shownAmount != null) {
       map['shown_amount'] = Variable<int>(shownAmount);
+    }
+    if (!nullToAbsent || reconciledOn != null) {
+      map['reconciled_on'] = Variable<String>(reconciledOn);
     }
     return map;
   }
@@ -3540,6 +3665,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       shownAmount: shownAmount == null && nullToAbsent
           ? const Value.absent()
           : Value(shownAmount),
+      reconciledOn: reconciledOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reconciledOn),
     );
   }
 
@@ -3556,6 +3684,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       shownRule: serializer.fromJson<String?>(json['shownRule']),
       shownTarget: serializer.fromJson<String?>(json['shownTarget']),
       shownAmount: serializer.fromJson<int?>(json['shownAmount']),
+      reconciledOn: serializer.fromJson<String?>(json['reconciledOn']),
     );
   }
   @override
@@ -3569,6 +3698,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       'shownRule': serializer.toJson<String?>(shownRule),
       'shownTarget': serializer.toJson<String?>(shownTarget),
       'shownAmount': serializer.toJson<int?>(shownAmount),
+      'reconciledOn': serializer.toJson<String?>(reconciledOn),
     };
   }
 
@@ -3580,6 +3710,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     Value<String?> shownRule = const Value.absent(),
     Value<String?> shownTarget = const Value.absent(),
     Value<int?> shownAmount = const Value.absent(),
+    Value<String?> reconciledOn = const Value.absent(),
   }) => SettingsRow(
     id: id ?? this.id,
     startDay: startDay ?? this.startDay,
@@ -3590,6 +3721,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     shownRule: shownRule.present ? shownRule.value : this.shownRule,
     shownTarget: shownTarget.present ? shownTarget.value : this.shownTarget,
     shownAmount: shownAmount.present ? shownAmount.value : this.shownAmount,
+    reconciledOn: reconciledOn.present ? reconciledOn.value : this.reconciledOn,
   );
   SettingsRow copyWithCompanion(SettingsCompanion data) {
     return SettingsRow(
@@ -3606,6 +3738,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       shownAmount: data.shownAmount.present
           ? data.shownAmount.value
           : this.shownAmount,
+      reconciledOn: data.reconciledOn.present
+          ? data.reconciledOn.value
+          : this.reconciledOn,
     );
   }
 
@@ -3618,7 +3753,8 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
           ..write('shownOn: $shownOn, ')
           ..write('shownRule: $shownRule, ')
           ..write('shownTarget: $shownTarget, ')
-          ..write('shownAmount: $shownAmount')
+          ..write('shownAmount: $shownAmount, ')
+          ..write('reconciledOn: $reconciledOn')
           ..write(')'))
         .toString();
   }
@@ -3632,6 +3768,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     shownRule,
     shownTarget,
     shownAmount,
+    reconciledOn,
   );
   @override
   bool operator ==(Object other) =>
@@ -3643,7 +3780,8 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
           other.shownOn == this.shownOn &&
           other.shownRule == this.shownRule &&
           other.shownTarget == this.shownTarget &&
-          other.shownAmount == this.shownAmount);
+          other.shownAmount == this.shownAmount &&
+          other.reconciledOn == this.reconciledOn);
 }
 
 class SettingsCompanion extends UpdateCompanion<SettingsRow> {
@@ -3654,6 +3792,7 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
   final Value<String?> shownRule;
   final Value<String?> shownTarget;
   final Value<int?> shownAmount;
+  final Value<String?> reconciledOn;
   const SettingsCompanion({
     this.id = const Value.absent(),
     this.startDay = const Value.absent(),
@@ -3662,6 +3801,7 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
     this.shownRule = const Value.absent(),
     this.shownTarget = const Value.absent(),
     this.shownAmount = const Value.absent(),
+    this.reconciledOn = const Value.absent(),
   });
   SettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -3671,6 +3811,7 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
     this.shownRule = const Value.absent(),
     this.shownTarget = const Value.absent(),
     this.shownAmount = const Value.absent(),
+    this.reconciledOn = const Value.absent(),
   }) : startDay = Value(startDay);
   static Insertable<SettingsRow> custom({
     Expression<int>? id,
@@ -3680,6 +3821,7 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
     Expression<String>? shownRule,
     Expression<String>? shownTarget,
     Expression<int>? shownAmount,
+    Expression<String>? reconciledOn,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3689,6 +3831,7 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
       if (shownRule != null) 'shown_rule': shownRule,
       if (shownTarget != null) 'shown_target': shownTarget,
       if (shownAmount != null) 'shown_amount': shownAmount,
+      if (reconciledOn != null) 'reconciled_on': reconciledOn,
     });
   }
 
@@ -3700,6 +3843,7 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
     Value<String?>? shownRule,
     Value<String?>? shownTarget,
     Value<int?>? shownAmount,
+    Value<String?>? reconciledOn,
   }) {
     return SettingsCompanion(
       id: id ?? this.id,
@@ -3709,6 +3853,7 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
       shownRule: shownRule ?? this.shownRule,
       shownTarget: shownTarget ?? this.shownTarget,
       shownAmount: shownAmount ?? this.shownAmount,
+      reconciledOn: reconciledOn ?? this.reconciledOn,
     );
   }
 
@@ -3736,6 +3881,9 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
     if (shownAmount.present) {
       map['shown_amount'] = Variable<int>(shownAmount.value);
     }
+    if (reconciledOn.present) {
+      map['reconciled_on'] = Variable<String>(reconciledOn.value);
+    }
     return map;
   }
 
@@ -3748,7 +3896,361 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
           ..write('shownOn: $shownOn, ')
           ..write('shownRule: $shownRule, ')
           ..write('shownTarget: $shownTarget, ')
-          ..write('shownAmount: $shownAmount')
+          ..write('shownAmount: $shownAmount, ')
+          ..write('reconciledOn: $reconciledOn')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PostponedPurchasesTable extends PostponedPurchases
+    with TableInfo<$PostponedPurchasesTable, PostponedRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PostponedPurchasesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _priceMeta = const VerificationMeta('price');
+  @override
+  late final GeneratedColumn<int> price = GeneratedColumn<int>(
+    'price',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _envelopeIdMeta = const VerificationMeta(
+    'envelopeId',
+  );
+  @override
+  late final GeneratedColumn<String> envelopeId = GeneratedColumn<String>(
+    'envelope_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _remindOnMeta = const VerificationMeta(
+    'remindOn',
+  );
+  @override
+  late final GeneratedColumn<String> remindOn = GeneratedColumn<String>(
+    'remind_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, price, envelopeId, remindOn];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'postponed_purchases';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PostponedRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('price')) {
+      context.handle(
+        _priceMeta,
+        price.isAcceptableOrUnknown(data['price']!, _priceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_priceMeta);
+    }
+    if (data.containsKey('envelope_id')) {
+      context.handle(
+        _envelopeIdMeta,
+        envelopeId.isAcceptableOrUnknown(data['envelope_id']!, _envelopeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_envelopeIdMeta);
+    }
+    if (data.containsKey('remind_on')) {
+      context.handle(
+        _remindOnMeta,
+        remindOn.isAcceptableOrUnknown(data['remind_on']!, _remindOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_remindOnMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PostponedRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PostponedRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      ),
+      price: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}price'],
+      )!,
+      envelopeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}envelope_id'],
+      )!,
+      remindOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remind_on'],
+      )!,
+    );
+  }
+
+  @override
+  $PostponedPurchasesTable createAlias(String alias) {
+    return $PostponedPurchasesTable(attachedDatabase, alias);
+  }
+}
+
+class PostponedRow extends DataClass implements Insertable<PostponedRow> {
+  final String id;
+  final String? name;
+  final int price;
+  final String envelopeId;
+  final String remindOn;
+  const PostponedRow({
+    required this.id,
+    this.name,
+    required this.price,
+    required this.envelopeId,
+    required this.remindOn,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || name != null) {
+      map['name'] = Variable<String>(name);
+    }
+    map['price'] = Variable<int>(price);
+    map['envelope_id'] = Variable<String>(envelopeId);
+    map['remind_on'] = Variable<String>(remindOn);
+    return map;
+  }
+
+  PostponedPurchasesCompanion toCompanion(bool nullToAbsent) {
+    return PostponedPurchasesCompanion(
+      id: Value(id),
+      name: name == null && nullToAbsent ? const Value.absent() : Value(name),
+      price: Value(price),
+      envelopeId: Value(envelopeId),
+      remindOn: Value(remindOn),
+    );
+  }
+
+  factory PostponedRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PostponedRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String?>(json['name']),
+      price: serializer.fromJson<int>(json['price']),
+      envelopeId: serializer.fromJson<String>(json['envelopeId']),
+      remindOn: serializer.fromJson<String>(json['remindOn']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String?>(name),
+      'price': serializer.toJson<int>(price),
+      'envelopeId': serializer.toJson<String>(envelopeId),
+      'remindOn': serializer.toJson<String>(remindOn),
+    };
+  }
+
+  PostponedRow copyWith({
+    String? id,
+    Value<String?> name = const Value.absent(),
+    int? price,
+    String? envelopeId,
+    String? remindOn,
+  }) => PostponedRow(
+    id: id ?? this.id,
+    name: name.present ? name.value : this.name,
+    price: price ?? this.price,
+    envelopeId: envelopeId ?? this.envelopeId,
+    remindOn: remindOn ?? this.remindOn,
+  );
+  PostponedRow copyWithCompanion(PostponedPurchasesCompanion data) {
+    return PostponedRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      price: data.price.present ? data.price.value : this.price,
+      envelopeId: data.envelopeId.present
+          ? data.envelopeId.value
+          : this.envelopeId,
+      remindOn: data.remindOn.present ? data.remindOn.value : this.remindOn,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PostponedRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('price: $price, ')
+          ..write('envelopeId: $envelopeId, ')
+          ..write('remindOn: $remindOn')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, price, envelopeId, remindOn);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PostponedRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.price == this.price &&
+          other.envelopeId == this.envelopeId &&
+          other.remindOn == this.remindOn);
+}
+
+class PostponedPurchasesCompanion extends UpdateCompanion<PostponedRow> {
+  final Value<String> id;
+  final Value<String?> name;
+  final Value<int> price;
+  final Value<String> envelopeId;
+  final Value<String> remindOn;
+  final Value<int> rowid;
+  const PostponedPurchasesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.price = const Value.absent(),
+    this.envelopeId = const Value.absent(),
+    this.remindOn = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PostponedPurchasesCompanion.insert({
+    required String id,
+    this.name = const Value.absent(),
+    required int price,
+    required String envelopeId,
+    required String remindOn,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       price = Value(price),
+       envelopeId = Value(envelopeId),
+       remindOn = Value(remindOn);
+  static Insertable<PostponedRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<int>? price,
+    Expression<String>? envelopeId,
+    Expression<String>? remindOn,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (price != null) 'price': price,
+      if (envelopeId != null) 'envelope_id': envelopeId,
+      if (remindOn != null) 'remind_on': remindOn,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PostponedPurchasesCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? name,
+    Value<int>? price,
+    Value<String>? envelopeId,
+    Value<String>? remindOn,
+    Value<int>? rowid,
+  }) {
+    return PostponedPurchasesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      price: price ?? this.price,
+      envelopeId: envelopeId ?? this.envelopeId,
+      remindOn: remindOn ?? this.remindOn,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (price.present) {
+      map['price'] = Variable<int>(price.value);
+    }
+    if (envelopeId.present) {
+      map['envelope_id'] = Variable<String>(envelopeId.value);
+    }
+    if (remindOn.present) {
+      map['remind_on'] = Variable<String>(remindOn.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PostponedPurchasesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('price: $price, ')
+          ..write('envelopeId: $envelopeId, ')
+          ..write('remindOn: $remindOn, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -3765,6 +4267,8 @@ abstract class _$BudgetDatabase extends GeneratedDatabase {
   late final $ChallengesTable challenges = $ChallengesTable(this);
   late final $AdviceRefusalsTable adviceRefusals = $AdviceRefusalsTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
+  late final $PostponedPurchasesTable postponedPurchases =
+      $PostponedPurchasesTable(this);
   late final Index movementsOperation = Index(
     'movements_operation',
     'CREATE INDEX movements_operation ON movements (operation_id)',
@@ -3782,6 +4286,7 @@ abstract class _$BudgetDatabase extends GeneratedDatabase {
     challenges,
     adviceRefusals,
     settings,
+    postponedPurchases,
     movementsOperation,
   ];
   @override
@@ -4488,6 +4993,7 @@ typedef $$ReservesTableCreateCompanionBuilder =
       required String name,
       required int target,
       required String due,
+      required int dueDay,
       required String repeat,
       required bool archived,
       Value<int> rowid,
@@ -4498,6 +5004,7 @@ typedef $$ReservesTableUpdateCompanionBuilder =
       Value<String> name,
       Value<int> target,
       Value<String> due,
+      Value<int> dueDay,
       Value<String> repeat,
       Value<bool> archived,
       Value<int> rowid,
@@ -4529,6 +5036,11 @@ class $$ReservesTableFilterComposer
 
   ColumnFilters<String> get due => $composableBuilder(
     column: $table.due,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueDay => $composableBuilder(
+    column: $table.dueDay,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4572,6 +5084,11 @@ class $$ReservesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get dueDay => $composableBuilder(
+    column: $table.dueDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get repeat => $composableBuilder(
     column: $table.repeat,
     builder: (column) => ColumnOrderings(column),
@@ -4603,6 +5120,9 @@ class $$ReservesTableAnnotationComposer
 
   GeneratedColumn<String> get due =>
       $composableBuilder(column: $table.due, builder: (column) => column);
+
+  GeneratedColumn<int> get dueDay =>
+      $composableBuilder(column: $table.dueDay, builder: (column) => column);
 
   GeneratedColumn<String> get repeat =>
       $composableBuilder(column: $table.repeat, builder: (column) => column);
@@ -4646,6 +5166,7 @@ class $$ReservesTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<int> target = const Value.absent(),
                 Value<String> due = const Value.absent(),
+                Value<int> dueDay = const Value.absent(),
                 Value<String> repeat = const Value.absent(),
                 Value<bool> archived = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -4654,6 +5175,7 @@ class $$ReservesTableTableManager
                 name: name,
                 target: target,
                 due: due,
+                dueDay: dueDay,
                 repeat: repeat,
                 archived: archived,
                 rowid: rowid,
@@ -4664,6 +5186,7 @@ class $$ReservesTableTableManager
                 required String name,
                 required int target,
                 required String due,
+                required int dueDay,
                 required String repeat,
                 required bool archived,
                 Value<int> rowid = const Value.absent(),
@@ -4672,6 +5195,7 @@ class $$ReservesTableTableManager
                 name: name,
                 target: target,
                 due: due,
+                dueDay: dueDay,
                 repeat: repeat,
                 archived: archived,
                 rowid: rowid,
@@ -4717,6 +5241,7 @@ typedef $$ProjectsTableCreateCompanionBuilder =
       required int target,
       required int plannedMonthly,
       required String createdOn,
+      Value<String?> resumedOn,
       required String status,
       required String fundingKind,
       Value<int?> fundingValue,
@@ -4729,6 +5254,7 @@ typedef $$ProjectsTableUpdateCompanionBuilder =
       Value<int> target,
       Value<int> plannedMonthly,
       Value<String> createdOn,
+      Value<String?> resumedOn,
       Value<String> status,
       Value<String> fundingKind,
       Value<int?> fundingValue,
@@ -4789,6 +5315,11 @@ class $$ProjectsTableFilterComposer
 
   ColumnFilters<String> get createdOn => $composableBuilder(
     column: $table.createdOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get resumedOn => $composableBuilder(
+    column: $table.resumedOn,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4867,6 +5398,11 @@ class $$ProjectsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get resumedOn => $composableBuilder(
+    column: $table.resumedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get status => $composableBuilder(
     column: $table.status,
     builder: (column) => ColumnOrderings(column),
@@ -4908,6 +5444,9 @@ class $$ProjectsTableAnnotationComposer
 
   GeneratedColumn<String> get createdOn =>
       $composableBuilder(column: $table.createdOn, builder: (column) => column);
+
+  GeneratedColumn<String> get resumedOn =>
+      $composableBuilder(column: $table.resumedOn, builder: (column) => column);
 
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
@@ -4981,6 +5520,7 @@ class $$ProjectsTableTableManager
                 Value<int> target = const Value.absent(),
                 Value<int> plannedMonthly = const Value.absent(),
                 Value<String> createdOn = const Value.absent(),
+                Value<String?> resumedOn = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<String> fundingKind = const Value.absent(),
                 Value<int?> fundingValue = const Value.absent(),
@@ -4991,6 +5531,7 @@ class $$ProjectsTableTableManager
                 target: target,
                 plannedMonthly: plannedMonthly,
                 createdOn: createdOn,
+                resumedOn: resumedOn,
                 status: status,
                 fundingKind: fundingKind,
                 fundingValue: fundingValue,
@@ -5003,6 +5544,7 @@ class $$ProjectsTableTableManager
                 required int target,
                 required int plannedMonthly,
                 required String createdOn,
+                Value<String?> resumedOn = const Value.absent(),
                 required String status,
                 required String fundingKind,
                 Value<int?> fundingValue = const Value.absent(),
@@ -5013,6 +5555,7 @@ class $$ProjectsTableTableManager
                 target: target,
                 plannedMonthly: plannedMonthly,
                 createdOn: createdOn,
+                resumedOn: resumedOn,
                 status: status,
                 fundingKind: fundingKind,
                 fundingValue: fundingValue,
@@ -5773,6 +6316,7 @@ typedef $$SettingsTableCreateCompanionBuilder =
       Value<String?> shownRule,
       Value<String?> shownTarget,
       Value<int?> shownAmount,
+      Value<String?> reconciledOn,
     });
 typedef $$SettingsTableUpdateCompanionBuilder =
     SettingsCompanion Function({
@@ -5783,6 +6327,7 @@ typedef $$SettingsTableUpdateCompanionBuilder =
       Value<String?> shownRule,
       Value<String?> shownTarget,
       Value<int?> shownAmount,
+      Value<String?> reconciledOn,
     });
 
 class $$SettingsTableFilterComposer
@@ -5826,6 +6371,11 @@ class $$SettingsTableFilterComposer
 
   ColumnFilters<int> get shownAmount => $composableBuilder(
     column: $table.shownAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reconciledOn => $composableBuilder(
+    column: $table.reconciledOn,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5873,6 +6423,11 @@ class $$SettingsTableOrderingComposer
     column: $table.shownAmount,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get reconciledOn => $composableBuilder(
+    column: $table.reconciledOn,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SettingsTableAnnotationComposer
@@ -5908,6 +6463,11 @@ class $$SettingsTableAnnotationComposer
 
   GeneratedColumn<int> get shownAmount => $composableBuilder(
     column: $table.shownAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reconciledOn => $composableBuilder(
+    column: $table.reconciledOn,
     builder: (column) => column,
   );
 }
@@ -5950,6 +6510,7 @@ class $$SettingsTableTableManager
                 Value<String?> shownRule = const Value.absent(),
                 Value<String?> shownTarget = const Value.absent(),
                 Value<int?> shownAmount = const Value.absent(),
+                Value<String?> reconciledOn = const Value.absent(),
               }) => SettingsCompanion(
                 id: id,
                 startDay: startDay,
@@ -5958,6 +6519,7 @@ class $$SettingsTableTableManager
                 shownRule: shownRule,
                 shownTarget: shownTarget,
                 shownAmount: shownAmount,
+                reconciledOn: reconciledOn,
               ),
           createCompanionCallback:
               ({
@@ -5968,6 +6530,7 @@ class $$SettingsTableTableManager
                 Value<String?> shownRule = const Value.absent(),
                 Value<String?> shownTarget = const Value.absent(),
                 Value<int?> shownAmount = const Value.absent(),
+                Value<String?> reconciledOn = const Value.absent(),
               }) => SettingsCompanion.insert(
                 id: id,
                 startDay: startDay,
@@ -5976,6 +6539,7 @@ class $$SettingsTableTableManager
                 shownRule: shownRule,
                 shownTarget: shownTarget,
                 shownAmount: shownAmount,
+                reconciledOn: reconciledOn,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -6011,6 +6575,230 @@ typedef $$SettingsTableProcessedTableManager =
       SettingsRow,
       PrefetchHooks Function()
     >;
+typedef $$PostponedPurchasesTableCreateCompanionBuilder =
+    PostponedPurchasesCompanion Function({
+      required String id,
+      Value<String?> name,
+      required int price,
+      required String envelopeId,
+      required String remindOn,
+      Value<int> rowid,
+    });
+typedef $$PostponedPurchasesTableUpdateCompanionBuilder =
+    PostponedPurchasesCompanion Function({
+      Value<String> id,
+      Value<String?> name,
+      Value<int> price,
+      Value<String> envelopeId,
+      Value<String> remindOn,
+      Value<int> rowid,
+    });
+
+class $$PostponedPurchasesTableFilterComposer
+    extends Composer<_$BudgetDatabase, $PostponedPurchasesTable> {
+  $$PostponedPurchasesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get price => $composableBuilder(
+    column: $table.price,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get envelopeId => $composableBuilder(
+    column: $table.envelopeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remindOn => $composableBuilder(
+    column: $table.remindOn,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PostponedPurchasesTableOrderingComposer
+    extends Composer<_$BudgetDatabase, $PostponedPurchasesTable> {
+  $$PostponedPurchasesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get price => $composableBuilder(
+    column: $table.price,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get envelopeId => $composableBuilder(
+    column: $table.envelopeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remindOn => $composableBuilder(
+    column: $table.remindOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PostponedPurchasesTableAnnotationComposer
+    extends Composer<_$BudgetDatabase, $PostponedPurchasesTable> {
+  $$PostponedPurchasesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get price =>
+      $composableBuilder(column: $table.price, builder: (column) => column);
+
+  GeneratedColumn<String> get envelopeId => $composableBuilder(
+    column: $table.envelopeId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get remindOn =>
+      $composableBuilder(column: $table.remindOn, builder: (column) => column);
+}
+
+class $$PostponedPurchasesTableTableManager
+    extends
+        RootTableManager<
+          _$BudgetDatabase,
+          $PostponedPurchasesTable,
+          PostponedRow,
+          $$PostponedPurchasesTableFilterComposer,
+          $$PostponedPurchasesTableOrderingComposer,
+          $$PostponedPurchasesTableAnnotationComposer,
+          $$PostponedPurchasesTableCreateCompanionBuilder,
+          $$PostponedPurchasesTableUpdateCompanionBuilder,
+          (
+            PostponedRow,
+            BaseReferences<
+              _$BudgetDatabase,
+              $PostponedPurchasesTable,
+              PostponedRow
+            >,
+          ),
+          PostponedRow,
+          PrefetchHooks Function()
+        > {
+  $$PostponedPurchasesTableTableManager(
+    _$BudgetDatabase db,
+    $PostponedPurchasesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PostponedPurchasesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PostponedPurchasesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PostponedPurchasesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> name = const Value.absent(),
+                Value<int> price = const Value.absent(),
+                Value<String> envelopeId = const Value.absent(),
+                Value<String> remindOn = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PostponedPurchasesCompanion(
+                id: id,
+                name: name,
+                price: price,
+                envelopeId: envelopeId,
+                remindOn: remindOn,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> name = const Value.absent(),
+                required int price,
+                required String envelopeId,
+                required String remindOn,
+                Value<int> rowid = const Value.absent(),
+              }) => PostponedPurchasesCompanion.insert(
+                id: id,
+                name: name,
+                price: price,
+                envelopeId: envelopeId,
+                remindOn: remindOn,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PostponedPurchasesTable, PostponedRow>(table),
+                  BaseReferences<
+                    _$BudgetDatabase,
+                    $PostponedPurchasesTable,
+                    PostponedRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PostponedPurchasesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BudgetDatabase,
+      $PostponedPurchasesTable,
+      PostponedRow,
+      $$PostponedPurchasesTableFilterComposer,
+      $$PostponedPurchasesTableOrderingComposer,
+      $$PostponedPurchasesTableAnnotationComposer,
+      $$PostponedPurchasesTableCreateCompanionBuilder,
+      $$PostponedPurchasesTableUpdateCompanionBuilder,
+      (
+        PostponedRow,
+        BaseReferences<
+          _$BudgetDatabase,
+          $PostponedPurchasesTable,
+          PostponedRow
+        >,
+      ),
+      PostponedRow,
+      PrefetchHooks Function()
+    >;
 
 class $BudgetDatabaseManager {
   final _$BudgetDatabase _db;
@@ -6031,4 +6819,6 @@ class $BudgetDatabaseManager {
       $$AdviceRefusalsTableTableManager(_db, _db.adviceRefusals);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
+  $$PostponedPurchasesTableTableManager get postponedPurchases =>
+      $$PostponedPurchasesTableTableManager(_db, _db.postponedPurchases);
 }

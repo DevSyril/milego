@@ -40,8 +40,9 @@ Movement transfer(int amount, Day on, Pocket to) => Movement(
   to: to,
 );
 
-/// Uses every field of every type at least once.
-BudgetSnapshot fullSnapshot() {
+/// Uses every field of every type at least once. With [v1], only what the
+/// first version of the database could hold: `v1.db` was made from it.
+BudgetSnapshot fullSnapshot({bool v1 = false}) {
   const fun = Pocket.envelope('fun');
   const moto = Pocket.project('moto');
   final april = Day(2027, 4, 1);
@@ -167,7 +168,8 @@ BudgetSnapshot fullSnapshot() {
         id: 'tax',
         name: 'Taxe',
         target: 90000,
-        due: Day(2027, 9, 1),
+        due: v1 ? Day(2027, 9, 1) : Day(2027, 9, 30),
+        dueDay: v1 ? null : 31,
         repeat: Repeat.yearly,
       ),
     ],
@@ -189,6 +191,7 @@ BudgetSnapshot fullSnapshot() {
         target: 500000,
         plannedMonthly: 30000,
         createdOn: Day(2027, 1, 1),
+        resumedOn: v1 ? null : Day(2027, 3, 5),
         funding: PercentFunding(20),
         milestones: [
           for (var i = 5; i >= 1; i--) Milestone('Palier $i', i * 1000),
@@ -221,7 +224,25 @@ BudgetSnapshot fullSnapshot() {
       closedThrough: Day(2027, 4, 30),
       shownOn: Day(2027, 5, 1),
       shown: const Advice(AdviceRule.lateReserve, 'rent', 15000),
+      reconciledOn: v1 ? null : Day(2027, 4, 3),
     ),
+    postponed: [
+      if (!v1) ...[
+        PostponedPurchase(
+          id: 'p2',
+          name: "Casque d'Ayélé",
+          price: 12000,
+          envelopeId: 'fun',
+          remindOn: Day(2027, 4, 12),
+        ),
+        PostponedPurchase(
+          id: 'p1',
+          price: 500,
+          envelopeId: 'old',
+          remindOn: Day(2027, 4, 13),
+        ),
+      ],
+    ],
   );
 }
 
@@ -241,17 +262,20 @@ List<Object?> describe(BudgetSnapshot s) => [
     (true, s.archivedReserves),
   ])
     for (final r in list)
-      '$archived ${r.id}|${r.name}|${r.target}|${r.due}|${r.repeat}',
+      '$archived ${r.id}|${r.name}|${r.target}|${r.due}|${r.dueDay}|${r.repeat}',
   for (final p in s.projects)
     '${p.id}|${p.name}|${p.target}|${p.plannedMonthly}|${p.createdOn}|'
-        '${p.status}|${describeFunding(p.funding)}|'
+        '${p.resumedOn}|${p.status}|${describeFunding(p.funding)}|'
         '${[for (final m in p.milestones) '${m.name}=${m.amount}']}',
   for (final c in s.challenges)
     '${c.challenge.envelopeId}|${c.challenge.week}|${c.challenge.reference}|'
         '${c.challenge.target}|${c.state}',
   '${s.refusedAdvice}',
   '${s.settings.startDay}|${s.settings.closedThrough}|${s.settings.shownOn}|'
-      '${s.settings.shown?.key}|${s.settings.shown?.amount}',
+      '${s.settings.shown?.key}|${s.settings.shown?.amount}|'
+      '${s.settings.reconciledOn}',
+  for (final p in s.postponed)
+    '${p.id}|${p.name}|${p.price}|${p.envelopeId}|${p.remindOn}',
 ];
 
 String describeMovement(Movement m) =>

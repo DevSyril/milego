@@ -98,6 +98,20 @@ void main() {
       failsWith(BackupError.unsupportedVersion),
     );
   });
+  test('sauvegarde d\'avant le schéma 2', () {
+    final json =
+        jsonDecode(jsonEncode(snapshotToJson(fullSnapshot(v1: true))))
+            as Map<String, dynamic>;
+    json.remove('postponed');
+    (json['settings'] as Map).remove('reconciledOn');
+    for (final r in json['reserves'] as List) {
+      (r as Map).remove('dueDay');
+    }
+    for (final p in json['projects'] as List) {
+      (p as Map).remove('resumedOn');
+    }
+    expect(describe(snapshotFromJson(json)), describe(fullSnapshot(v1: true)));
+  });
   test('JSON incohérent refusé', () {
     Map<String, Object?> json() =>
         jsonDecode(jsonEncode(snapshotToJson(fullSnapshot())))

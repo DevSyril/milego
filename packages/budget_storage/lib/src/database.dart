@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 
+import 'database.steps.dart';
+
 part 'database.g.dart';
 
 /// Days are ISO texts and enums are stored by name. Balances are never
@@ -46,6 +48,7 @@ class Reserves extends Table {
   TextColumn get name => text()();
   IntColumn get target => integer()();
   TextColumn get due => text()();
+  IntColumn get dueDay => integer()();
   TextColumn get repeat => text()();
   BoolColumn get archived => boolean()();
 
@@ -60,6 +63,7 @@ class Projects extends Table {
   IntColumn get target => integer()();
   IntColumn get plannedMonthly => integer()();
   TextColumn get createdOn => text()();
+  TextColumn get resumedOn => text().nullable()();
   TextColumn get status => text()();
   TextColumn get fundingKind => text()();
   IntColumn get fundingValue => integer().nullable()();
@@ -112,6 +116,19 @@ class Settings extends Table {
   TextColumn get shownRule => text().nullable()();
   TextColumn get shownTarget => text().nullable()();
   IntColumn get shownAmount => integer().nullable()();
+  TextColumn get reconciledOn => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('PostponedRow')
+class PostponedPurchases extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text().nullable()();
+  IntColumn get price => integer()();
+  TextColumn get envelopeId => text()();
+  TextColumn get remindOn => text()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -127,11 +144,39 @@ class Settings extends Table {
     Challenges,
     AdviceRefusals,
     Settings,
+    PostponedPurchases,
   ],
 )
 class BudgetDatabase extends _$BudgetDatabase {
   BudgetDatabase(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  /// All or nothing: an interrupted migration leaves the old file readable.
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) => transaction(() => _upgrade(m, from, to)),
+  );
+
+  static final _upgrade = stepByStep(
+    from1To2: (m, schema) async {
+      final reserves = schema.reserves;
+      await m.alterTable(
+        TableMigration(
+          reserves,
+          newColumns: [reserves.dueDay],
+          columnTransformer: {
+            // Days are stored as 2027-06-15.
+            reserves.dueDay: const CustomExpression<int>(
+              'CAST(substr(due, 9, 2) AS INTEGER)',
+            ),
+          },
+        ),
+      );
+      await m.addColumn(schema.projects, schema.projects.resumedOn);
+      await m.createTable(schema.postponedPurchases);
+      await m.addColumn(schema.settings, schema.settings.reconciledOn);
+    },
+  );
 }
