@@ -6,3 +6,4 @@ export 'src/reserves.dart';
 export 'src/project_forecast.dart';
 export 'src/affordability.dart';
 export 'src/operations.dart';
+export 'src/challenge.dart';
