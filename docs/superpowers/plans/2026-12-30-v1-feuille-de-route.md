@@ -53,12 +53,9 @@ milego/
 
 - Dépense oubliée ajoutée dans une période déjà clôturée : l'enveloppe affiche un faux dépassement.
 - Mouvements datés dans le futur : comptés comme disponibles.
-- Reprise d'un projet en pause : signalé à l'arrêt immédiatement.
 - `buy` : revérifier le calcul s'il est ancien, notamment avec le rappel à 48 heures.
 - `receiveIncome` : refuser une répartition supérieure à l'argent disponible.
 - Défi : attendre la fin de la semaine et empêcher un double versement.
-- Réserve trimestrielle du 31 : l'échéance glisse au 30.
-- Test de la règle d'or : ajouter modification, suppression, prélèvements, paiement de réserve et défi.
 
 ## Constats de la relecture du lot 2
 
@@ -71,4 +68,3 @@ milego/
 ## Constats de la relecture du lot 3
 
 - **Projet sans cotisation prévue :** il affiche « Projet à l'arrêt » dès le premier jour. Inviter plutôt à indiquer une cotisation.
-- **Projet presque atteint :** la répartition propose toute la cotisation, même au-delà de l'objectif.

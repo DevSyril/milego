@@ -1,4 +1,5 @@
 import 'affordability.dart';
+import 'challenge.dart';
 import 'day.dart';
 import 'envelope_budget.dart';
 import 'journal.dart';
@@ -199,6 +200,54 @@ ReservePayment payReserve({
       _transfer(newId(), reserve.pocket, Pocket.unallocated, left, on,
           operationId: payment.single.operationId),
   ], next);
+}
+
+/// Empties a finished project: what was [paid] is an expense, the rest goes
+/// back to the unallocated pocket.
+List<Movement> finishProject({
+  required Project project,
+  required int paid,
+  required Journal journal,
+  required Day on,
+  required NewId newId,
+}) {
+  final held = journal.balance(project.pocket);
+  if (paid < 0 || paid > held && paid > 0) {
+    throw ArgumentError.value(paid, 'paid', 'not in the project');
+  }
+  final id = newId();
+  final left = held - paid;
+  return [
+    if (paid > 0)
+      ...spend(from: project.pocket, amount: paid, on: on, newId: () => id),
+    if (left > 0)
+      _transfer(
+          paid > 0 ? newId() : id, project.pocket, Pocket.unallocated, left, on,
+          operationId: id),
+  ];
+}
+
+/// Sends what a finished [challenge] saved to the project. Empty when nothing
+/// can be sent.
+List<Movement> settleChallenge({
+  required Challenge challenge,
+  required Project project,
+  required Journal journal,
+  required Day today,
+  required NewId newId,
+}) {
+  if (today <= challenge.week.end) {
+    throw StateError('The challenge is not over');
+  }
+  final amount = challengeTransferable(challenge, journal);
+  if (amount == 0) return [];
+  return move(
+      from: Pocket.envelope(challenge.envelopeId),
+      to: project.pocket,
+      amount: amount,
+      journal: journal,
+      on: today,
+      newId: newId);
 }
 
 /// Real money minus recorded money: negative when expenses were forgotten.

@@ -74,6 +74,11 @@ AllocationProposal proposeAllocation({
     left -= amount;
   }
 
+  // The project never gets more than what it lacks.
+  int wantedBy(Pocket pocket, int amount) => pocket == activeProject?.pocket
+      ? min(amount, activeProject!.target - journal.balance(pocket))
+      : amount;
+
   for (final r in byDue) {
     give(r.pocket, reserveDue(r, journal, from, startDay));
   }
@@ -87,11 +92,13 @@ AllocationProposal proposeAllocation({
     // Repayments and withdrawals do not change what was contributed.
     final contributed = journal.received(
         pocket, month, const {MovementKind.allocation, MovementKind.transfer});
-    give(pocket, amount - contributed);
+    give(pocket, wantedBy(pocket, amount - contributed));
   }
   final base = left;
   for (final (pocket, funding) in funded) {
-    if (funding is PercentFunding) give(pocket, base * funding.percent ~/ 100);
+    if (funding is PercentFunding) {
+      give(pocket, wantedBy(pocket, base * funding.percent ~/ 100));
+    }
   }
 
   final given = amounts.values.fold(0, (sum, a) => sum + a);

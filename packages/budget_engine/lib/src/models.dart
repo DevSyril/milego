@@ -76,32 +76,47 @@ final class Reserve {
     required this.name,
     required this.target,
     required this.due,
+    int? dueDay,
     this.repeat = Repeat.none,
-  }) {
+  }) : dueDay = dueDay ?? due.day {
     _requirePositive(target, 'target');
+    if (this.dueDay < 1 || this.dueDay > 31) {
+      throw ArgumentError.value(dueDay, 'dueDay', 'must be 1 to 31');
+    }
   }
 
   final String id;
   final String name;
   final int target;
   final Day due;
+
+  /// The wanted day of the month. [due] falls earlier in a shorter month.
+  final int dueDay;
   final Repeat repeat;
 
   Pocket get pocket => Pocket.reserve(id);
 
   /// The same reserve at its next due date, or null when it does not repeat.
-  Reserve? next() {
+  Reserve? next() => _shifted(1);
+
+  /// The same reserve at its previous due date: undoes [next].
+  Reserve? previous() => _shifted(-1);
+
+  Reserve? _shifted(int times) {
     final months = switch (repeat) {
       Repeat.none => null,
       Repeat.quarterly => 3,
       Repeat.yearly => 12,
     };
     if (months == null) return null;
+    final month = Day(due.year, due.month, 1).addMonths(months * times);
+    final last = month.addMonths(1).addDays(-1);
     return Reserve(
         id: id,
         name: name,
         target: target,
-        due: due.addMonths(months),
+        due: dueDay < last.day ? month.addDays(dueDay - 1) : last,
+        dueDay: dueDay,
         repeat: repeat);
   }
 }
@@ -123,6 +138,7 @@ final class Project {
     required this.target,
     required this.plannedMonthly,
     required this.createdOn,
+    this.resumedOn,
     this.status = ProjectStatus.active,
     List<Milestone> milestones = const [],
     Funding? funding,
@@ -143,12 +159,38 @@ final class Project {
   final int target;
   final int plannedMonthly;
   final Day createdOn;
+
+  /// Last time the project started again after a pause.
+  final Day? resumedOn;
   final ProjectStatus status;
   final List<Milestone> milestones;
   final Funding funding;
 
   Pocket get pocket => Pocket.project(id);
   bool get isActive => status == ProjectStatus.active;
+
+  /// The pace is measured from here.
+  Day get activeSince => resumedOn ?? createdOn;
+
+  Project copyWith({
+    String? name,
+    int? target,
+    int? plannedMonthly,
+    Day? resumedOn,
+    ProjectStatus? status,
+    List<Milestone>? milestones,
+    Funding? funding,
+  }) =>
+      Project(
+          id: id,
+          name: name ?? this.name,
+          target: target ?? this.target,
+          plannedMonthly: plannedMonthly ?? this.plannedMonthly,
+          createdOn: createdOn,
+          resumedOn: resumedOn ?? this.resumedOn,
+          status: status ?? this.status,
+          milestones: milestones ?? this.milestones,
+          funding: funding ?? this.funding);
 }
 
 /// Suggested spending per day, given what is available for the period, until the end of the period, rounded down to

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version du document | 0.3, à valider |
+| Version du document | 0.4, à valider |
 | Date | 30 décembre 2026 |
 | Nom du produit | À définir |
 | Plateforme | Flutter, Android d'abord |
@@ -164,12 +164,16 @@ Exemple : pour un revenu de 150 000 F, avec 15 000 F de réserves, un loyer fixe
 - **Part mensuelle** = montant restant ÷ mois budgétaires restants, du mois en cours à celui de l'échéance inclus, arrondi au franc supérieur.
   Exemple : 90 000 F sur 6 mois donnent 15 000 F par mois.
 - Une part manquée est redistribuée sur les mois restants.
+- **Échéance répétée :** elle garde le jour choisi. Une réserve trimestrielle du 31 mars passe au 30 juin, au 30 septembre, puis au 31 décembre.
 - Rappels 7 jours et 1 jour avant l'échéance.
 
 ### 9.6 Projet
 
 - Un seul projet actif. Il peut être mis en pause, terminé ou archivé.
 - Jusqu'à 5 paliers, chacun avec un nom et un montant.
+- **Reprise après une pause :** le projet repart comme un projet neuf. Les délais de cette section comptent depuis la reprise.
+- **Fin du projet :** l'appli demande le prix payé. Il est enregistré comme une dépense du projet, et le reste revient dans « À répartir ».
+- La répartition d'un revenu ne propose jamais plus que ce qui manque au projet.
 - **Date d'arrivée** = aujourd'hui + (montant restant ÷ rythme du projet), arrondi au jour supérieur.
 
 | Situation | Rythme utilisé |
@@ -206,7 +210,8 @@ L'utilisateur saisit un prix et choisit une enveloppe. L'appli couvre le prix av
 - **Retard en jours** = date d'arrivée après le retrait moins date d'arrivée avant. Le retard annoncé est donc toujours celui que l'utilisateur constatera. Exemple : 12 000 F à 1 000 F par jour donnent 12 jours.
 - Si le projet est à l'arrêt, l'appli affiche le montant retiré, sans estimer de jours.
 - Les réserves ne sont jamais utilisées dans le calcul. Un « À répartir » négatif compte pour zéro.
-- Actions : enregistrer l'achat, ou y repenser plus tard avec un rappel à 48 heures.
+- Pour une enveloppe hebdomadaire, un prix supérieur à la part de la semaine reste un « Oui », avec la mention « Les semaines suivantes seront réduites ».
+- Actions : enregistrer l'achat, ou y repenser plus tard avec un rappel le surlendemain vers 18 h.
 
 ### 9.8 Coach à règles
 

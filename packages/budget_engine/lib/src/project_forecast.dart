@@ -68,21 +68,23 @@ ProjectForecast forecastProject(Project p, Journal j, Day today) {
 
 /// Null when the project is stalled.
 Rate? _rateOf(Project p, Journal j, Day today) {
-  // Money put in on the creation day is a starting amount, not a pace.
+  // A resumed project starts afresh. Money put in on the first day is a
+  // starting amount, not a pace.
+  final since = p.activeSince;
   final contributions = [
     for (final m in j.movements)
       if (m.to == p.pocket &&
           !m.isRepayment &&
-          m.date > p.createdOn &&
+          m.date > since &&
           m.date <= today)
         m,
   ];
   final last = contributions.fold(
-      p.createdOn, (Day latest, m) => m.date > latest ? m.date : latest);
+      since, (Day latest, m) => m.date > latest ? m.date : latest);
   if (today.daysSince(last) >= _stalledDays) return null;
 
   final windowStart = _windowStart(today);
-  final start = p.createdOn > windowStart ? p.createdOn : windowStart;
+  final start = since > windowStart ? since : windowStart;
   final saved = contributions
       .where((m) => m.date > start)
       .fold(0, (sum, m) => sum + m.amount);
@@ -91,9 +93,9 @@ Rate? _rateOf(Project p, Journal j, Day today) {
       : null;
 
   // Too few contributions to measure a steady pace before three months.
-  final isRecent = p.createdOn > windowStart;
+  final isRecent = since > windowStart;
   if (isRecent && planned != null) return planned;
-  if (saved > 0 && today.daysSince(p.createdOn) >= _plannedRateDays) {
+  if (saved > 0 && today.daysSince(since) >= _plannedRateDays) {
     return Rate(saved, today.daysSince(start));
   }
   return planned;

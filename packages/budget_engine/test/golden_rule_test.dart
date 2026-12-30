@@ -123,4 +123,178 @@ void main() {
     }
     expect(performed, {0, 1, 2, 3, 4, 5});
   });
+
+  test('règle d\'or : 300 suites de toutes les opérations', () {
+    final performed = <String>{};
+    for (var seed = 0; seed < 300; seed++) {
+      final random = Random(seed);
+      var n = 0;
+      String newId() => 'm${n++}';
+      var today = Day(2027, 1, 1);
+      var reserve = Reserve(
+          id: 'r',
+          name: 'r',
+          target: 30000,
+          due: Day(2027, 3, 31),
+          repeat: seed.isEven ? Repeat.quarterly : Repeat.none);
+      final fun = Envelope(
+          id: 'fun', name: 'fun', position: 0, createdOn: Day(2026, 1, 1));
+      final project = Project(
+          id: 'moto',
+          name: 'moto',
+          target: 500000,
+          plannedMonthly: 30000,
+          createdOn: Day(2027, 1, 1));
+      final pockets = [
+        Pocket.unallocated,
+        fun.pocket,
+        reserve.pocket,
+        project.pocket
+      ];
+      var j = Journal(openBudget(available: 100000, on: today, newId: newId));
+      var expected = 100000;
+
+      for (var step = 0; step < 40; step++) {
+        final from = pockets[random.nextInt(4)];
+        final amount = 1 + random.nextInt(15000);
+        final held = j.balance(from);
+        String? done;
+        void add(String name, List<Movement> movements, int change) {
+          if (movements.isEmpty) return;
+          j = j.adding(movements);
+          expected += change;
+          done = name;
+        }
+
+        switch (random.nextInt(10)) {
+          case 0:
+            add(
+                'income',
+                receiveIncome(
+                    income: amount,
+                    amounts: {fun.pocket: amount ~/ 2, reserve.pocket: 1},
+                    on: today,
+                    newId: newId),
+                amount);
+          case 1:
+            add(
+                'spend',
+                spend(from: from, amount: amount, on: today, newId: newId),
+                -amount);
+          case 2:
+            final to = pockets[random.nextInt(4)];
+            if (to != from && held > 0) {
+              add(
+                  'move',
+                  move(
+                      from: from,
+                      to: to,
+                      amount: min(amount, held),
+                      journal: j,
+                      on: today,
+                      newId: newId),
+                  0);
+            }
+          case 3:
+            final open = min(repayable(project, j), held);
+            if (from != project.pocket && open > 0) {
+              add(
+                  'repay',
+                  repayProject(
+                      project: project,
+                      from: from,
+                      amount: open,
+                      journal: j,
+                      on: today,
+                      newId: newId),
+                  0);
+            }
+          case 4:
+            final saved = j.balance(reserve.pocket);
+            if (saved > 0) {
+              final paid = min(saved, amount);
+              final payment = payReserve(
+                  reserve: reserve,
+                  amount: paid,
+                  journal: j,
+                  on: today,
+                  newId: newId);
+              add('reserve', payment.movements, -paid);
+              reserve = payment.next ?? reserve;
+            }
+          case 5:
+            final saved = j.balance(project.pocket);
+            if (saved > 0) {
+              final paid = min(saved, amount);
+              add(
+                  'finish',
+                  finishProject(
+                      project: project,
+                      paid: paid,
+                      journal: j,
+                      on: today,
+                      newId: newId),
+                  -paid);
+            }
+          case 6:
+            final c = proposeChallenge(fun, j, today);
+            if (c != null) {
+              today = c.week.end.addDays(1);
+              add(
+                  'challenge',
+                  settleChallenge(
+                      challenge: c,
+                      project: project,
+                      journal: j,
+                      today: today,
+                      newId: newId),
+                  0);
+            }
+          case 7:
+            final actual = max(0, j.total + random.nextInt(4001) - 2000);
+            final change = actual - j.total;
+            add(
+                'reconcile',
+                reconcile(actual: actual, journal: j, on: today, newId: newId),
+                change);
+          case 8:
+            final expenses = j.movements
+                .where((m) => m.kind == MovementKind.expense)
+                .toList();
+            if (expenses.isNotEmpty) {
+              final m = expenses[random.nextInt(expenses.length)];
+              j = j.replacing(Movement(
+                  id: m.id,
+                  kind: m.kind,
+                  date: m.date,
+                  amount: amount,
+                  from: from,
+                  operationId: m.operationId));
+              expected += m.amount - amount;
+              done = 'edit';
+            }
+          case 9:
+            final m = j.movements[random.nextInt(j.movements.length)];
+            for (final r
+                in j.movements.where((o) => o.operationId == m.operationId)) {
+              if (r.from == null) expected -= r.amount;
+              if (r.to == null) expected += r.amount;
+            }
+            j = j.removingOperation(m.operationId);
+            done = 'remove';
+        }
+        today = today.addDays(random.nextInt(5));
+        if (done == null) continue;
+        performed.add(done!);
+        final sum = pockets.map(j.balance).reduce((a, b) => a + b);
+        expect((sum, j.total), (expected, expected),
+            reason: 'seed $seed, step $step, $done');
+        if (j.movements.isEmpty) break;
+      }
+    }
+    expect(performed, {
+      'income', 'spend', 'move', 'repay', 'reserve', 'finish', //
+      'challenge', 'reconcile', 'edit', 'remove',
+    });
+  });
 }
