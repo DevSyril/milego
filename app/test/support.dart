@@ -15,6 +15,7 @@ import 'package:milego/core/today.dart';
 import 'package:milego/data/backup_files.dart';
 import 'package:milego/data/launcher.dart';
 import 'package:milego/data/providers.dart';
+import 'package:milego/lock/authenticator.dart';
 import 'package:milego/reminders/reminder_keeper.dart';
 import 'package:milego/reminders/reminder_plan.dart';
 import 'package:milego/reminders/reminder_scheduler.dart';
@@ -55,6 +56,26 @@ final class MemoryScheduler implements ReminderScheduler {
   Future<void> replaceAll(List<Reminder> reminders) async {
     if (fails) throw StateError('notifications');
     calls.add(reminders);
+  }
+}
+
+/// The phone's own lock. Asked again and again, it always gives [answer].
+final class MemoryAuthenticator implements Authenticator {
+  bool hasLock = true;
+  AuthResult answer = AuthResult.success;
+  int asked = 0;
+
+  /// What happens while the phone asks.
+  Future<void> Function()? meanwhile;
+
+  @override
+  Future<bool> hasPhoneLock() async => hasLock;
+
+  @override
+  Future<AuthResult> authenticate() async {
+    asked++;
+    await meanwhile?.call();
+    return hasLock ? answer : AuthResult.noPhoneLock;
   }
 }
 
@@ -121,14 +142,17 @@ final class TestApp {
   final reminders = MemoryScheduler();
   final files = MemoryBackupFiles();
   final codec = PlainBackupCodec();
+  final authenticator = MemoryAuthenticator();
+  Duration _time = const Duration(hours: 12);
   final BudgetDatabase _db;
   Day _today;
 
   Future<BudgetSnapshot> load() => repository.load();
 
   /// As if the phone was full: reading still works.
-  Future<void> failWrites() async {
+  Future<void> failWrites({String? only}) async {
     for (final table in _db.allTables) {
+      if (only != null && table.actualTableName != only) continue;
       for (final write in ['INSERT', 'UPDATE', 'DELETE']) {
         final name = table.actualTableName;
         await _db.customStatement(
@@ -142,17 +166,40 @@ final class TestApp {
   /// As if the phone was used again on [day].
   Future<void> goTo(Day day) async {
     _today = day;
+    leave();
+    comeBack();
+    await tester.pumpAndSettle();
+  }
+
+  /// As if another app was used for [time].
+  Future<void> goAway(Duration time) async {
+    leave();
+    await tester.pump();
+    pass(time);
+    comeBack();
+    await tester.pumpAndSettle();
+  }
+
+  void pass(Duration time) => _time += time;
+
+  void leave() {
     for (final s in [
       AppLifecycleState.inactive,
       AppLifecycleState.hidden,
       AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+  }
+
+  void comeBack() {
+    for (final s in [
       AppLifecycleState.hidden,
       AppLifecycleState.inactive,
       AppLifecycleState.resumed,
     ]) {
       tester.binding.handleAppLifecycleStateChanged(s);
     }
-    await tester.pumpAndSettle();
   }
 
   Future<void> tap(Finder finder) async {
@@ -189,6 +236,7 @@ Future<TestApp> pumpApp(
   double textScale = 1,
   Size size = const Size(360, 640),
   Brightness brightness = Brightness.light,
+  void Function(MemoryAuthenticator phone)? phone,
 }) async {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   tester.view
@@ -211,19 +259,25 @@ Future<TestApp> pumpApp(
   if (snapshot != null) await repository.replaceAll(snapshot);
 
   final app = TestApp._(tester, repository, db, today ?? testDay);
+  phone?.call(app.authenticator);
   var ids = 0;
   await tester.pumpWidget(
     ProviderScope(
       retry: (_, _) => null,
       overrides: [
         clockProvider.overrideWithValue(
-          () => DateTime(app._today.year, app._today.month, app._today.day, 12),
+          () => DateTime(
+            app._today.year,
+            app._today.month,
+            app._today.day,
+          ).add(app._time),
         ),
         repositoryProvider.overrideWithValue(repository),
         reminderSchedulerProvider.overrideWithValue(app.reminders),
         databaseFileProvider.overrideWith(
           (_) => File('/nonexistent/budget.db'),
         ),
+        authenticatorProvider.overrideWithValue(app.authenticator),
         backupFilesProvider.overrideWithValue(app.files),
         backupCodecProvider.overrideWithValue(app.codec),
         newIdProvider.overrideWithValue(() => 'new${ids++}'),

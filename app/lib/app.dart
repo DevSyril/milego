@@ -9,6 +9,7 @@ import 'data/providers.dart';
 import 'features/shell.dart';
 import 'features/setup/recovery_screen.dart';
 import 'features/setup/setup_screen.dart';
+import 'lock/lock_gate.dart';
 import 'reminders/reminder_keeper.dart';
 
 class MilegoApp extends StatelessWidget {
@@ -17,14 +18,17 @@ class MilegoApp extends StatelessWidget {
   final Widget home;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Milego',
-    theme: buildTheme(Brightness.light),
-    darkTheme: buildTheme(Brightness.dark),
-    locale: const Locale('fr'),
-    supportedLocales: const [Locale('fr')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    home: home,
+  Widget build(BuildContext context) => BackGuard(
+    child: MaterialApp(
+      title: 'Milego',
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      locale: const Locale('fr'),
+      supportedLocales: const [Locale('fr')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (_, app) => LockGate(child: app!),
+      home: home,
+    ),
   );
 }
 

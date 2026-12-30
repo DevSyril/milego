@@ -11,6 +11,7 @@ import '../../core/saving.dart';
 import '../../core/today.dart';
 import '../../core/undo.dart';
 import '../../data/providers.dart';
+import '../../data/usage.dart';
 import '../entry/entry_order.dart';
 import '../entry/entry_screen.dart';
 import '../entry/overspend.dart';
@@ -36,6 +37,9 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
   late String? _envelopeId = widget.postponed?.envelopeId;
   bool _hasChanged = false;
   bool _saving = false;
+
+  /// Whether this opening already counts as a use.
+  bool _isCounted = false;
 
   /// What the user is reading.
   AffordAnswer? _shown;
@@ -128,6 +132,16 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
     final answer = _shown = envelope == null || _price == 0
         ? null
         : affordAnswerOf(s, envelope, _price, today);
+    if (answer != null && !_isCounted) {
+      _isCounted = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        noteUsage(
+          ref.read(repositoryProvider),
+          UsageEvent(UsageKind.afford, today),
+        );
+      });
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text("Je peux me l'offrir ?")),

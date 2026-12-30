@@ -8,9 +8,12 @@ import '../../core/saving.dart';
 import '../../core/today.dart';
 import '../../data/launcher.dart';
 import '../../data/providers.dart';
+import '../../lock/authenticator.dart';
+import '../../lock/lock_gate.dart';
 import '../backup/export_screen.dart';
 import '../backup/import_screen.dart';
 import '../checkup/checkup_screen.dart';
+import '../stats/stats_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -72,7 +75,9 @@ class SettingsScreen extends ConsumerWidget {
               onPressed: () => openScreen(context, const CheckupScreen()),
               child: const Text('Faire le point'),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
+            const _LockOption(),
+            const SizedBox(height: 24),
             Text(switch (s.settings.exportedOn) {
               null => "Aucune sauvegarde pour l'instant.",
               final day =>
@@ -88,6 +93,11 @@ class SettingsScreen extends ConsumerWidget {
               onPressed: () => openScreen(context, const ImportScreen()),
               child: const Text('Importer une sauvegarde'),
             ),
+            const SizedBox(height: 24),
+            OutlinedButton(
+              onPressed: () => openScreen(context, const StatsScreen()),
+              child: const Text('Mes statistiques'),
+            ),
             const SizedBox(height: 32),
             const Text(
               'Tes données restent sur ce téléphone, chiffrées. Personne '
@@ -101,6 +111,44 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+final _phoneLockProvider = FutureProvider.autoDispose<bool>(
+  (ref) => ref.watch(authenticatorProvider).hasPhoneLock(),
+);
+
+class _LockOption extends ConsumerWidget {
+  const _LockOption();
+
+  Future<void> _set(BuildContext context, WidgetRef ref, bool isOn) async {
+    final repository = ref.read(repositoryProvider);
+    // Asked first: a lock that does not open would hide the budget.
+    if (isOn &&
+        await ref.read(lockProvider.notifier).ask() != AuthResult.success) {
+      return;
+    }
+    if (!context.mounted) return;
+    await trySaving(context, () => repository.setLocked(isOn));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isOn = ref.watch(
+      snapshotProvider.select((s) => s.value?.settings.isLocked ?? false),
+    );
+    final canLock = ref.watch(_phoneLockProvider).value ?? false;
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const Text("Verrouiller l'appli"),
+      subtitle: Text(
+        canLock || isOn
+            ? "Avec l'empreinte, le visage ou le code de ton téléphone."
+            : "Active d'abord un verrou dans les réglages de ton téléphone.",
+      ),
+      value: isOn,
+      onChanged: canLock || isOn ? (v) => _set(context, ref, v) : null,
     );
   }
 }

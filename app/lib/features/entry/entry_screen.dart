@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +14,7 @@ import '../../core/today.dart';
 import '../../core/undo.dart';
 import '../../data/names.dart';
 import '../../data/providers.dart';
+import '../../data/usage.dart';
 import 'entry_order.dart';
 import 'overspend.dart';
 import 'overspend_sheet.dart';
@@ -98,6 +101,13 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
   late String _note = widget.editing?.note ?? '';
   late bool _showDetails = widget.editing != null;
   bool _saving = false;
+  late final DateTime _openedAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _openedAt = ref.read(clockProvider)();
+  }
 
   Future<void> _save(Envelope envelope) async {
     if (_saving) return;
@@ -138,6 +148,19 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       });
       if (!mounted) return;
       if (saved) {
+        if (editing == null) {
+          final spentTime = ref.read(clockProvider)().difference(_openedAt);
+          unawaited(
+            noteUsage(
+              repository,
+              UsageEvent(
+                UsageKind.entry,
+                ref.read(todayProvider),
+                millis: spentTime.isNegative ? null : spentTime.inMilliseconds,
+              ),
+            ),
+          );
+        }
         // Stays blocked: the screen is closing.
         Navigator.pop(context, (expense: movement, corrections: corrections));
       } else {

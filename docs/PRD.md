@@ -304,7 +304,7 @@ IA générative, voix, SMS, iOS, comptes multiples, projets multiples ou partag�
 
 ## 13. Mesure du succès
 
-La V1 n'envoie aucune télémétrie. La mesure se fait avec 15 à 20 testeurs volontaires pendant 30 jours, par entretiens et captures d'un écran de statistiques locales.
+La V1 n'envoie aucune télémétrie. La mesure se fait avec 15 à 20 testeurs volontaires pendant 30 jours, par entretiens et captures d'un écran de statistiques locales. Cet écran compte les dépenses notées par semaine, le temps médian pour en noter une, les usages de « Je peux me l'offrir ? » et les cotisations. Il ne montre aucun montant.
 
 | Indicateur | Seuil **[Hypothèse]** |
 |---|---|
