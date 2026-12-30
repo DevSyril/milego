@@ -316,9 +316,9 @@ La V1 n'envoie aucune télémétrie. La mesure se fait avec 15 à 20 testeurs vo
 ## 14. V1 terminée quand
 
 - [ ] Tous les critères des sections 9.1 à 9.10 sont vérifiés.
-- [ ] La règle d'or (section 5) est testée après chaque type d'opération.
-- [ ] Les exemples chiffrés de ce document existent en tests automatisés.
-- [ ] Un export suivi d'un import restitue exactement les mêmes données.
+- [x] La règle d'or (section 5) est testée après chaque type d'opération.
+- [x] Les exemples chiffrés de ce document existent en tests automatisés.
+- [x] Un export suivi d'un import restitue exactement les mêmes données.
 - [ ] L'appli est utilisable en mode avion, de l'installation à l'export.
 
 ## 15. Passage à la V2
