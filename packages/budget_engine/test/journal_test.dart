@@ -38,12 +38,14 @@ void main() {
     expect(journal.balance(food), 26000);
   });
   test('modifier ou supprimer un mouvement inconnu est refusé', () {
-    expect(() => journal.replacing(mv('x', MovementKind.expense, 1, from: food)),
+    expect(
+        () => journal.replacing(mv('x', MovementKind.expense, 1, from: food)),
         throwsArgumentError);
     expect(() => journal.removing('x'), throwsArgumentError);
   });
   test('un ajustement n\'est pas une dépense', () {
-    final j = journal.adding([mv('a', MovementKind.adjustment, 500, from: food)]);
+    final j =
+        journal.adding([mv('a', MovementKind.adjustment, 500, from: food)]);
     expect(j.spent(food, april), 4000);
     expect(j.expenseCount(food, april), 1);
   });

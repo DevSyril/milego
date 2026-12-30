@@ -73,8 +73,7 @@ final class Journal {
 
   final List<Movement> movements;
 
-  Journal adding(Iterable<Movement> added) =>
-      Journal([...movements, ...added]);
+  Journal adding(Iterable<Movement> added) => Journal([...movements, ...added]);
 
   Journal replacing(Movement replacement) {
     _requireId(replacement.id);
@@ -88,8 +87,8 @@ final class Journal {
   }
 
   /// Money that entered the budget minus money that left it.
-  int get total => _sum((m) =>
-      (m.from == null ? m.amount : 0) - (m.to == null ? m.amount : 0));
+  int get total => _sum(
+      (m) => (m.from == null ? m.amount : 0) - (m.to == null ? m.amount : 0));
 
   /// Balance of [p] at the end of [asOf], or over the whole journal.
   int balance(Pocket p, {Day? asOf}) => _sum((m) {
@@ -114,8 +113,8 @@ final class Journal {
         return m.from == p && m.to == Pocket.unallocated ? -m.amount : 0;
       });
 
-  Iterable<Movement> _expenses(Pocket p, Period period) => movements.where(
-      (m) =>
+  Iterable<Movement> _expenses(Pocket p, Period period) =>
+      movements.where((m) =>
           m.kind == MovementKind.expense &&
           m.from == p &&
           period.contains(m.date));

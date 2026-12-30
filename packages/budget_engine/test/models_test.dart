@@ -32,8 +32,8 @@ void main() {
   test('solde négatif et paiement unique', () {
     expect(dailyPace(env(), -500, Day(2027, 4, 22), 1), 0);
     expect(
-        dailyPace(env(type: EnvelopeType.singlePayment), 12000,
-            Day(2027, 4, 22), 1),
+        dailyPace(
+            env(type: EnvelopeType.singlePayment), 12000, Day(2027, 4, 22), 1),
         isNull);
   });
   test('réserve reconduite', () {
