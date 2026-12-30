@@ -10,7 +10,7 @@ La V1 couvre plusieurs sous-systèmes. Chacun a son propre plan, et chaque lot d
 | **2. Données** | Base Drift chiffrée, dépôts, export et import chiffrés, suppression totale | 9.10 (fichier), 11 | Un export suivi d'un import restitue les mêmes données |
 | **3. Parcours quotidien** | Démarrage, saisie, accueil, enveloppes, revenus, dépassement, historique | 9.1 à 9.4, 10 | On installe, on configure en moins de 3 minutes et on saisit une dépense en 3 gestes, chiffres exclus |
 | **4. La boucle** | Projet et paliers, réserves, « Je peux me l'offrir ? », coach, défi, Faire le point, notifications | 9.5 à 9.9 | Tous les critères de 9.5 à 9.9 sont vérifiés sur un téléphone |
-| **5. Prêt pour les testeurs** | Verrouillage, montants masqués, rappel mensuel de sauvegarde, statistiques locales, accessibilité, performance | 9.10, 11, 13, 14, 23 | La liste de la section 14 est entièrement cochée |
+| **5. Prêt pour les testeurs** | Écran d'export et d'import, verrouillage, montants masqués, rappel mensuel de sauvegarde, statistiques locales, accessibilité, performance | 9.10, 11, 13, 14, 23 | La liste de la section 14 est entièrement cochée |
 
 ```
 Lot 1 ──> Lot 2 ──> Lot 3 ──> Lot 4 ──> Lot 5
@@ -18,6 +18,7 @@ Lot 1 ──> Lot 2 ──> Lot 3 ──> Lot 4 ──> Lot 5
 
 - Plan du lot 1, terminé : [`2026-12-30-lot-1-moteur-de-calcul.md`](2026-12-30-lot-1-moteur-de-calcul.md)
 - Plan du lot 2, terminé : [`2026-12-30-lot-2-donnees.md`](2026-12-30-lot-2-donnees.md)
+- Plan du lot 3 : [`2026-12-30-lot-3-parcours-quotidien.md`](2026-12-30-lot-3-parcours-quotidien.md)
 
 ## Structure du dépôt
 
@@ -32,9 +33,9 @@ milego/
 ## Points à traiter dans les lots suivants
 
 - **Lot 3, en premier :** essayer la base chiffrée sur un vrai téléphone et y mesurer la durée d'une sauvegarde. Le lot 2 ne la teste que sur PC.
-- **Lot 3 :** ranger la clé de la base dans le coffre du téléphone et prévoir l'écran affiché si elle est perdue, avec import d'une sauvegarde.
+- **Lot 3 :** ranger la clé de la base dans le coffre du téléphone et prévoir l'écran affiché si elle est perdue. Le lot 5 y ajoutera l'import d'une sauvegarde.
 - **Lot 3 :** désactiver la sauvegarde automatique d'Android (`allowBackup="false"`). Sinon, les données partiraient vers Google Drive sans action de l'utilisateur, ce que l'anti-objectif 4 interdit.
-- **Lot 3 :** enregistrer localement la durée de chaque saisie. L'indicateur « ≤ 8 secondes » de la section 13 en dépend, mais aucune fonction du PRD ne le prévoit.
+- **Lot 5 :** enregistrer localement la durée de chaque saisie, avec l'écran de statistiques. L'indicateur « ≤ 8 secondes » de la section 13 en dépend, mais aucune fonction du PRD ne le prévoit.
 - **Lot 3 :** vérifier que le manifeste Android final ne contient pas la permission `INTERNET`, y compris après fusion avec ceux des plugins.
 - **Lot 5 :** mesurer l'ouverture avec 5 000 transactions sur l'appareil de référence, qui reste à choisir (question ouverte 4).
 
