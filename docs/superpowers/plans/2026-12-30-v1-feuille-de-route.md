@@ -18,7 +18,7 @@ Lot 1 ──> Lot 2 ──> Lot 3 ──> Lot 4 ──> Lot 5
 
 - Plan du lot 1, terminé : [`2026-12-30-lot-1-moteur-de-calcul.md`](2026-12-30-lot-1-moteur-de-calcul.md)
 - Plan du lot 2, terminé : [`2026-12-30-lot-2-donnees.md`](2026-12-30-lot-2-donnees.md)
-- Plan du lot 3 : [`2026-12-30-lot-3-parcours-quotidien.md`](2026-12-30-lot-3-parcours-quotidien.md)
+- Plan du lot 3 : [`2026-12-30-lot-3-parcours-quotidien.md`](2026-12-30-lot-3-parcours-quotidien.md), codé
 
 ## Structure du dépôt
 
@@ -32,11 +32,11 @@ milego/
 
 ## Points à traiter dans les lots suivants
 
-- **Lot 3, en premier :** essayer la base chiffrée sur un vrai téléphone et y mesurer la durée d'une sauvegarde. Le lot 2 ne la teste que sur PC.
-- **Lot 3 :** ranger la clé de la base dans le coffre du téléphone et prévoir l'écran affiché si elle est perdue. Le lot 5 y ajoutera l'import d'une sauvegarde.
-- **Lot 3 :** désactiver la sauvegarde automatique d'Android (`allowBackup="false"`). Sinon, les données partiraient vers Google Drive sans action de l'utilisateur, ce que l'anti-objectif 4 interdit.
+- **Dès qu'un téléphone est disponible :** lancer `flutter test integration_test`, noter les durées et chronométrer le démarrage (moins de 3 minutes). Dans l'émulateur, en mode débogage, avec 5 000 mouvements : ouverture et chargement 0,22 s, export 1,2 s, import 0,7 s.
 - **Lot 5 :** enregistrer localement la durée de chaque saisie, avec l'écran de statistiques. L'indicateur « ≤ 8 secondes » de la section 13 en dépend, mais aucune fonction du PRD ne le prévoit.
-- **Lot 3 :** vérifier que le manifeste Android final ne contient pas la permission `INTERNET`, y compris après fusion avec ceux des plugins.
+- **À chaque version publiée :** vérifier que l'APK ne demande pas `INTERNET`. Vérifié au lot 3 : aucune permission sensible, 21,3 Mo en arm64.
+- **Lot 5 :** écran d'erreur, proposer d'importer une sauvegarde quand la base est illisible.
+- **Lot 5 :** signer la version publiée avec une vraie clé. Elle utilise encore la clé de débogage.
 - **Lot 5 :** mesurer l'ouverture avec 5 000 transactions sur l'appareil de référence, qui reste à choisir (question ouverte 4).
 
 ## Constats de la relecture du lot 1
@@ -61,10 +61,8 @@ milego/
 
 ## Constats de la relecture du lot 2
 
-- **Démarrage (lot 3) :** répartir l'argent de départ avec des mouvements `allocation`, comme un revenu. Un simple transfert vers une enveloppe hebdomadaire compterait pour une seule semaine.
 - **Annuler le paiement d'une réserve répétée (lot 4) :** l'argent revient, mais l'échéance reste à la date suivante. L'écran doit proposer de remettre l'ancienne date.
-- **Horloge du téléphone avancée puis corrigée :** les périodes ne se clôturent plus jusqu'à la date erronée. Demander confirmation en cas de saut de date improbable.
-- **Archivage :** archiver une enveloppe doit aussi terminer son défi. Enregistrer un mouvement sur une enveloppe archivée doit la rouvrir.
+- **Archivage :** enregistrer un mouvement sur une enveloppe archivée doit la rouvrir.
 - **Import :** refuser aussi deux défis actifs, des identifiants d'enveloppe en double et des mouvements vers une enveloppe absente.
 - **Achat hebdomadaire supérieur à la part de la semaine :** la réponse est « Oui », car l'enveloppe suffit. L'écran doit dire que les semaines suivantes seront réduites.
 - **Test à ajouter :** arrêt brutal de l'appli pendant une écriture. La relecture l'a vérifié à la main.
