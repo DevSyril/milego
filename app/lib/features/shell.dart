@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/navigation.dart';
+import 'afford/afford_screen.dart';
 import 'entry/entry_screen.dart';
 import 'envelopes/envelopes_screen.dart';
 import 'history/history_screen.dart';
@@ -30,11 +32,34 @@ class _ShellState extends State<Shell> {
         2 => const ProjectScreen(),
         _ => const HistoryScreen(),
       },
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Nouvelle dépense',
-        onPressed: () => enterExpense(context),
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButtonLocation: _tab == 0
+          ? FloatingActionButtonLocation.centerFloat
+          : null,
+      floatingActionButton: _tab == 0
+          ? Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.tonal(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(64, 56),
+                        elevation: 3,
+                      ),
+                      onPressed: () =>
+                          openScreen(context, const AffordScreen()),
+                      child: const Text(
+                        "Je peux me l'offrir ?",
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const _NewExpenseButton(),
+                ],
+              ),
+            )
+          : const _NewExpenseButton(),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (tab) => setState(() => _tab = tab),
@@ -62,5 +87,16 @@ class _ShellState extends State<Shell> {
         ],
       ),
     ),
+  );
+}
+
+class _NewExpenseButton extends StatelessWidget {
+  const _NewExpenseButton();
+
+  @override
+  Widget build(BuildContext context) => FloatingActionButton(
+    tooltip: 'Nouvelle dépense',
+    onPressed: () => enterExpense(context),
+    child: const Icon(Icons.add),
   );
 }

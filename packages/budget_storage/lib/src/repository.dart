@@ -135,13 +135,14 @@ final class BudgetRepository {
 
   /// Takes back a whole user action at once: removes the operations of
   /// [undo], then puts back [restore] and the previous state of [replace],
-  /// [reserve] and [project].
+  /// [reserve], [project] and [postponed].
   Future<void> revert({
     List<String> undo = const [],
     List<Movement> restore = const [],
     Movement? replace,
     Reserve? reserve,
     Project? project,
+    PostponedPurchase? postponed,
   }) => _transaction(() async {
     for (final id in undo) {
       await undoOperation(id);
@@ -150,6 +151,7 @@ final class BudgetRepository {
     if (replace != null) await replaceMovement(replace);
     if (reserve != null) await saveReserve(reserve);
     if (project != null) await saveProject(project);
+    if (postponed != null) await postpone(postponed);
   });
 
   /// Creates or replaces an active envelope.

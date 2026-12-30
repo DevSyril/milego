@@ -7,6 +7,8 @@ import '../../core/money.dart';
 import '../../core/navigation.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
+import '../afford/afford_view.dart';
+import '../afford/postponed_card.dart';
 import '../entry/overspend_sheet.dart';
 import '../envelopes/envelope_screen.dart';
 import '../envelopes/move_money_screen.dart';
@@ -42,10 +44,11 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 140),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            for (final p in duePurchases(s, today)) PostponedCard(p),
             if (project != null)
               ProjectTile(project, today, onTap: onProject)
             else
