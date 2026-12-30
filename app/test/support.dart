@@ -170,7 +170,7 @@ Project project({int target = 500000, int monthly = 30000, Day? createdOn}) =>
       name: 'Moto',
       target: target,
       plannedMonthly: monthly,
-      createdOn: createdOn ?? Day(2027, 3, 1),
+      createdOn: createdOn ?? Day(2027, 3, 10),
       funding: monthly > 0 ? FixedFunding(monthly) : null,
     );
 

@@ -1,0 +1,250 @@
+import 'package:budget_engine/budget_engine.dart';
+import 'package:budget_storage/budget_storage.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/amount_pad.dart';
+import '../../core/dates.dart';
+import '../../core/money.dart';
+import '../../core/today.dart';
+import '../../core/undo.dart';
+import '../../data/providers.dart';
+import 'entry_order.dart';
+import 'overspend.dart';
+import 'overspend_sheet.dart';
+
+/// Opens the entry screen, then shows what the expense changed.
+Future<void> enterExpense(BuildContext context, {Movement? editing}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final saved = await Navigator.push(
+    context,
+    MaterialPageRoute<Movement>(builder: (_) => EntryScreen(editing: editing)),
+  );
+  if (saved == null || !context.mounted) return;
+
+  final repository = container.read(repositoryProvider);
+  final today = container.read(todayProvider);
+  BudgetSnapshot s = await repository.load();
+  final envelope = s.envelopes.where((e) => e.pocket == saved.from).firstOrNull;
+  if (envelope == null || !context.mounted) return;
+  if (missingIn(s, envelope, today) > 0) {
+    await showOverspendSheet(context, envelope);
+    s = await repository.load();
+    if (!context.mounted || missingIn(s, envelope, today) == 0) return;
+  }
+  showUndo(
+    context,
+    expenseEffect(s, envelope, today),
+    () => editing == null
+        ? repository.undoOperation(saved.operationId)
+        : repository.replaceMovement(editing),
+  );
+}
+
+/// What is left after an expense, in one sentence.
+String expenseEffect(BudgetSnapshot s, Envelope e, Day today) {
+  final startDay = s.settings.startDay;
+  final available = availableIn(s, e, today);
+  if (available < 0) {
+    return '${e.name} : il manque ${formatFrancs(-available)}.';
+  }
+  final pace = dailyPace(e, available, today, startDay);
+  if (pace == null) {
+    return '${e.name} : il reste ${formatFrancs(available)}.';
+  }
+  final end = e.periodOf(today, startDay).end.day;
+  final until = "jusqu'au ${end == 1 ? '1er' : end}";
+  return pace > 0
+      ? '${e.name} : ${formatFrancs(pace)} par jour $until.'
+      : '${e.name} : il reste ${formatFrancs(available)} $until.';
+}
+
+/// Type the amount, touch the envelope: the expense is saved.
+class EntryScreen extends ConsumerStatefulWidget {
+  const EntryScreen({this.editing, super.key});
+
+  final Movement? editing;
+
+  @override
+  ConsumerState<EntryScreen> createState() => _EntryScreenState();
+}
+
+class _EntryScreenState extends ConsumerState<EntryScreen> {
+  late int _amount = widget.editing?.amount ?? 0;
+  late Day? _date = widget.editing?.date;
+  late String _note = widget.editing?.note ?? '';
+  late bool _showDetails = widget.editing != null;
+  bool _saving = false;
+
+  Future<void> _save(Envelope envelope) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final repository = ref.read(repositoryProvider);
+    final editing = widget.editing;
+    final note = _note.trim().isEmpty ? null : _note.trim();
+    final Day date = _date ?? ref.read(todayProvider);
+    try {
+      final Movement movement;
+      if (editing == null) {
+        movement = spend(
+          from: envelope.pocket,
+          amount: _amount,
+          on: date,
+          note: note,
+          newId: ref.read(newIdProvider),
+        ).single;
+        await repository.record([movement]);
+      } else {
+        movement = Movement(
+          id: editing.id,
+          kind: MovementKind.expense,
+          date: date,
+          amount: _amount,
+          from: envelope.pocket,
+          note: note,
+          operationId: editing.operationId,
+        );
+        await repository.replaceMovement(movement);
+      }
+      // Stays blocked: the screen is closing.
+      if (mounted) Navigator.pop(context, movement);
+    } catch (_) {
+      if (mounted) setState(() => _saving = false);
+      rethrow;
+    }
+  }
+
+  Future<void> _pickDate(Day today) async {
+    final initial = _date ?? today;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(initial.year, initial.month, initial.day),
+      firstDate: DateTime(today.year - 2),
+      lastDate: DateTime(today.year, today.month, today.day),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _date = Day(picked.year, picked.month, picked.day));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(snapshotProvider).value ?? BudgetSnapshot.empty;
+    final today = ref.watch(todayProvider);
+    final text = Theme.of(context).textTheme;
+    final editing = widget.editing;
+    final envelopes = [
+      ...envelopesByUse(s, today),
+      if (editing != null)
+        ...s.archivedEnvelopes.where((e) => e.pocket == editing.from),
+    ];
+    final canSave = _amount > 0 && !_saving;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(editing == null ? 'Dépense' : 'Modifier la dépense'),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                formatFrancs(_amount),
+                style: text.displaySmall,
+                semanticsLabel: 'Montant : ${formatFrancs(_amount)}',
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              _amount == 0
+                  ? 'Tape le montant'
+                  : "Touche l'enveloppe pour enregistrer",
+              style: text.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              alignment: WrapAlignment.center,
+              children: [
+                for (final e in envelopes)
+                  FilledButton.tonal(
+                    onPressed: canSave ? () => _save(e) : null,
+                    child: e.pocket == editing?.from
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.check, size: 18),
+                              const SizedBox(width: 6),
+                              Flexible(child: Text(e.name)),
+                            ],
+                          )
+                        : Text(e.name),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (_showDetails)
+              ..._details(today)
+            else
+              TextButton(
+                onPressed: () => setState(() => _showDetails = true),
+                child: const Text('Détails'),
+              ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          child: AmountPad(
+            value: _amount,
+            onChanged: (v) => setState(() => _amount = v),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _details(Day today) {
+    final date = _date ?? today;
+    final yesterday = today.addDays(-1);
+    final isOther = date != today && date != yesterday;
+    return [
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        children: [
+          ChoiceChip(
+            label: const Text("Aujourd'hui"),
+            selected: date == today,
+            onSelected: (_) => setState(() => _date = today),
+          ),
+          ChoiceChip(
+            label: const Text('Hier'),
+            selected: date == yesterday,
+            onSelected: (_) => setState(() => _date = yesterday),
+          ),
+          ChoiceChip(
+            label: Text(isOther ? formatDay(date, today: today) : 'Autre date'),
+            selected: isOther,
+            onSelected: (_) => _pickDate(today),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      TextFormField(
+        initialValue: _note,
+        maxLength: 80,
+        decoration: const InputDecoration(
+          labelText: 'Note',
+          border: OutlineInputBorder(),
+        ),
+        onChanged: (v) => _note = v,
+      ),
+    ];
+  }
+}
