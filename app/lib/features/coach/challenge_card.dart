@@ -1,0 +1,148 @@
+import 'package:budget_engine/budget_engine.dart' hide settleChallenge;
+import 'package:budget_engine/budget_engine.dart'
+    as engine
+    show settleChallenge;
+import 'package:budget_storage/budget_storage.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/dates.dart';
+import '../../core/money.dart';
+import '../../core/saving.dart';
+import '../../core/today.dart';
+import '../../core/undo.dart';
+import '../../data/providers.dart';
+import '../project/project_view.dart';
+import 'coach_card.dart';
+
+/// The challenge under way, then its result until the user closes it.
+class ChallengeCard extends ConsumerStatefulWidget {
+  const ChallengeCard({super.key});
+
+  @override
+  ConsumerState<ChallengeCard> createState() => _ChallengeCardState();
+}
+
+class _ChallengeCardState extends ConsumerState<ChallengeCard> {
+  bool _saving = false;
+
+  Future<void> _settle(
+    Challenge c,
+    Envelope e, {
+    required bool transfer,
+  }) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final repository = ref.read(repositoryProvider);
+    try {
+      final s = await repository.load();
+      final project = s.activeProject;
+      final movements = !transfer || project == null
+          ? const <Movement>[]
+          : engine.settleChallenge(
+              challenge: c,
+              envelope: e,
+              project: project,
+              journal: s.journal,
+              today: ref.read(todayProvider),
+              startDay: s.settings.startDay,
+              newId: ref.read(newIdProvider),
+            );
+      if (!mounted) return;
+      final saved = await trySaving(
+        context,
+        () => repository.settleChallenge(c, movements),
+      );
+      if (!saved || movements.isEmpty || !mounted) return;
+      showUndo(
+        context,
+        '${formatFrancs(movements.single.amount)} versés à ton projet.',
+        () => repository.undoOperation(movements.single.operationId),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(snapshotProvider).value;
+    final today = ref.watch(todayProvider);
+    final c = s?.activeChallenge;
+    final e = s?.envelopes.where((e) => e.id == c?.envelopeId).firstOrNull;
+    if (s == null || c == null || e == null) return const SizedBox.shrink();
+    if (today > c.week.end) return _result(s, c, e, today);
+
+    final title = 'Défi en ${e.name}';
+    if (today < c.week.start) {
+      return CoachPanel(
+        title: title,
+        text:
+            'Il commence le ${formatDate(c.week.start, today: today)}. '
+            'Objectif : ${formatFrancs(c.target)} au plus.',
+      );
+    }
+    final spent = s.journal.spent(e.pocket, c.week);
+    return CoachPanel(
+      title: title,
+      text:
+          "${formatFrancs(spent)} sur ${formatFrancs(c.target)}, jusqu'à "
+          'dimanche.',
+      note: spent <= c.target
+          ? 'Encore ${formatFrancs(c.target - spent)} possibles.'
+          : spent < c.reference
+          ? "Objectif dépassé, l'économie peut encore compter."
+          : 'Cette semaine ressemble aux autres. Tu pourras réessayer.',
+    );
+  }
+
+  Widget _result(BudgetSnapshot s, Challenge c, Envelope e, Day today) {
+    final savings = challengeSavings(c, s.journal);
+    final share = challengeTransferable(
+      c,
+      e,
+      s.journal,
+      today,
+      s.settings.startDay,
+    );
+    final project = s.activeProject;
+    final canTransfer = project != null && share > 0;
+    final gain = canTransfer
+        ? projectGain(s, project, share, today, from: e.pocket)
+        : null;
+    VoidCallback? settle({required bool transfer}) =>
+        _saving ? null : () => _settle(c, e, transfer: transfer);
+
+    return CoachPanel(
+      title: savings > 0
+          ? '${formatFrancs(savings)} économisés'
+          : "Pas d'économie cette fois",
+      text: savings == 0
+          ? 'Ton défi en ${e.name} est fini. Tu pourras réessayer.'
+          : canTransfer
+          ? 'Ton défi en ${e.name} est fini. Verser cet argent au projet ?'
+          : share > 0
+          ? 'Ton défi en ${e.name} est fini. Cet argent reste dans '
+                "l'enveloppe."
+          : "Ton défi en ${e.name} est fini, et l'enveloppe est vide.",
+      note: gain == null ? null : projectGainText(gain),
+      actions: canTransfer
+          ? [
+              TextButton(
+                onPressed: settle(transfer: false),
+                child: const Text('Garder'),
+              ),
+              FilledButton.tonal(
+                onPressed: settle(transfer: true),
+                child: Text('Verser ${formatFrancs(share)} au projet'),
+              ),
+            ]
+          : [
+              TextButton(
+                onPressed: settle(transfer: false),
+                child: const Text('Fermer'),
+              ),
+            ],
+    );
+  }
+}

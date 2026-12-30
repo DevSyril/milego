@@ -231,18 +231,21 @@ List<Movement> finishProject({
 /// can be sent.
 List<Movement> settleChallenge({
   required Challenge challenge,
+  required Envelope envelope,
   required Project project,
   required Journal journal,
   required Day today,
+  required int startDay,
   required NewId newId,
 }) {
   if (today <= challenge.week.end) {
     throw StateError('The challenge is not over');
   }
-  final amount = challengeTransferable(challenge, journal);
+  final amount =
+      challengeTransferable(challenge, envelope, journal, today, startDay);
   if (amount == 0) return [];
   return move(
-      from: Pocket.envelope(challenge.envelopeId),
+      from: envelope.pocket,
       to: project.pocket,
       amount: amount,
       journal: journal,

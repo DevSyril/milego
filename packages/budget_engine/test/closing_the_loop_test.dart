@@ -178,7 +178,10 @@ void main() {
         ]);
     List<Movement> settle(int held, Day today) => settleChallenge(
         challenge: c,
+        envelope: Envelope(
+            id: 'fun', name: 'fun', position: 0, createdOn: Day(2027, 1, 1)),
         project: p,
+        startDay: 1,
         journal: journal(held),
         today: today,
         newId: ids());

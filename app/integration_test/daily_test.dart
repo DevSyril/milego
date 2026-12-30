@@ -78,7 +78,7 @@ void main() {
     await tap(find.widgetWithText(InkWell, '5').last);
     await tap(find.widgetWithText(InkWell, '000').last);
     await tap(find.widgetWithText(FilledButton, 'Loisirs'));
-    await until(find.textContaining('Il manque'));
+    await until(find.text("D'où vient cet argent ?"));
     await tap(find.textContaining('Prendre').first);
     await until(find.text('Argent reçu'));
 

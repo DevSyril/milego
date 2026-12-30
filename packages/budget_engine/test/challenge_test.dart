@@ -36,6 +36,7 @@ Journal journal({int funding = 100000}) => Journal([
     ]);
 
 final monday = Day(2027, 4, 5);
+final sunday = Day(2027, 4, 11);
 
 void main() {
   test('accepté un lundi : commence le jour même', () {
@@ -61,10 +62,25 @@ void main() {
     final j = journal(funding: 48000).adding([expense(7000, Day(2027, 4, 6))]);
     final c = proposeChallenge(fun, j, monday)!;
     expect(challengeSavings(c, j), 3000);
-    expect(challengeTransferable(c, j), 1000);
+    expect(challengeTransferable(c, fun, j, sunday.addDays(1), 1), 1000);
     final overdrawn =
         journal(funding: 46000).adding([expense(7000, Day(2027, 4, 6))]);
-    expect(challengeTransferable(c, overdrawn), 0);
+    expect(challengeTransferable(c, fun, overdrawn, sunday.addDays(1), 1), 0);
+  });
+  test('jamais l\'argent reçu pour le mois suivant', () {
+    final j = journal(funding: 47000).adding([
+      expense(7000, Day(2027, 4, 6)),
+      Movement(
+          id: 'early',
+          kind: MovementKind.allocation,
+          date: Day(2027, 4, 28),
+          fundsFrom: Day(2027, 5, 1),
+          amount: 20000,
+          from: Pocket.unallocated,
+          to: fun.pocket),
+    ]);
+    final c = proposeChallenge(fun, j, monday)!;
+    expect(challengeTransferable(c, fun, j, Day(2027, 4, 29), 1), 0);
   });
   test('moins de 4 semaines complètes : aucun défi', () {
     expect(

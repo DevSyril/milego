@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'day.dart';
+import 'envelope_budget.dart';
 import 'journal.dart';
 import 'models.dart';
 
@@ -46,6 +47,9 @@ Challenge? proposeChallenge(Envelope e, Journal j, Day today) {
 int challengeSavings(Challenge c, Journal j) =>
     max(0, c.reference - j.spent(Pocket.envelope(c.envelopeId), c.week));
 
-/// The savings the envelope can really hand over to the project.
-int challengeTransferable(Challenge c, Journal j) => min(
-    challengeSavings(c, j), max(0, j.balance(Pocket.envelope(c.envelopeId))));
+/// The savings the envelope can really hand over to the project, without the
+/// money already received for the next month.
+int challengeTransferable(
+        Challenge c, Envelope e, Journal j, Day today, int startDay) =>
+    min(challengeSavings(c, j),
+        max(0, envelopeSpendable(e, j, today, startDay)));

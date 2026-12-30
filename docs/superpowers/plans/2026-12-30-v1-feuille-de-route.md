@@ -54,7 +54,6 @@ milego/
 - Dépense oubliée ajoutée dans une période déjà clôturée : l'enveloppe affiche un faux dépassement.
 - Mouvements datés dans le futur : comptés comme disponibles.
 - `receiveIncome` : refuser une répartition supérieure à l'argent disponible.
-- Défi : attendre la fin de la semaine et empêcher un double versement.
 
 ## Constats de la relecture du lot 2
 

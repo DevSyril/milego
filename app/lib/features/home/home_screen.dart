@@ -9,6 +9,8 @@ import '../../core/today.dart';
 import '../../data/providers.dart';
 import '../afford/afford_view.dart';
 import '../afford/postponed_card.dart';
+import '../coach/challenge_card.dart';
+import '../coach/coach_card.dart';
 import '../entry/overspend_sheet.dart';
 import '../envelopes/envelope_screen.dart';
 import '../envelopes/move_money_screen.dart';
@@ -74,6 +76,8 @@ class HomeScreen extends ConsumerWidget {
                     ? showOverspendSheet(context, line.envelope)
                     : openScreen(context, EnvelopeScreen(line.envelope.id)),
               ),
+            const ChallengeCard(),
+            const CoachCard(),
           ],
         ),
       ),

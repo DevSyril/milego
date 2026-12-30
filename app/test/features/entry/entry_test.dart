@@ -147,7 +147,7 @@ void main() {
     await app.type('9999');
     await app.tapText('Détails');
     await app.tapText('Loisirs');
-    expect(find.textContaining('Il manque'), findsOneWidget);
+    expect(find.text("D'où vient cet argent ?"), findsOneWidget);
     await app.tapText('Plus tard');
   });
 

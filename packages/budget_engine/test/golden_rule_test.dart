@@ -244,6 +244,8 @@ void main() {
                   'challenge',
                   settleChallenge(
                       challenge: c,
+                      envelope: fun,
+                      startDay: 1,
                       project: project,
                       journal: j,
                       today: today,
