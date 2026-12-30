@@ -68,7 +68,11 @@ Rate? _rateOf(Project p, Journal j, Day today) {
   // Money put in on the creation day is a starting amount, not a pace.
   final contributions = [
     for (final m in j.movements)
-      if (m.to == p.pocket && m.date > p.createdOn && m.date <= today) m,
+      if (m.to == p.pocket &&
+          !m.isRepayment &&
+          m.date > p.createdOn &&
+          m.date <= today)
+        m,
   ];
   final last = contributions.fold(
       p.createdOn, (Day latest, m) => m.date > latest ? m.date : latest);

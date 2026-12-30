@@ -1,5 +1,6 @@
 import 'affordability.dart';
 import 'day.dart';
+import 'envelope_budget.dart';
 import 'journal.dart';
 import 'models.dart';
 
@@ -18,11 +19,13 @@ List<Movement> openBudget(
             to: Pocket.unallocated),
     ];
 
-/// Records [income], then sends each of [amounts] to its pocket.
+/// Records [income], then sends each of [amounts] to its pocket. Set
+/// [fundsFrom] when the money is meant for a budget month not started yet.
 List<Movement> receiveIncome({
   required int income,
   required Map<Pocket, int> amounts,
   required Day on,
+  Day? fundsFrom,
   required NewId newId,
 }) {
   final id = newId();
@@ -35,7 +38,14 @@ List<Movement> receiveIncome({
         to: Pocket.unallocated),
     for (final MapEntry(key: pocket, value: amount) in amounts.entries)
       if (amount != 0)
-        _transfer(newId(), Pocket.unallocated, pocket, amount, on,
+        Movement(
+            id: newId(),
+            kind: MovementKind.transfer,
+            date: on,
+            fundsFrom: fundsFrom,
+            amount: amount,
+            from: Pocket.unallocated,
+            to: pocket,
             operationId: id),
   ];
 }
@@ -69,6 +79,41 @@ List<Movement> move({
 }) {
   _requireAvailable(journal, from, amount);
   return [_transfer(newId(), from, to, amount, on)];
+}
+
+/// How much of the money withdrawn from the project was not put back.
+int repayable(Project project, Journal j) {
+  final pocket = project.pocket;
+  final open = j.movements.fold(0, (sum, m) {
+    if (m.from == pocket) return sum + m.amount;
+    return m.to == pocket && m.isRepayment ? sum - m.amount : sum;
+  });
+  return open < 0 ? 0 : open;
+}
+
+/// Puts withdrawn money back into the project, without counting it as saving.
+List<Movement> repayProject({
+  required Project project,
+  required Pocket from,
+  required int amount,
+  required Journal journal,
+  required Day on,
+  required NewId newId,
+}) {
+  _requireAvailable(journal, from, amount);
+  if (amount > repayable(project, journal)) {
+    throw ArgumentError('More than what was withdrawn from the project');
+  }
+  return [
+    Movement(
+        id: newId(),
+        kind: MovementKind.transfer,
+        date: on,
+        amount: amount,
+        from: from,
+        to: project.pocket,
+        isRepayment: true),
+  ];
 }
 
 /// Tops the envelope up as planned, then records one expense.
@@ -206,12 +251,17 @@ List<Movement> closePeriods({
   var current = journal;
   for (final (end, e) in ended) {
     final id = 'close:${e.id}:$end';
-    final left = current.balance(e.pocket, asOf: end);
+    final left = envelopeAvailable(e, current, end, startDay);
     if (left <= 0 || known.contains(id)) continue;
     final toProject =
         e.leftover == Leftover.toProject && project != null && project.isActive;
-    final closing = _transfer(id, e.pocket,
-        toProject ? project.pocket : Pocket.unallocated, left, end);
+    final closing = Movement(
+        id: id,
+        kind: MovementKind.closing,
+        date: end,
+        amount: left,
+        from: e.pocket,
+        to: toProject ? project.pocket : Pocket.unallocated);
     closings.add(closing);
     current = current.adding([closing]);
   }

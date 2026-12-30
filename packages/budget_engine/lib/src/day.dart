@@ -84,6 +84,9 @@ Period budgetMonthOf(Day d, int startDay) {
   );
 }
 
+Period nextBudgetMonth(Day d, int startDay) =>
+    budgetMonthOf(budgetMonthOf(d, startDay).end.addDays(1), startDay);
+
 /// The Monday-to-Sunday week containing [d].
 Period weekOf(Day d) {
   final monday = d.addDays(1 - d.weekday);

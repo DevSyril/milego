@@ -1,5 +1,6 @@
 import 'challenge.dart';
 import 'day.dart';
+import 'envelope_budget.dart';
 import 'journal.dart';
 import 'models.dart';
 import 'project_forecast.dart';
@@ -73,8 +74,11 @@ List<Advice> evaluateRules({
           Advice(AdviceRule.lateReserve, r.id, due),
     for (final e in daily)
       if (_isTooFast(e, journal, today, startDay))
-        Advice(AdviceRule.fastEnvelope, e.id,
-            dailyPace(e, journal.balance(e.pocket), today, startDay)!),
+        Advice(
+            AdviceRule.fastEnvelope,
+            e.id,
+            dailyPace(e, envelopeAvailable(e, journal, today, startDay), today,
+                startDay)!),
     if (project != null &&
         forecastProject(project, journal, today).status ==
             ForecastStatus.stalled)
@@ -88,7 +92,7 @@ List<Advice> evaluateRules({
     if (projectActive && month.daysLeft(today) <= _leftoverDays)
       for (final e in reducible)
         if (e.period == EnvelopePeriod.month)
-          if (_likelyLeftover(e, journal, month) case final left?)
+          if (_likelyLeftover(e, journal, today, startDay) case final left?)
             Advice(AdviceRule.likelyLeftover, e.id, left),
   ];
 }
@@ -115,7 +119,7 @@ bool _isTooFast(Envelope e, Journal j, Day today, int startDay) {
   final period = e.periodOf(today, startDay);
   final spent = j.spent(e.pocket, period);
   if (spent == 0) return false;
-  final available = spent + j.balance(e.pocket);
+  final available = spent + envelopeAvailable(e, j, today, startDay);
   if (available <= 0) return true;
   // spent / available - elapsed / length >= 20 / 100, without division.
   final elapsed = period.daysElapsed(today);
@@ -145,9 +149,9 @@ int? _smallExpenses(Envelope e, Journal j, Day today) {
 }
 
 /// The money left when less than 70 % of the envelope is spent.
-int? _likelyLeftover(Envelope e, Journal j, Period month) {
-  final left = j.balance(e.pocket);
-  final spent = j.spent(e.pocket, month);
+int? _likelyLeftover(Envelope e, Journal j, Day today, int startDay) {
+  final left = envelopeAvailable(e, j, today, startDay);
+  final spent = j.spent(e.pocket, e.periodOf(today, startDay));
   if (left <= 0 || spent * 100 >= (spent + left) * 70) return null;
   return left;
 }

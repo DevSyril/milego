@@ -25,7 +25,8 @@ final class Pocket {
   String toString() => id.isEmpty ? kind.name : '${kind.name}:$id';
 }
 
-enum MovementKind { opening, income, expense, transfer, adjustment }
+/// [closing] moves the money left at the end of a period.
+enum MovementKind { opening, income, expense, transfer, adjustment, closing }
 
 /// Money moving between pockets, or in and out of the budget.
 final class Movement {
@@ -37,6 +38,8 @@ final class Movement {
     this.from,
     this.to,
     this.note,
+    this.fundsFrom,
+    this.isRepayment = false,
     String? operationId,
   }) : operationId = operationId ?? id {
     if (amount <= 0) {
@@ -44,6 +47,9 @@ final class Movement {
     }
     if (from == to) {
       throw ArgumentError('A movement needs two different ends');
+    }
+    if (fundsFrom != null && fundsFrom! < date) {
+      throw ArgumentError('A movement cannot fund a past day');
     }
   }
 
@@ -60,6 +66,15 @@ final class Movement {
   /// Null when the money leaves the budget.
   final Pocket? to;
   final String? note;
+
+  /// First day of the budget month this money is meant for, when it arrived
+  /// before that month started.
+  final Day? fundsFrom;
+
+  /// Money put back into the project after a withdrawal.
+  final bool isRepayment;
+
+  Day get fundedOn => fundsFrom ?? date;
 
   /// Shared by the movements of one user action, so they are undone together.
   final String operationId;
@@ -118,7 +133,7 @@ final class Journal {
   /// back to it. With [anySource], everything that came in minus everything
   /// that went out, expenses excepted.
   int funded(Pocket p, Period period, {bool anySource = false}) => _sum((m) {
-        if (!period.contains(m.date) || m.kind == MovementKind.expense) {
+        if (!period.contains(m.fundedOn) || m.kind == MovementKind.expense) {
           return 0;
         }
         final other = m.to == p ? m.from : m.to;
@@ -128,6 +143,16 @@ final class Journal {
         }
         return (m.to == p ? m.amount : 0) - (m.from == p ? m.amount : 0);
       });
+
+  /// Unallocated money already moved to [p] for a day after [horizon].
+  int heldAfter(Pocket p, Day horizon, {required Day asOf}) =>
+      _sum((m) => m.kind == MovementKind.transfer &&
+              m.to == p &&
+              m.from == Pocket.unallocated &&
+              m.date <= asOf &&
+              m.fundedOn > horizon
+          ? m.amount
+          : 0);
 
   Iterable<Movement> _expenses(Pocket p, Period period) =>
       movements.where((m) =>

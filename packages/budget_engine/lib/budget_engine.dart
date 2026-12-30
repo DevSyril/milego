@@ -3,6 +3,7 @@ export 'src/allocation.dart';
 export 'src/challenge.dart';
 export 'src/coach.dart';
 export 'src/day.dart';
+export 'src/envelope_budget.dart';
 export 'src/journal.dart';
 export 'src/models.dart';
 export 'src/operations.dart';

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'day.dart';
+import 'envelope_budget.dart';
 import 'journal.dart';
 import 'models.dart';
 import 'project_forecast.dart';
@@ -50,16 +51,21 @@ Affordability checkAffordability({
     throw ArgumentError.value(price, 'price', 'must be positive');
   }
   int missing = price;
-  int take(Pocket pocket) {
-    final taken = min(missing, max(0, journal.balance(pocket)));
+  int take(int balance) {
+    final taken = min(missing, max(0, balance));
     missing -= taken;
     return taken;
   }
 
-  final fromEnvelope = take(envelope.pocket);
-  final fromUnallocated = take(Pocket.unallocated);
-  final fromProject = project == null ? 0 : take(project.pocket);
+  final fromEnvelope =
+      take(envelopeSpendable(envelope, journal, today, startDay));
+  final fromUnallocated = take(journal.balance(Pocket.unallocated));
+  final fromProject =
+      project == null ? 0 : take(journal.balance(project.pocket));
   final envelopeAfter = journal.balance(envelope.pocket) - fromEnvelope;
+
+  final available =
+      envelopeAvailable(envelope, journal, today, startDay) - fromEnvelope;
 
   return Affordability(
     verdict: missing > 0
@@ -74,7 +80,7 @@ Affordability checkAffordability({
     fromProject: fromProject,
     missing: missing,
     envelopeAfter: envelopeAfter,
-    paceAfter: dailyPace(envelope, envelopeAfter, today, startDay),
+    paceAfter: dailyPace(envelope, available, today, startDay),
     projectDelayDays: project == null || fromProject == 0
         ? null
         : forecastProject(project, journal, today).daysLost(fromProject),

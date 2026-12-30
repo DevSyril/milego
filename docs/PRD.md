@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version du document | 0.2, à valider |
+| Version du document | 0.3, à valider |
 | Date | 30 décembre 2026 |
 | Nom du produit | À définir |
 | Plateforme | Flutter, Android d'abord |
@@ -126,7 +126,7 @@ Prouver qu'une personne continue de saisir ses dépenses pendant un mois parce q
 3. puis, sur ce qui reste, les pourcentages ;
 4. le solde va dans « À répartir ».
 
-Chaque enveloppe, comme le projet, reçoit soit un **montant fixe** par mois budgétaire, soit un **pourcentage**, soit rien. Le montant fixe convient aux charges stables, comme le loyer.
+Chaque enveloppe, comme le projet, reçoit soit un **montant fixe**, soit un **pourcentage**, soit rien. Le montant fixe est exprimé par mois budgétaire, ou par semaine pour une enveloppe hebdomadaire : l'appli verse alors de quoi couvrir les semaines du mois. Le montant fixe convient aux charges stables, comme le loyer.
 
 Exemple : pour un revenu de 150 000 F, avec 15 000 F de réserves, un loyer fixe de 40 000 F, 50 % pour l'alimentation et 20 % pour le projet, il reste 95 000 F après les réserves et le loyer. L'alimentation reçoit 47 500 F, le projet 19 000 F et « À répartir » 28 500 F.
 
@@ -136,11 +136,14 @@ Exemple : pour un revenu de 150 000 F, avec 15 000 F de réserves, un loyer fixe
 - Si le revenu ne couvre pas toutes les réserves, la plus proche échéance passe en premier.
 - S'il ne couvre pas tous les montants fixes, les enveloppes essentielles passent en premier, puis les autres dans l'ordre choisi par l'utilisateur.
 - Si « À répartir » est négatif (section 9.9), il est d'abord ramené à zéro.
+- **Revenu en avance :** s'il arrive dans les 5 derniers jours du mois budgétaire, l'appli demande s'il compte pour le mois suivant. Dans ce cas, la répartition couvre les besoins du mois suivant. Cet argent n'entre dans aucun calcul d'enveloppe avant le début de ce mois.
 - Les parts sont arrondies au franc inférieur ; les francs restants vont dans « À répartir ».
 
 ### 9.4 Enveloppes courantes
 
-- Période : le mois budgétaire ou la semaine.
+- Période : le mois budgétaire ou la semaine, du lundi au dimanche.
+- **Enveloppe hebdomadaire :** l'argent reçu pour le mois est partagé à parts égales entre les semaines restantes. L'appli montre la part de la semaine en cours, et un dépassement réduit les semaines suivantes. Une semaine appartient au mois de son lundi.
+  Exemple : 10 000 F par semaine et un salaire le 1er avril donnent 40 000 F, pour les semaines du 5, du 12, du 19 et du 26. Celle du 5 affiche 10 000 F, soit 1 400 F par jour.
 - Deux types d'enveloppe :
   - **au fil des jours** (par défaut) : l'appli affiche un rythme conseillé ;
   - **paiement unique** (par défaut pour le loyer) : l'appli affiche le solde, sans rythme par jour.
@@ -181,6 +184,8 @@ Exemple : pour un revenu de 150 000 F, avec 15 000 F de réserves, un loyer fixe
 - Trois mois calendaires contiennent trois cotisations mensuelles, alors que 90 jours n'en contiennent parfois que deux.
 - Avant trois mois, il y a trop peu de cotisations pour mesurer un rythme : la date sauterait de plusieurs mois d'un jour à l'autre. Si aucune cotisation n'est prévue, le rythme réel est utilisé dès 30 jours.
 - L'argent versé le jour de la création est un montant de départ : il compte dans le solde, pas dans le rythme.
+
+**Remboursements :** quand l'utilisateur verse de l'argent au projet après un retrait, l'appli demande si c'est un remboursement, dans la limite de ce qui a été retiré. Un remboursement augmente le solde, mais ne compte pas dans le rythme.
 
 **Retraits :** un retrait augmente le montant restant, mais ne réduit pas le rythme. Sinon, il serait compté deux fois.
 Exemple : avec 90 000 F cotisés en 90 jours et 120 000 F restants, l'arrivée est dans 120 jours. Après un retrait de 12 000 F, elle est dans 132 jours.

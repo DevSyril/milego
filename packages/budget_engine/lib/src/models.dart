@@ -10,7 +10,7 @@ final class NoFunding extends Funding {
   const NoFunding();
 }
 
-/// A fixed amount per budget month.
+/// A fixed amount per budget month, or per week for a weekly envelope.
 final class FixedFunding extends Funding {
   FixedFunding(this.amount) {
     _requirePositive(amount, 'amount');
@@ -151,7 +151,7 @@ final class Project {
   bool get isActive => status == ProjectStatus.active;
 }
 
-/// Suggested spending per day until the end of the period, rounded down to
+/// Suggested spending per day, given what is available for the period, until the end of the period, rounded down to
 /// the hundred. Null for single payment envelopes, 0 for a negative balance.
 int? dailyPace(Envelope e, int balance, Day today, int startDay) {
   if (e.type == EnvelopeType.singlePayment) return null;

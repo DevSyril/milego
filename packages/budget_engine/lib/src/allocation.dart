@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'day.dart';
+import 'envelope_budget.dart';
 import 'journal.dart';
 import 'models.dart';
 import 'reserves.dart';
@@ -16,7 +17,16 @@ final class AllocationProposal {
   final int unallocatedAfter;
 }
 
+const _earlyIncomeDays = 5;
+
+/// Whether an income received [today] may be meant for the next month.
+bool canFundNextMonth(Day today, int startDay) =>
+    budgetMonthOf(today, startDay).daysLeft(today) <= _earlyIncomeDays;
+
 /// Splits [income] between reserves, fixed amounts, then percentages.
+///
+/// With [forNextMonth], record the result with `fundsFrom` set to the first
+/// day of the next budget month.
 AllocationProposal proposeAllocation({
   required int income,
   required Journal journal,
@@ -25,18 +35,24 @@ AllocationProposal proposeAllocation({
   Project? project,
   required Day today,
   required int startDay,
+  bool forNextMonth = false,
 }) {
   if (income <= 0) {
     throw ArgumentError.value(income, 'income', 'must be positive');
   }
-  final month = budgetMonthOf(today, startDay);
+  if (forNextMonth && !canFundNextMonth(today, startDay)) {
+    throw ArgumentError('Too early to fund the next budget month');
+  }
+  final from = forNextMonth ? nextBudgetMonth(today, startDay).start : today;
+  final month = budgetMonthOf(from, startDay);
   final byDue = [...reserves]..sort((a, b) => a.due.compareTo(b.due));
   final ordered = [...envelopes]..sort((a, b) => a.essential == b.essential
       ? a.position.compareTo(b.position)
       : (a.essential ? -1 : 1));
+  final activeProject = project != null && project.isActive ? project : null;
   final funded = <(Pocket, Funding)>[
     for (final e in ordered) (e.pocket, e.funding),
-    if (project != null && project.isActive) (project.pocket, project.funding),
+    if (activeProject != null) (activeProject.pocket, activeProject.funding),
   ];
 
   final percentTotal = funded.fold(
@@ -59,12 +75,16 @@ AllocationProposal proposeAllocation({
   }
 
   for (final r in byDue) {
-    give(r.pocket, reserveDue(r, journal, today, startDay));
+    give(r.pocket, reserveDue(r, journal, from, startDay));
   }
-  for (final (pocket, funding) in funded) {
-    if (funding is FixedFunding) {
-      give(pocket, funding.amount - max(0, journal.funded(pocket, month)));
+  for (final e in ordered) {
+    if (e.funding case FixedFunding(:final amount)) {
+      give(e.pocket, fixedFundingDue(e, amount, journal, from, month));
     }
+  }
+  if (activeProject?.funding case FixedFunding(:final amount)) {
+    final pocket = activeProject!.pocket;
+    give(pocket, amount - max(0, journal.funded(pocket, month)));
   }
   final base = left;
   for (final (pocket, funding) in funded) {

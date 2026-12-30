@@ -10,7 +10,9 @@ import 'models.dart';
 /// balance would lower the share after each deposit and ask for more.
 int reserveMonthlyShare(Reserve r, Journal j, Day today, int startDay) {
   final month = budgetMonthOf(today, startDay);
-  final before = j.balance(r.pocket, asOf: month.start.addDays(-1));
+  final eve = month.start.addDays(-1);
+  final before =
+      j.balance(r.pocket, asOf: eve) - j.heldAfter(r.pocket, eve, asOf: eve);
   final missing = max(0, r.target - before);
   final months = budgetMonthsUntil(today, r.due, startDay);
   return (missing + months - 1) ~/ months;

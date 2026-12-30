@@ -36,12 +36,12 @@ milego/
 
 ## Constats de la relecture du lot 1
 
-**Décisions produit à prendre avant les lots 3 et 4.** Le code suit le PRD sur ces points.
+**Décisions produit, réglées dans le PRD 0.3 et dans le moteur**
 
-1. **Date d'arrivée instable les trois premiers mois (9.6).** Réglé : la cotisation prévue sert de rythme pendant trois mois calendaires.
-2. **Enveloppe hebdomadaire alimentée par un salaire mensuel (9.3, 9.4).** Tout le montant du mois est traité comme disponible pour une seule semaine.
-3. **Salaire reçu juste avant le début du mois budgétaire (9.3).** Il est rattaché au mois qui se termine : le loyer du mois suivant n'est pas proposé.
-4. **Argent retiré du projet puis remis (9.6).** Le remboursement compte comme une nouvelle cotisation et avance la date à tort.
+1. **Date d'arrivée instable (9.6) :** la cotisation prévue sert de rythme pendant trois mois calendaires.
+2. **Enveloppe hebdomadaire (9.3, 9.4) :** le montant fixe est exprimé par semaine, et l'argent du mois est partagé entre les semaines.
+3. **Salaire en avance (9.3) :** dans les 5 derniers jours du mois, il peut compter pour le mois suivant.
+4. **Argent remis dans le projet (9.6) :** un remboursement ne compte pas dans le rythme.
 
 **À traiter dans les lots suivants**
 
