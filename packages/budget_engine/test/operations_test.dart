@@ -236,4 +236,83 @@ void main() {
       expect(close(over, toProject, Day(2027, 5, 2), into: project()), isEmpty);
     });
   });
+
+  group('annuler une opération entière', () {
+    test('achat complété par le projet', () {
+      final before = budget(98000, {fun.pocket: 5000, moto: 90000});
+      final purchase = buy(
+          plan: checkAffordability(
+              price: 20000,
+              envelope: fun,
+              journal: before,
+              project: project(),
+              today: today,
+              startDay: 1),
+          envelope: fun,
+          project: project(),
+          on: today,
+          newId: newId);
+      final expense =
+          purchase.singleWhere((m) => m.kind == MovementKind.expense);
+      final j = before.adding(purchase).removingOperation(expense.operationId);
+      expect(j.balance(fun.pocket), 5000);
+      expect(j.balance(Pocket.unallocated), 3000);
+      expect(j.balance(moto), 90000);
+    });
+    test('revenu et sa répartition', () {
+      final before = budget(1000, {});
+      final income = receiveIncome(
+          income: 10000,
+          amounts: {fun.pocket: 4000, moto: 2000},
+          on: today,
+          newId: newId);
+      final j =
+          before.adding(income).removingOperation(income.first.operationId);
+      expect(j.movements, hasLength(before.movements.length));
+      expect(j.balance(Pocket.unallocated), 1000);
+    });
+    test('mouvement isolé, puis opération inconnue', () {
+      final j = budget(1000, {});
+      final e = spend(from: fun.pocket, amount: 5, on: today, newId: newId);
+      expect(j.adding(e).removingOperation(e.single.operationId).total, 1000);
+      expect(() => j.removingOperation('?'), throwsArgumentError);
+    });
+  });
+
+  group('payer une réserve', () {
+    Reserve reserve(Repeat repeat) => Reserve(
+        id: 'r',
+        name: 'Assurance',
+        target: 90000,
+        due: Day(2027, 4, 15),
+        repeat: repeat);
+    final pocket = Pocket.reserve('r');
+    final j = budget(100000, {pocket: 90000});
+    ReservePayment pay(int amount, {Repeat repeat = Repeat.none}) => payReserve(
+        reserve: reserve(repeat),
+        amount: amount,
+        journal: j,
+        on: today,
+        newId: newId);
+
+    test('ponctuelle : terminée, le reste revient dans À répartir', () {
+      final payment = pay(85000);
+      final after = j.adding(payment.movements);
+      expect(payment.next, isNull);
+      expect(after.balance(pocket), 0);
+      expect(after.balance(Pocket.unallocated), 15000);
+      expect(after.total, 15000);
+      final undone =
+          after.removingOperation(payment.movements.first.operationId);
+      expect(undone.balance(pocket), 90000);
+    });
+    test('répétée : le reste sert à la prochaine échéance', () {
+      final payment = pay(85000, repeat: Repeat.yearly);
+      expect(payment.next!.due, Day(2028, 4, 15));
+      expect(j.adding(payment.movements).balance(pocket), 5000);
+    });
+    test('solde insuffisant : à compléter avant de payer', () {
+      expect(() => pay(90001), throwsArgumentError);
+    });
+  });
 }

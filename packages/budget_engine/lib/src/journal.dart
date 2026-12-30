@@ -37,7 +37,8 @@ final class Movement {
     this.from,
     this.to,
     this.note,
-  }) {
+    String? operationId,
+  }) : operationId = operationId ?? id {
     if (amount <= 0) {
       throw ArgumentError.value(amount, 'amount', 'must be positive');
     }
@@ -59,6 +60,9 @@ final class Movement {
   /// Null when the money leaves the budget.
   final Pocket? to;
   final String? note;
+
+  /// Shared by the movements of one user action, so they are undone together.
+  final String operationId;
 }
 
 /// The immutable list of movements every balance is derived from.
@@ -86,6 +90,15 @@ final class Journal {
     return Journal(movements.where((m) => m.id != id));
   }
 
+  /// Undoes a whole user action, such as a purchase and its transfers.
+  Journal removingOperation(String operationId) {
+    final kept = movements.where((m) => m.operationId != operationId).toList();
+    if (kept.length == movements.length) {
+      throw ArgumentError('Unknown operation id: $operationId');
+    }
+    return Journal(kept);
+  }
+
   /// Money that entered the budget minus money that left it.
   int get total => _sum(
       (m) => (m.from == null ? m.amount : 0) - (m.to == null ? m.amount : 0));
@@ -101,16 +114,19 @@ final class Journal {
 
   int expenseCount(Pocket p, Period period) => _expenses(p, period).length;
 
-  /// Transfers received from the unallocated pocket (from any pocket when
-  /// [anySource]), minus transfers given back to the unallocated pocket.
+  /// Transfers received from the unallocated pocket minus transfers given
+  /// back to it. With [anySource], everything that came in minus everything
+  /// that went out, expenses excepted.
   int funded(Pocket p, Period period, {bool anySource = false}) => _sum((m) {
-        if (m.kind != MovementKind.transfer || !period.contains(m.date)) {
+        if (!period.contains(m.date) || m.kind == MovementKind.expense) {
           return 0;
         }
-        if (m.to == p && (anySource || m.from == Pocket.unallocated)) {
-          return m.amount;
+        final other = m.to == p ? m.from : m.to;
+        if (!anySource &&
+            (m.kind != MovementKind.transfer || other != Pocket.unallocated)) {
+          return 0;
         }
-        return m.from == p && m.to == Pocket.unallocated ? -m.amount : 0;
+        return (m.to == p ? m.amount : 0) - (m.from == p ? m.amount : 0);
       });
 
   Iterable<Movement> _expenses(Pocket p, Period period) =>

@@ -24,18 +24,21 @@ List<Movement> receiveIncome({
   required Map<Pocket, int> amounts,
   required Day on,
   required NewId newId,
-}) =>
-    [
-      Movement(
-          id: newId(),
-          kind: MovementKind.income,
-          date: on,
-          amount: income,
-          to: Pocket.unallocated),
-      for (final MapEntry(key: pocket, value: amount) in amounts.entries)
-        if (amount != 0)
-          _transfer(newId(), Pocket.unallocated, pocket, amount, on),
-    ];
+}) {
+  final id = newId();
+  return [
+    Movement(
+        id: id,
+        kind: MovementKind.income,
+        date: on,
+        amount: income,
+        to: Pocket.unallocated),
+    for (final MapEntry(key: pocket, value: amount) in amounts.entries)
+      if (amount != 0)
+        _transfer(newId(), Pocket.unallocated, pocket, amount, on,
+            operationId: id),
+  ];
+}
 
 /// Records an expense. The pocket may become negative until it is covered.
 List<Movement> spend({
@@ -84,14 +87,50 @@ List<Movement> buy({
     throw ArgumentError('This purchase needs the project');
   }
   final pocket = envelope.pocket;
+  final id = newId();
   return [
     if (plan.fromUnallocated > 0)
-      _transfer(newId(), Pocket.unallocated, pocket, plan.fromUnallocated, on),
+      _transfer(newId(), Pocket.unallocated, pocket, plan.fromUnallocated, on,
+          operationId: id),
     if (plan.fromProject > 0)
-      _transfer(newId(), project!.pocket, pocket, plan.fromProject, on),
+      _transfer(newId(), project!.pocket, pocket, plan.fromProject, on,
+          operationId: id),
     ...spend(
-        from: pocket, amount: plan.price, on: on, note: note, newId: newId),
+        from: pocket, amount: plan.price, on: on, note: note, newId: () => id),
   ];
+}
+
+final class ReservePayment {
+  const ReservePayment(this.movements, this.next);
+
+  final List<Movement> movements;
+
+  /// Replaces the paid reserve. Null when it does not repeat: the reserve is
+  /// then empty and must no longer be fed.
+  final Reserve? next;
+}
+
+/// Pays the expense a reserve was made for. Money left over goes back to the
+/// unallocated pocket, or stays for the next due date when it repeats.
+ReservePayment payReserve({
+  required Reserve reserve,
+  required int amount,
+  required Journal journal,
+  required Day on,
+  String? note,
+  required NewId newId,
+}) {
+  _requireAvailable(journal, reserve.pocket, amount);
+  final next = reserve.next();
+  final left = journal.balance(reserve.pocket) - amount;
+  final payment = spend(
+      from: reserve.pocket, amount: amount, on: on, note: note, newId: newId);
+  return ReservePayment([
+    ...payment,
+    if (next == null && left > 0)
+      _transfer(newId(), reserve.pocket, Pocket.unallocated, left, on,
+          operationId: payment.single.operationId),
+  ], next);
 }
 
 /// Real money minus recorded money: negative when expenses were forgotten.
@@ -116,13 +155,20 @@ List<Movement> reconcile({
   }
   draws.forEach((pocket, amount) => _requireAvailable(journal, pocket, amount));
 
-  Movement adjust(int amount, {Pocket? from, Pocket? to}) => Movement(
-      id: newId(),
-      kind: MovementKind.adjustment,
-      date: on,
-      amount: amount,
-      from: from,
-      to: to);
+  String? operationId;
+  Movement adjust(int amount, {Pocket? from, Pocket? to}) {
+    final id = newId();
+    operationId ??= id;
+    return Movement(
+        id: id,
+        kind: MovementKind.adjustment,
+        date: on,
+        amount: amount,
+        from: from,
+        to: to,
+        operationId: operationId);
+  }
+
   return [
     if (gap > 0) adjust(gap, to: Pocket.unallocated),
     for (final MapEntry(key: pocket, value: amount) in draws.entries)
@@ -172,14 +218,16 @@ List<Movement> closePeriods({
   return closings;
 }
 
-Movement _transfer(String id, Pocket from, Pocket to, int amount, Day on) =>
+Movement _transfer(String id, Pocket from, Pocket to, int amount, Day on,
+        {String? operationId}) =>
     Movement(
         id: id,
         kind: MovementKind.transfer,
         date: on,
         amount: amount,
         from: from,
-        to: to);
+        to: to,
+        operationId: operationId);
 
 void _requireAvailable(Journal j, Pocket pocket, int amount) {
   if (amount <= 0) {

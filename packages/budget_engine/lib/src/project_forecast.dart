@@ -21,10 +21,14 @@ final class Rate {
 enum ForecastStatus { onTrack, stalled, reached, inactive }
 
 final class ProjectForecast {
-  const ProjectForecast(this.status, this.remaining, {this.rate, this.arrival});
+  const ProjectForecast._(this.status, this._gap, {this.rate, this.arrival});
 
   final ForecastStatus status;
-  final int remaining;
+
+  /// Target minus balance: negative when the project holds more than needed.
+  final int _gap;
+
+  int get remaining => max(0, _gap);
 
   /// Null when the project has no measurable pace.
   final Rate? rate;
@@ -34,7 +38,7 @@ final class ProjectForecast {
   int? daysLost(int withdrawal) {
     final r = rate;
     if (r == null) return null;
-    return r.daysFor(remaining + withdrawal) - r.daysFor(remaining);
+    return r.daysFor(max(0, _gap + withdrawal)) - r.daysFor(remaining);
   }
 
   /// How many days sooner the project arrives after this contribution.
@@ -46,17 +50,17 @@ final class ProjectForecast {
 }
 
 ProjectForecast forecastProject(Project p, Journal j, Day today) {
-  final remaining = max(0, p.target - j.balance(p.pocket, asOf: today));
-  if (!p.isActive) return ProjectForecast(ForecastStatus.inactive, remaining);
+  final gap = p.target - j.balance(p.pocket, asOf: today);
+  if (!p.isActive) return ProjectForecast._(ForecastStatus.inactive, gap);
 
   final rate = _rateOf(p, j, today);
-  if (remaining == 0) {
-    return ProjectForecast(ForecastStatus.reached, 0,
+  if (gap <= 0) {
+    return ProjectForecast._(ForecastStatus.reached, gap,
         rate: rate, arrival: today);
   }
-  if (rate == null) return ProjectForecast(ForecastStatus.stalled, remaining);
-  return ProjectForecast(ForecastStatus.onTrack, remaining,
-      rate: rate, arrival: today.addDays(rate.daysFor(remaining)));
+  if (rate == null) return ProjectForecast._(ForecastStatus.stalled, gap);
+  return ProjectForecast._(ForecastStatus.onTrack, gap,
+      rate: rate, arrival: today.addDays(rate.daysFor(gap)));
 }
 
 /// Null when the project is stalled.

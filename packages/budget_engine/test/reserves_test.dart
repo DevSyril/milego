@@ -66,4 +66,21 @@ void main() {
     expect(reserveDue(renewed, j, Day(2027, 6, 16), 1), 0);
     expect(reserveMonthlyShare(renewed, j, Day(2027, 7, 1), 1), 7500);
   });
+
+  for (final to in [Pocket.unallocated, const Pocket.envelope('food')]) {
+    test('argent repris dans la réserve vers $to : redemandé', () {
+      final j = Journal([
+        opening(Day(2027, 1, 10)),
+        for (var m = 1; m <= 6; m++) transfer('t$m', 15000, Day(2027, m, 2)),
+        Movement(
+            id: 'w',
+            kind: MovementKind.transfer,
+            date: Day(2027, 6, 5),
+            amount: 20000,
+            from: r.pocket,
+            to: to),
+      ]);
+      expect(reserveDue(r, j, Day(2027, 6, 24), 1), 20000);
+    });
+  }
 }

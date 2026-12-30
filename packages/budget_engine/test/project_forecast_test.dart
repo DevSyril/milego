@@ -122,4 +122,12 @@ void main() {
     expect(f.status, ForecastStatus.inactive);
     expect(f.arrival, isNull);
   });
+
+  test('objectif dépassé : un retrait couvert par le surplus ne retarde rien',
+      () {
+    final f = forecastProject(project(target: 70000), j, Day(2027, 4, 1));
+    expect(f.status, ForecastStatus.reached);
+    expect(f.daysLost(12000), 0);
+    expect(f.daysLost(25000), 5);
+  });
 }

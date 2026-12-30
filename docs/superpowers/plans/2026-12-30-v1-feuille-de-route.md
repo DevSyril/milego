@@ -33,3 +33,26 @@ milego/
 - **Lot 3 :** enregistrer localement la durée de chaque saisie. L'indicateur « ≤ 8 secondes » de la section 13 en dépend, mais aucune fonction du PRD ne le prévoit.
 - **Lot 3 :** vérifier que le manifeste Android final ne contient pas la permission `INTERNET`, y compris après fusion avec ceux des plugins.
 - **Lot 5 :** mesurer l'ouverture avec 5 000 transactions sur l'appareil de référence, qui reste à choisir (question ouverte 4).
+
+## Constats de la relecture du lot 1
+
+**Décisions produit à prendre avant les lots 3 et 4.** Le code suit le PRD sur ces points.
+
+1. **Date d'arrivée instable les trois premiers mois (9.6).** Pour 500 000 F et 30 000 F versés le 1er de chaque mois, la date passe du 1er mai 2028 (vue le 1er février) au 28 juin 2029 (vue le 28 février), puis au 8 avril 2028 (vue le 1er mars).
+2. **Enveloppe hebdomadaire alimentée par un salaire mensuel (9.3, 9.4).** Tout le montant du mois est traité comme disponible pour une seule semaine.
+3. **Salaire reçu juste avant le début du mois budgétaire (9.3).** Il est rattaché au mois qui se termine : le loyer du mois suivant n'est pas proposé.
+4. **Argent retiré du projet puis remis (9.6).** Le remboursement compte comme une nouvelle cotisation et avance la date à tort.
+
+**À traiter dans les lots suivants**
+
+- Dépense oubliée ajoutée dans une période déjà clôturée : l'enveloppe affiche un faux dépassement.
+- Mouvements datés dans le futur : comptés comme disponibles.
+- Reprise d'un projet en pause : signalé à l'arrêt immédiatement.
+- `buy` : revérifier le calcul s'il est ancien, notamment avec le rappel à 48 heures.
+- `receiveIncome` : refuser une répartition supérieure à l'argent disponible.
+- Défi : attendre la fin de la semaine et empêcher un double versement.
+- Réserve trimestrielle du 31 : l'échéance glisse au 30.
+- `Movement` : vérifier que le type et les poches concordent, surtout à l'import.
+- `Day` : ajouter la lecture d'une date ISO.
+- Test de la règle d'or : ajouter modification, suppression, prélèvements, paiement de réserve et défi.
+- Base de données (lot 2) : stocker `operationId` et la date `closedThrough`.
