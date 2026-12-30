@@ -1,0 +1,112 @@
+import 'package:budget_storage/budget_storage.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/providers.dart';
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  Future<void> _deleteAll(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => const _DeleteDialog(),
+    );
+    if (confirmed != true) return;
+    await ref.read(repositoryProvider).deleteEverything();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).clearSnackBars();
+      Navigator.popUntil(context, (route) => route.isFirst);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(snapshotProvider).value ?? BudgetSnapshot.empty;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Réglages')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DropdownButtonFormField<int>(
+              initialValue: s.settings.startDay,
+              isExpanded: true,
+              itemHeight: null,
+              decoration: const InputDecoration(
+                labelText: 'Début du mois',
+                helperText: 'Le jour où tu reçois ton salaire, par exemple.',
+                helperMaxLines: 3,
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                for (var day = 1; day <= 31; day++)
+                  DropdownMenuItem(
+                    value: day,
+                    child: Text(day == 1 ? 'Le 1er' : 'Le $day'),
+                  ),
+              ],
+              onChanged: (day) =>
+                  ref.read(repositoryProvider).setStartDay(day!),
+            ),
+            const SizedBox(height: 32),
+            const Text(
+              'Tes données restent sur ce téléphone, chiffrées. Personne '
+              "d'autre n'y a accès.",
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton(
+              onPressed: () => _deleteAll(context, ref),
+              child: const Text('Tout supprimer'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DeleteDialog extends StatefulWidget {
+  const _DeleteDialog();
+
+  @override
+  State<_DeleteDialog> createState() => _DeleteDialogState();
+}
+
+class _DeleteDialogState extends State<_DeleteDialog> {
+  static const _word = 'SUPPRIMER';
+  bool _matches = false;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: const Text('Supprimer ton budget ?'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          "Enveloppes, projet et historique disparaissent de ce téléphone. "
+          'Personne ne peut les retrouver.',
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          autocorrect: false,
+          textCapitalization: TextCapitalization.characters,
+          decoration: const InputDecoration(labelText: 'Écris $_word'),
+          onChanged: (v) => setState(() => _matches = v.trim() == _word),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context, false),
+        child: const Text('Annuler'),
+      ),
+      FilledButton(
+        onPressed: _matches ? () => Navigator.pop(context, true) : null,
+        child: const Text('Supprimer mes données'),
+      ),
+    ],
+  );
+}

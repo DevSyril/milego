@@ -342,4 +342,42 @@ void main() {
           throwsArgumentError);
     });
   });
+
+  test('un remboursement peut être suivi d\'une cotisation', () {
+    var n = 0;
+    String newId() => 'r${n++}';
+    final project = Project(
+        id: 'p',
+        name: 'p',
+        target: 1000,
+        plannedMonthly: 0,
+        createdOn: Day(2027, 1, 1));
+    final j = Journal([
+      ...openBudget(
+          available: 9000,
+          amounts: {project.pocket: 5000},
+          on: Day(2027, 1, 1),
+          newId: newId),
+      Movement(
+          id: 'out',
+          kind: MovementKind.transfer,
+          date: Day(2027, 1, 2),
+          amount: 2000,
+          from: project.pocket,
+          to: Pocket.unallocated),
+    ]);
+    List<Movement> repay(int contribution) => repayProject(
+        project: project,
+        from: Pocket.unallocated,
+        amount: 2000,
+        contribution: contribution,
+        journal: j,
+        on: Day(2027, 1, 3),
+        newId: newId);
+    final done = repay(1000);
+    expect(done.map((m) => (m.amount, m.isRepayment)),
+        [(2000, true), (1000, false)]);
+    expect(done.map((m) => m.operationId).toSet(), hasLength(1));
+    expect(() => repay(4001), throwsArgumentError);
+  });
 }

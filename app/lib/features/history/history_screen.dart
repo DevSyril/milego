@@ -1,0 +1,137 @@
+import 'package:budget_storage/budget_storage.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/dates.dart';
+import '../../core/money.dart';
+import '../../core/today.dart';
+import '../../core/undo.dart';
+import '../../data/providers.dart';
+import '../entry/entry_screen.dart';
+import '../entry/overspend.dart';
+import '../entry/overspend_sheet.dart';
+import 'history_view.dart';
+
+enum _Action { edit, remove }
+
+class HistoryScreen extends ConsumerWidget {
+  const HistoryScreen({super.key});
+
+  Future<void> _remove(
+    BuildContext context,
+    WidgetRef ref,
+    HistoryEntry entry,
+  ) async {
+    final repository = ref.read(repositoryProvider);
+    final today = ref.read(todayProvider);
+    final before = await repository.load();
+    final removed = [
+      for (final m in before.journal.movements)
+        if (m.operationId == entry.operationId) m,
+    ];
+    if (removed.isEmpty) return;
+    await repository.undoOperation(entry.operationId);
+
+    // Without an income, some envelopes may now lack money.
+    final after = await repository.load();
+    for (final e in after.envelopes) {
+      if (!context.mounted) return;
+      if (missingIn(after, e, today) > missingIn(before, e, today)) {
+        await showOverspendSheet(context, e);
+      }
+    }
+    if (!context.mounted) return;
+    showUndo(
+      context,
+      '${entry.title} : supprimé.',
+      () => repository.record(removed),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(snapshotProvider).value ?? BudgetSnapshot.empty;
+    final today = ref.watch(todayProvider);
+    final entries = historyOf(s);
+    final text = Theme.of(context).textTheme;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Historique')),
+      body: entries.isEmpty
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(32),
+                child: Text(
+                  'Tes dépenses et tes revenus apparaîtront ici.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 4, 4, 96),
+              itemCount: entries.length,
+              itemBuilder: (context, i) {
+                final e = entries[i];
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 12,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(e.title, style: text.bodyLarge),
+                                Text(
+                                  [
+                                    formatDay(e.date, today: today),
+                                    ?e.note,
+                                  ].join(' · '),
+                                  style: text.bodyMedium,
+                                ),
+                              ],
+                            ),
+                            Text(
+                              formatFrancs(e.amount),
+                              style: text.titleMedium,
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (e.removable)
+                        PopupMenuButton<_Action>(
+                          tooltip: 'Actions',
+                          onSelected: (action) => switch (action) {
+                            _Action.edit => enterExpense(
+                              context,
+                              editing: e.editable,
+                            ),
+                            _Action.remove => _remove(context, ref, e),
+                          },
+                          itemBuilder: (_) => [
+                            if (e.editable != null)
+                              const PopupMenuItem(
+                                value: _Action.edit,
+                                child: Text('Modifier'),
+                              ),
+                            const PopupMenuItem(
+                              value: _Action.remove,
+                              child: Text('Supprimer'),
+                            ),
+                          ],
+                        )
+                      else
+                        const SizedBox(width: 48),
+                    ],
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}

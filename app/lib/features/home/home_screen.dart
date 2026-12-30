@@ -5,9 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
 import '../../core/money.dart';
+import '../../core/navigation.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
 import '../entry/overspend_sheet.dart';
+import '../envelopes/envelope_screen.dart';
+import '../envelopes/move_money_screen.dart';
+import '../income/income_screen.dart';
+import '../settings/settings_screen.dart';
 import 'create_project_screen.dart';
 import 'home_view.dart';
 
@@ -23,29 +28,49 @@ class HomeScreen extends ConsumerWidget {
     final project = view.project;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Milego')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-        children: [
-          if (project != null)
-            _ProjectTile(project, today)
-          else
-            OutlinedButton.icon(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => const CreateProjectScreen(),
-                ),
-              ),
-              icon: const Icon(Icons.flag_outlined),
-              label: const Text('Créer un projet'),
-            ),
-          const SizedBox(height: 12),
-          _UnallocatedTile(view.unallocated),
-          const SizedBox(height: 16),
-          Text('Enveloppes', style: Theme.of(context).textTheme.titleMedium),
-          for (final line in view.envelopes) EnvelopeTile(line),
+      appBar: AppBar(
+        title: const Text('Milego'),
+        actions: [
+          IconButton(
+            tooltip: 'Réglages',
+            onPressed: () => openScreen(context, const SettingsScreen()),
+            icon: const Icon(Icons.settings_outlined),
+          ),
         ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (project != null)
+              _ProjectTile(project, today)
+            else
+              OutlinedButton.icon(
+                onPressed: () =>
+                    openScreen(context, const CreateProjectScreen()),
+                icon: const Icon(Icons.flag_outlined),
+                label: const Text('Créer un projet'),
+              ),
+            const SizedBox(height: 12),
+            _UnallocatedTile(view.unallocated),
+            const SizedBox(height: 12),
+            FilledButton.tonalIcon(
+              onPressed: () => openScreen(context, const IncomeScreen()),
+              icon: const Icon(Icons.south_west),
+              label: const Text('Argent reçu'),
+            ),
+            const SizedBox(height: 16),
+            Text('Enveloppes', style: Theme.of(context).textTheme.titleMedium),
+            for (final line in view.envelopes)
+              EnvelopeTile(
+                line,
+                onTap: () => line.flag == EnvelopeFlag.overspent
+                    ? showOverspendSheet(context, line.envelope)
+                    : openScreen(context, EnvelopeScreen(line.envelope.id)),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -121,23 +146,32 @@ class _UnallocatedTile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Card.outlined(
       margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
-              children: [
-                Text('À répartir', style: text.titleMedium),
-                Text(formatFrancs(amount), style: text.titleLarge),
-              ],
-            ),
-            if (amount < 0)
-              const Text('Ton prochain revenu comblera ce manque.'),
-          ],
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => openScreen(
+          context,
+          amount > 0
+              ? const MoveMoneyScreen(from: Pocket.unallocated)
+              : const IncomeScreen(),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                children: [
+                  Text('À répartir', style: text.titleMedium),
+                  Text(formatFrancs(amount), style: text.titleLarge),
+                ],
+              ),
+              if (amount < 0)
+                const Text('Ton prochain revenu comblera ce manque.'),
+            ],
+          ),
         ),
       ),
     );
@@ -146,12 +180,11 @@ class _UnallocatedTile extends StatelessWidget {
 
 /// An envelope with what it allows today.
 class EnvelopeTile extends StatelessWidget {
-  const EnvelopeTile(this.line, {this.onTap, super.key});
+  const EnvelopeTile(this.line, {required this.onTap, super.key});
 
   final EnvelopeLine line;
 
-  /// An overspent envelope always opens the sheet that covers it.
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -172,9 +205,7 @@ class EnvelopeTile extends StatelessWidget {
     );
 
     return InkWell(
-      onTap: overspent
-          ? () => showOverspendSheet(context, line.envelope)
-          : onTap,
+      onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 56),

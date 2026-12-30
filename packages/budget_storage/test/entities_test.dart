@@ -253,4 +253,45 @@ void main() {
     expect(s.envelopes, hasLength(2));
     expect(s.journal.total, 100);
   });
+
+  test('archiver une enveloppe termine son défi', () async {
+    final repo = await newRepository();
+    await repo.replaceAll(fullSnapshot());
+    final s = await repo.load();
+    final id = s.activeChallenge!.envelopeId;
+    final pocket = Pocket.envelope(id);
+    final left = s.journal.balance(pocket);
+    if (left != 0) {
+      await repo.record([
+        Movement(
+          id: 'empty',
+          kind: MovementKind.adjustment,
+          date: Day(2027, 6, 1),
+          amount: left.abs(),
+          from: left > 0 ? pocket : null,
+          to: left > 0 ? null : pocket,
+        ),
+      ]);
+    }
+    await repo.archiveEnvelope(id);
+    final after = await repo.load();
+    expect(after.activeChallenge, isNull);
+    expect(
+      after.challenges.map((c) => c.state),
+      contains(ChallengeState.dismissed),
+    );
+  });
+
+  test('réordonner exige exactement les enveloppes actives', () async {
+    final repo = await newRepository();
+    for (final (i, id) in ['a', 'b', 'c'].indexed) {
+      await repo.saveEnvelope(
+        Envelope(id: id, name: id, position: i, createdOn: Day(2027, 4, 1)),
+      );
+    }
+    await repo.reorderEnvelopes(['c', 'a', 'b']);
+    expect((await repo.load()).envelopes.map((e) => e.id), ['c', 'a', 'b']);
+    await expectLater(repo.reorderEnvelopes(['a', 'b']), throwsArgumentError);
+    expect((await repo.load()).envelopes.map((e) => e.id), ['c', 'a', 'b']);
+  });
 }

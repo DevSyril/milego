@@ -130,10 +130,31 @@ final class BudgetRepository {
     () => _db.into(_db.envelopes).insertOnConflictUpdate(envelopeRow(e)),
   );
 
-  /// Hides an empty envelope. History keeps its name.
+  /// Hides an empty envelope and ends its challenge. History keeps its name.
   Future<void> archiveEnvelope(String id) => _transaction(() async {
     await _requireEmpty(Pocket.envelope(id));
     _requireFound(await _setEnvelopeArchived(id, true), id);
+    await (_db.update(_db.challenges)..where(
+          (t) =>
+              t.envelopeId.equals(id) &
+              t.state.equals(ChallengeState.active.name),
+        ))
+        .write(
+          ChallengesCompanion(state: Value(ChallengeState.dismissed.name)),
+        );
+  });
+
+  /// Gives the active envelopes the order of [ids].
+  Future<void> reorderEnvelopes(List<String> ids) => _transaction(() async {
+    final known = {for (final e in (await load()).envelopes) e.id};
+    if (ids.length != known.length || !known.containsAll(ids.toSet())) {
+      throw ArgumentError('Not the active envelopes');
+    }
+    for (final (position, id) in ids.indexed) {
+      await (_db.update(_db.envelopes)..where((t) => t.id.equals(id))).write(
+        EnvelopesCompanion(position: Value(position)),
+      );
+    }
   });
 
   /// Creates or replaces an active reserve.

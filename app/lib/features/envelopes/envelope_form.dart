@@ -1,0 +1,237 @@
+import 'package:budget_engine/budget_engine.dart';
+import 'package:budget_storage/budget_storage.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/amount_field.dart';
+import '../../core/bottom_action.dart';
+import '../../core/today.dart';
+import '../../data/providers.dart';
+
+/// What is still free out of 100 %, without counting [except].
+int percentLeft(BudgetSnapshot s, {String? except}) {
+  int share(Funding f) => f is PercentFunding ? f.percent : 0;
+  final used = s.envelopes
+      .where((e) => e.id != except)
+      .fold(0, (sum, e) => sum + share(e.funding));
+  final project = s.activeProject;
+  return 100 - used - (project == null ? 0 : share(project.funding));
+}
+
+/// Creates an envelope, or changes [editing].
+class EnvelopeForm extends ConsumerStatefulWidget {
+  const EnvelopeForm({this.editing, super.key});
+
+  final Envelope? editing;
+
+  @override
+  ConsumerState<EnvelopeForm> createState() => _EnvelopeFormState();
+}
+
+class _EnvelopeFormState extends ConsumerState<EnvelopeForm> {
+  late String _name = widget.editing?.name ?? '';
+  late EnvelopeType _type = widget.editing?.type ?? EnvelopeType.daily;
+  late EnvelopePeriod _period = widget.editing?.period ?? EnvelopePeriod.month;
+  late bool _essential = widget.editing?.essential ?? false;
+  late Leftover _leftover = widget.editing?.leftover ?? Leftover.carryOver;
+  late bool _usesPercent = widget.editing?.funding is PercentFunding;
+  late int _amount = switch (widget.editing?.funding) {
+    FixedFunding(:final amount) => amount,
+    _ => 0,
+  };
+  late int _percent = switch (widget.editing?.funding) {
+    PercentFunding(:final percent) => percent,
+    _ => 0,
+  };
+  bool _showOptions = false;
+  bool _saving = false;
+
+  Future<void> _save(BudgetSnapshot s) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final editing = widget.editing;
+    final positions = s.envelopes.map((e) => e.position);
+    try {
+      await ref
+          .read(repositoryProvider)
+          .saveEnvelope(
+            Envelope(
+              id: editing?.id ?? ref.read(newIdProvider)(),
+              name: _name.trim(),
+              position:
+                  editing?.position ??
+                  positions.fold(-1, (int max, p) => p > max ? p : max) + 1,
+              createdOn: editing?.createdOn ?? ref.read(todayProvider),
+              essential: _essential,
+              type: _type,
+              // A single payment has no weekly pace.
+              period: _type == EnvelopeType.singlePayment
+                  ? EnvelopePeriod.month
+                  : _period,
+              leftover: _leftover,
+              funding: _usesPercent
+                  ? PercentFunding(_percent)
+                  : _amount > 0
+                  ? FixedFunding(_amount)
+                  : null,
+            ),
+          );
+      if (mounted) Navigator.pop(context);
+    } catch (_) {
+      if (mounted) setState(() => _saving = false);
+      rethrow;
+    }
+  }
+
+  Widget _choices<T>(
+    Map<T, String> labels,
+    T value,
+    ValueChanged<T> onChanged,
+  ) => Wrap(
+    spacing: 8,
+    children: [
+      for (final MapEntry(key: v, value: label) in labels.entries)
+        ChoiceChip(
+          label: Text(label),
+          selected: v == value,
+          onSelected: (_) => setState(() => onChanged(v)),
+        ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(snapshotProvider).value ?? BudgetSnapshot.empty;
+    final left = percentLeft(s, except: widget.editing?.id);
+    final percentIsValid = _percent >= 1 && _percent <= left;
+    final weekly =
+        _type == EnvelopeType.daily && _period == EnvelopePeriod.week;
+    final canSave =
+        _name.trim().isNotEmpty &&
+        (!_usesPercent || percentIsValid) &&
+        !_saving;
+    final text = Theme.of(context).textTheme;
+    const gap = SizedBox(height: 16);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          widget.editing == null
+              ? 'Nouvelle enveloppe'
+              : "Modifier l'enveloppe",
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextFormField(
+              initialValue: _name,
+              maxLength: 40,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Nom',
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (v) => setState(() => _name = v),
+            ),
+            Text('Usage', style: text.titleMedium),
+            _choices(
+              const {
+                EnvelopeType.daily: 'Au fil des jours',
+                EnvelopeType.singlePayment: 'Paiement unique',
+              },
+              _type,
+              (v) => _type = v,
+            ),
+            gap,
+            if (!_usesPercent)
+              AmountField(
+                key: const ValueKey('amount'),
+                label: weekly ? 'Montant par semaine' : 'Montant par mois',
+                initial: _amount,
+                onChanged: (v) => _amount = v,
+              )
+            else
+              TextFormField(
+                key: const ValueKey('percent'),
+                initialValue: _percent == 0 ? '' : '$_percent',
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(3),
+                ],
+                decoration: InputDecoration(
+                  labelText: 'Pourcentage',
+                  suffixText: '%',
+                  border: const OutlineInputBorder(),
+                  errorMaxLines: 3,
+                  errorText: _percent > left
+                      ? 'Il reste $left % à attribuer'
+                      : null,
+                ),
+                onChanged: (v) =>
+                    setState(() => _percent = int.tryParse(v) ?? 0),
+              ),
+            const SizedBox(height: 8),
+            if (!_showOptions)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => setState(() => _showOptions = true),
+                  child: const Text("Plus d'options"),
+                ),
+              )
+            else ...[
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('En pourcentage du revenu'),
+                subtitle: const Text('Après les réserves et montants fixes'),
+                value: _usesPercent,
+                onChanged: (v) => setState(() => _usesPercent = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Essentielle'),
+                subtitle: const Text(
+                  'Servie en premier, jamais proposée à la baisse',
+                ),
+                value: _essential,
+                onChanged: (v) => setState(() => _essential = v),
+              ),
+              if (_type == EnvelopeType.daily) ...[
+                gap,
+                Text('Période', style: text.titleMedium),
+                _choices(
+                  const {
+                    EnvelopePeriod.month: 'Par mois',
+                    EnvelopePeriod.week: 'Par semaine',
+                  },
+                  _period,
+                  (v) => _period = v,
+                ),
+              ],
+              gap,
+              Text('En fin de période, ce qui reste', style: text.titleMedium),
+              _choices(
+                const {
+                  Leftover.carryOver: "Reste dans l'enveloppe",
+                  Leftover.toProject: 'Va au projet',
+                  Leftover.toUnallocated: 'Revient à répartir',
+                },
+                _leftover,
+                (v) => _leftover = v,
+              ),
+            ],
+          ],
+        ),
+      ),
+      bottomNavigationBar: BottomAction(
+        label: 'Enregistrer',
+        onPressed: canSave ? () => _save(s) : null,
+      ),
+    );
+  }
+}

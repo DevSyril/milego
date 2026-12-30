@@ -109,27 +109,33 @@ int repayable(Project project, Journal j) {
 }
 
 /// Puts withdrawn money back into the project, without counting it as saving.
+/// Anything beyond what was withdrawn goes in [contribution].
 List<Movement> repayProject({
   required Project project,
   required Pocket from,
   required int amount,
+  int contribution = 0,
   required Journal journal,
   required Day on,
   required NewId newId,
 }) {
-  _requireAvailable(journal, from, amount);
+  _requireAvailable(journal, from, amount + contribution);
   if (amount > repayable(project, journal)) {
     throw ArgumentError('More than what was withdrawn from the project');
   }
+  final id = newId();
   return [
     Movement(
-        id: newId(),
+        id: id,
         kind: MovementKind.transfer,
         date: on,
         amount: amount,
         from: from,
         to: project.pocket,
         isRepayment: true),
+    if (contribution > 0)
+      _transfer(newId(), from, project.pocket, contribution, on,
+          operationId: id),
   ];
 }
 

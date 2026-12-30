@@ -1,0 +1,205 @@
+import 'dart:math';
+
+import 'package:budget_engine/budget_engine.dart';
+import 'package:budget_storage/budget_storage.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/amount_field.dart';
+import '../../core/bottom_action.dart';
+import '../../core/money.dart';
+import '../../core/today.dart';
+import '../../core/undo.dart';
+import '../../data/names.dart';
+import '../../data/providers.dart';
+import '../entry/overspend.dart';
+
+class MoveMoneyScreen extends ConsumerStatefulWidget {
+  const MoveMoneyScreen({this.from, this.to, this.amount, super.key});
+
+  final Pocket? from;
+  final Pocket? to;
+  final int? amount;
+
+  @override
+  ConsumerState<MoveMoneyScreen> createState() => _MoveMoneyScreenState();
+}
+
+class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
+  late Pocket? _from = widget.from;
+  late Pocket? _to =
+      widget.to ??
+      (widget.from != null && widget.from != Pocket.unallocated
+          ? Pocket.unallocated
+          : null);
+  late int _amount = widget.amount ?? 0;
+  bool _saving = false;
+
+  List<Pocket> _pockets(BudgetSnapshot s) => [
+    Pocket.unallocated,
+    for (final e in s.envelopes) e.pocket,
+    for (final r in s.reserves) r.pocket,
+    for (final p in s.projects) p.pocket,
+  ];
+
+  /// Null when the user goes back instead of answering.
+  Future<bool?> _askRepayment(int withdrawn) => showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: const Text('Est-ce un remboursement ?'),
+      content: Text(
+        'Tu as pris ${formatFrancs(withdrawn)} dans ton projet. Un '
+        'remboursement ne compte pas comme une nouvelle cotisation.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Non'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Oui'),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _move(BudgetSnapshot s, Pocket from, Pocket to) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      final project = s.projects.where((p) => p.pocket == to).firstOrNull;
+      final open = project == null ? 0 : repayable(project, s.journal);
+      var isRepayment = false;
+      if (open > 0) {
+        final answer = await _askRepayment(open);
+        if (answer == null || !mounted) return;
+        isRepayment = answer;
+      }
+      final today = ref.read(todayProvider);
+      final newId = ref.read(newIdProvider);
+      final repaid = min(open, _amount);
+      final movements = isRepayment
+          ? repayProject(
+              project: project!,
+              from: from,
+              amount: repaid,
+              contribution: _amount - repaid,
+              journal: s.journal,
+              on: today,
+              newId: newId,
+            )
+          : move(
+              from: from,
+              to: to,
+              amount: _amount,
+              journal: s.journal,
+              on: today,
+              newId: newId,
+            );
+      final repository = ref.read(repositoryProvider);
+      await repository.record(movements);
+      if (!mounted) return;
+      showUndo(
+        context,
+        '${formatFrancs(_amount)} : ${pocketName(s, from)} → '
+        '${pocketName(s, to)}',
+        () => repository.undoOperation(movements.first.operationId),
+      );
+      Navigator.pop(context);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Widget _picker(
+    BudgetSnapshot s,
+    String label,
+    List<Pocket> pockets,
+    Pocket? value,
+    ValueChanged<Pocket?> onChanged,
+  ) => DropdownButtonFormField<Pocket>(
+    // Rebuilt when the choices change: the field keeps its own state.
+    key: ValueKey((label, value)),
+    initialValue: pockets.contains(value) ? value : null,
+    isExpanded: true,
+    itemHeight: null,
+    decoration: InputDecoration(
+      labelText: label,
+      border: const OutlineInputBorder(),
+    ),
+    items: [
+      for (final p in pockets)
+        DropdownMenuItem(
+          value: p,
+          child: Text(pocketName(s, p), overflow: TextOverflow.ellipsis),
+        ),
+    ],
+    onChanged: (p) => setState(() => onChanged(p)),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(snapshotProvider).value ?? BudgetSnapshot.empty;
+    final today = ref.watch(todayProvider);
+    final sources = [
+      for (final p in _pockets(s))
+        if (s.journal.balance(p) > 0) p,
+    ];
+    final from =
+        _from ?? sources.where((p) => p != (_to ?? widget.to)).firstOrNull;
+    final targets = [
+      for (final p in _pockets(s))
+        if (p != from &&
+            (p.kind != PocketKind.project || p == s.activeProject?.pocket))
+          p,
+    ];
+    final to = _to == from ? null : _to;
+    final held = from == null ? 0 : s.journal.balance(from);
+    final tooMuch = from != null && _amount > held;
+    final canMove =
+        from != null && to != null && _amount > 0 && !tooMuch && !_saving;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text("Déplacer de l'argent")),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (sources.isEmpty)
+              const Text("Aucune poche n'a d'argent pour l'instant.")
+            else ...[
+              _picker(s, 'Depuis', sources, from, (p) => _from = p),
+              const SizedBox(height: 16),
+              _picker(s, 'Vers', targets, to, (p) => _to = p),
+              const SizedBox(height: 16),
+              AmountField(
+                label: 'Montant',
+                initial: _amount,
+                error: tooMuch
+                    ? 'Il y a ${formatFrancs(held)} dans ${pocketName(s, from)}'
+                    : null,
+                onChanged: (v) => setState(() => _amount = v),
+              ),
+              if (from?.kind == PocketKind.project &&
+                  _amount > 0 &&
+                  !tooMuch) ...[
+                const SizedBox(height: 12),
+                Text(
+                  projectDelayText(projectDelay(s, from!, _amount, today)),
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+      bottomNavigationBar: BottomAction(
+        label: 'Déplacer',
+        onPressed: canMove ? () => _move(s, from, to) : null,
+      ),
+    );
+  }
+}
