@@ -3,7 +3,6 @@ import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/dates.dart';
 import '../../core/money.dart';
 import '../../core/navigation.dart';
 import '../../core/today.dart';
@@ -12,13 +11,17 @@ import '../entry/overspend_sheet.dart';
 import '../envelopes/envelope_screen.dart';
 import '../envelopes/move_money_screen.dart';
 import '../income/income_screen.dart';
+import '../project/project_form.dart';
+import '../project/project_tile.dart';
 import '../settings/settings_screen.dart';
-import 'create_project_screen.dart';
 import 'home_view.dart';
 
 /// Project first, then the money without a use, then each envelope.
 class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({required this.onProject, super.key});
+
+  /// Shows the project tab.
+  final VoidCallback onProject;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -44,11 +47,10 @@ class HomeScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (project != null)
-              _ProjectTile(project, today)
+              ProjectTile(project, today, onTap: onProject)
             else
               OutlinedButton.icon(
-                onPressed: () =>
-                    openScreen(context, const CreateProjectScreen()),
+                onPressed: () => openScreen(context, const ProjectForm()),
                 icon: const Icon(Icons.flag_outlined),
                 label: const Text('Créer un projet'),
               ),
@@ -69,66 +71,6 @@ class HomeScreen extends ConsumerWidget {
                     ? showOverspendSheet(context, line.envelope)
                     : openScreen(context, EnvelopeScreen(line.envelope.id)),
               ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ProjectTile extends StatelessWidget {
-  const _ProjectTile(this.card, this.today);
-
-  final ProjectCard card;
-  final Day today;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme.apply(
-      bodyColor: colors.onPrimaryContainer,
-      displayColor: colors.onPrimaryContainer,
-    );
-    final arrival = card.arrival;
-    return Card.filled(
-      color: colors.primaryContainer,
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(card.name, style: text.titleMedium),
-            const SizedBox(height: 8),
-            if (card.status == ForecastStatus.onTrack && arrival != null) ...[
-              Text('Arrivée estimée', style: text.bodyMedium),
-              Text(formatDate(arrival, today: today), style: text.displaySmall),
-              if (card.usesPlannedRate)
-                Text(
-                  'Estimation selon ta cotisation prévue',
-                  style: text.bodyMedium,
-                ),
-            ] else
-              Text(switch (card.status) {
-                ForecastStatus.reached => 'Objectif atteint',
-                ForecastStatus.inactive => 'En pause',
-                _ => "Projet à l'arrêt",
-              }, style: text.headlineSmall),
-            const SizedBox(height: 16),
-            ExcludeSemantics(
-              child: LinearProgressIndicator(
-                value: card.percent / 100,
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(4),
-                backgroundColor: colors.surface,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '${card.percent} % · ${formatFrancs(card.saved)} sur '
-              '${formatFrancs(card.target)}',
-              style: text.bodyMedium,
-            ),
           ],
         ),
       ),

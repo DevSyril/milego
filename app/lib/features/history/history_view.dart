@@ -79,6 +79,17 @@ HistoryEntry _entryOf(BudgetSnapshot s, List<Movement> movements) {
         ? main
         : null,
     removable:
-        main.kind != MovementKind.opening && main.kind != MovementKind.closing,
+        main.kind != MovementKind.opening &&
+        main.kind != MovementKind.closing &&
+        !movements.any((m) => _isOver(s, m.from) || _isOver(s, m.to)),
   );
 }
+
+/// Changing what a finished project received or gave would leave money in a
+/// pocket nobody sees any more.
+bool _isOver(BudgetSnapshot s, Pocket? pocket) => s.projects.any(
+  (p) =>
+      p.pocket == pocket &&
+      (p.status == ProjectStatus.completed ||
+          p.status == ProjectStatus.archived),
+);

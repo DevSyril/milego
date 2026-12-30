@@ -53,7 +53,6 @@ milego/
 
 - Dépense oubliée ajoutée dans une période déjà clôturée : l'enveloppe affiche un faux dépassement.
 - Mouvements datés dans le futur : comptés comme disponibles.
-- `buy` : revérifier le calcul s'il est ancien, notamment avec le rappel à 48 heures.
 - `receiveIncome` : refuser une répartition supérieure à l'argent disponible.
 - Défi : attendre la fin de la semaine et empêcher un double versement.
 
@@ -61,9 +60,7 @@ milego/
 
 - **Archivage :** enregistrer un mouvement sur une enveloppe archivée doit la rouvrir.
 - **Import :** refuser aussi deux défis actifs, des identifiants d'enveloppe en double et des mouvements vers une enveloppe absente.
-- **Achat hebdomadaire supérieur à la part de la semaine :** la réponse est « Oui », car l'enveloppe suffit. L'écran doit dire que les semaines suivantes seront réduites.
 - **Test à ajouter :** arrêt brutal de l'appli pendant une écriture. La relecture l'a vérifié à la main.
 
 ## Constats de la relecture du lot 3
 
-- **Projet sans cotisation prévue :** il affiche « Projet à l'arrêt » dès le premier jour. Inviter plutôt à indiquer une cotisation.

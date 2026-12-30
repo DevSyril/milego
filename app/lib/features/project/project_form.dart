@@ -1,0 +1,185 @@
+import 'package:budget_engine/budget_engine.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/amount_field.dart';
+import '../../core/bottom_action.dart';
+import '../../core/money.dart';
+import '../../core/saving.dart';
+import '../../core/today.dart';
+import '../../data/providers.dart';
+import '../setup/project_fields.dart';
+import '../setup/setup_plan.dart';
+
+const _maxMilestones = 5;
+
+final class _MilestoneDraft {
+  _MilestoneDraft([this.name = '', this.amount = 0]);
+
+  final key = UniqueKey();
+  String name;
+  int amount;
+
+  bool get isBlank => name.trim().isEmpty && amount == 0;
+  bool get isComplete => name.trim().isNotEmpty && amount > 0;
+}
+
+/// Creates a project, or changes [editing].
+class ProjectForm extends ConsumerStatefulWidget {
+  const ProjectForm({this.editing, super.key});
+
+  final Project? editing;
+
+  @override
+  ConsumerState<ProjectForm> createState() => _ProjectFormState();
+}
+
+class _ProjectFormState extends ConsumerState<ProjectForm> {
+  late var _draft = switch (widget.editing) {
+    final p? => ProjectDraft(
+      name: p.name,
+      target: p.target,
+      monthly: p.plannedMonthly,
+    ),
+    null => const ProjectDraft(),
+  };
+  late final _milestones = [
+    for (final m in widget.editing?.milestones ?? const <Milestone>[])
+      _MilestoneDraft(m.name, m.amount),
+  ];
+  bool _saving = false;
+
+  Project _build() {
+    final milestones = [
+      for (final m in _milestones)
+        if (m.isComplete) Milestone(m.name.trim(), m.amount),
+    ]..sort((a, b) => a.amount.compareTo(b.amount));
+    final built = _draft.build(
+      today: ref.read(todayProvider),
+      newId: ref.read(newIdProvider),
+    );
+    final editing = widget.editing;
+    if (editing == null) return built.copyWith(milestones: milestones);
+    return editing.copyWith(
+      name: built.name,
+      target: built.target,
+      plannedMonthly: built.plannedMonthly,
+      // A share of the income was not set from this amount.
+      funding: editing.funding is PercentFunding ? null : built.funding,
+      milestones: milestones,
+    );
+  }
+
+  String? _errorOf(_MilestoneDraft m) {
+    if (m.amount == 0) return null;
+    if (_draft.target > 0 && m.amount >= _draft.target) {
+      return "Moins que l'objectif : ${formatFrancs(_draft.target)}";
+    }
+    return _milestones.any((o) => o != m && o.amount == m.amount)
+        ? 'Un autre palier a ce montant'
+        : null;
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final repository = ref.read(repositoryProvider);
+    try {
+      final project = _build();
+      final saved = await trySaving(
+        context,
+        () => repository.saveProject(project),
+      );
+      if (!mounted) return;
+      if (saved) {
+        Navigator.pop(context);
+      } else {
+        setState(() => _saving = false);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _saving = false);
+      rethrow;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final creating = widget.editing == null;
+    final milestonesAreValid = _milestones.every(
+      (m) => m.isBlank || m.isComplete && _errorOf(m) == null,
+    );
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(creating ? 'Nouveau projet' : 'Ajuster le projet'),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ProjectFields(
+              draft: _draft,
+              onChanged: (v) => setState(() => _draft = v),
+            ),
+            const SizedBox(height: 20),
+            Text('Paliers', style: Theme.of(context).textTheme.titleMedium),
+            const Text('Des étapes sur le chemin, si tu veux.'),
+            for (final m in _milestones)
+              Padding(
+                key: m.key,
+                padding: const EdgeInsets.only(top: 16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        children: [
+                          TextFormField(
+                            initialValue: m.name,
+                            maxLength: 40,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: const InputDecoration(
+                              labelText: 'Nom du palier',
+                              border: OutlineInputBorder(),
+                            ),
+                            onChanged: (v) => setState(() => m.name = v),
+                          ),
+                          AmountField(
+                            label: 'Montant du palier',
+                            initial: m.amount,
+                            error: _errorOf(m),
+                            onChanged: (v) => setState(() => m.amount = v),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Retirer ce palier',
+                      onPressed: () => setState(() => _milestones.remove(m)),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
+            if (_milestones.length < _maxMilestones)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () =>
+                      setState(() => _milestones.add(_MilestoneDraft())),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Ajouter un palier'),
+                ),
+              ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: BottomAction(
+        label: creating ? 'Créer le projet' : 'Enregistrer',
+        onPressed: _draft.isComplete && milestonesAreValid && !_saving
+            ? _save
+            : null,
+      ),
+    );
+  }
+}

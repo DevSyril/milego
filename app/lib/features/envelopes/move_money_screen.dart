@@ -14,6 +14,7 @@ import '../../core/undo.dart';
 import '../../data/names.dart';
 import '../../data/providers.dart';
 import '../entry/overspend.dart';
+import '../project/project_view.dart';
 
 /// Pops with the id of the recorded operation.
 class MoveMoneyScreen extends ConsumerStatefulWidget {
@@ -176,6 +177,20 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
     final held = from == null ? 0 : s.journal.balance(from);
     final tooMuch = from != null && _amount > held;
     final later = from == null ? null : _laterShare(s, from, today);
+    final target = s.activeProject;
+    // Putting back withdrawn money is not a step ahead.
+    final gain =
+        target == null ||
+            target.pocket != to ||
+            repayable(target, s.journal) > 0
+        ? null
+        : projectGain(
+            s,
+            target,
+            _amount,
+            today,
+            from: from ?? Pocket.unallocated,
+          );
     final canMove =
         from != null && to != null && _amount > 0 && !tooMuch && !_saving;
 
@@ -204,6 +219,13 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
               if (later case final text? when !tooMuch) ...[
                 const SizedBox(height: 12),
                 Text(text, style: Theme.of(context).textTheme.bodyLarge),
+              ],
+              if (gain != null && !tooMuch) ...[
+                const SizedBox(height: 12),
+                Text(
+                  projectGainText(gain),
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
               ],
               if (from?.kind == PocketKind.project &&
                   _amount > 0 &&
