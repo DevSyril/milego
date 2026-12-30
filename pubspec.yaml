@@ -5,6 +5,7 @@ environment:
   sdk: ^3.10.0
 
 workspace:
+  - app
   - packages/budget_engine
   - packages/budget_storage
 

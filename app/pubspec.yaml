@@ -1,0 +1,35 @@
+name: milego
+description: Offline budget app that shows how each choice moves your project.
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  budget_engine:
+    path: ../packages/budget_engine
+  budget_storage:
+    path: ../packages/budget_storage
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^11.2.0
+  material_ui: ^1.1.0
+  path: ^1.9.0
+  path_provider: ^2.1.7
+  uuid: ^4.7.0
+
+dev_dependencies:
+  drift: ^2.36.0
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
