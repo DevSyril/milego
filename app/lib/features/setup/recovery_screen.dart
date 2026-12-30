@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/navigation.dart';
 import '../../core/today.dart';
 import '../../data/launcher.dart';
 import '../../data/providers.dart';
+import '../backup/import_screen.dart';
 
 enum OpeningProblem {
   /// Lost key or damaged file.
@@ -84,6 +86,12 @@ class RecoveryScreen extends ConsumerWidget {
               child: const Text('Réessayer'),
             ),
             if (problem != OpeningProblem.storage) ...[
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: () =>
+                    openScreen(context, const ImportScreen(isRecovering: true)),
+                child: const Text('Importer une sauvegarde'),
+              ),
               const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: () => _startOver(context, ref),

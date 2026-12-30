@@ -14,6 +14,7 @@ dependencies:
     path: ../packages/budget_storage
   flutter:
     sdk: flutter
+  flutter_file_dialog: ^3.3.8
   flutter_local_notifications: ^23.2.0
   flutter_localizations:
     sdk: flutter

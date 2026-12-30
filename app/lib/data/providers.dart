@@ -40,4 +40,10 @@ final snapshotProvider = StreamProvider<BudgetSnapshot>(
   (ref) => ref.watch(repositoryProvider).watch(),
 );
 
+/// Whether the user has nothing yet.
+bool isEmptyBudget(BudgetSnapshot s) =>
+    s.journal.movements.isEmpty &&
+    s.envelopes.isEmpty &&
+    s.archivedEnvelopes.isEmpty;
+
 final newIdProvider = Provider<NewId>((_) => const Uuid().v4);

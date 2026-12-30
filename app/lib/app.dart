@@ -56,17 +56,12 @@ class LaunchGate extends ConsumerWidget {
 class BudgetGate extends ConsumerWidget {
   const BudgetGate({super.key});
 
-  static bool _isEmpty(BudgetSnapshot s) =>
-      s.journal.movements.isEmpty &&
-      s.envelopes.isEmpty &&
-      s.archivedEnvelopes.isEmpty;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(
     snapshotProvider,
   )) {
     AsyncValue(:final value?) =>
-      _isEmpty(value)
+      isEmptyBudget(value)
           ? const SetupScreen()
           : const PeriodKeeper(child: Shell()),
     AsyncValue(hasError: true) => const RecoveryScreen(OpeningProblem.storage),

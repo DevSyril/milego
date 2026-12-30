@@ -74,7 +74,18 @@ class _PeriodKeeperState extends ConsumerState<PeriodKeeper> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(todayProvider, (_, today) => _close(today));
+    ref
+      ..listen(todayProvider, (_, today) => _close(today))
+      // An imported budget may have older periods to close.
+      ..listen(
+        snapshotProvider.select((s) => s.value?.settings.closedThrough),
+        (before, now) {
+          final today = ref.read(todayProvider);
+          if (before != null && (now == null || now < today.addDays(-1))) {
+            _close(today);
+          }
+        },
+      );
     return widget.child;
   }
 }

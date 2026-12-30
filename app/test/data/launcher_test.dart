@@ -7,8 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:milego/app.dart';
 import 'package:milego/core/today.dart';
+import 'package:milego/data/backup_files.dart';
 import 'package:milego/data/launcher.dart';
 import 'package:milego/data/providers.dart';
+import 'package:milego/reminders/reminder_scheduler.dart';
 
 import '../support.dart';
 
@@ -84,17 +86,17 @@ void main() {
     expect(isSuspiciousJump(closed, closed.addDays(63)), isTrue);
   });
 
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 80; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 8)),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+  }
+
   testWidgets('repartir de zéro garde l\'ancien fichier', (tester) async {
     await tester.runAsync(createBudget);
-    Future<void> settle() async {
-      for (var i = 0; i < 80; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 8)),
-        );
-        await tester.pump(const Duration(milliseconds: 20));
-      }
-    }
-
     await tester.pumpWidget(
       ProviderScope(
         retry: (_, _) => null,
@@ -106,20 +108,124 @@ void main() {
         child: const MilegoApp(),
       ),
     );
-    await settle();
+    await settle(tester);
     expect(find.text('Réessayer'), findsOneWidget);
     await tester.tap(find.text('Repartir de zéro'));
-    await settle();
+    await settle(tester);
     expect(file.existsSync(), isTrue);
     await tester.tap(find.text('Mettre de côté et repartir'));
-    await settle();
+    await settle(tester);
     expect(find.text("Combien d'argent as-tu aujourd'hui ?"), findsOneWidget);
     expect(
       File('${dir.path}/budget-2027-04-10.unreadable.db').existsSync(),
       isTrue,
     );
     await tester.pumpWidget(const Placeholder());
-    await settle();
+    await settle(tester);
+  });
+
+  group('importer quand le budget ne s\'ouvre pas', () {
+    late MemoryBackupFiles files;
+    late MemoryScheduler reminders;
+
+    Future<void> open(WidgetTester tester, MemoryKeyStore keys) async {
+      await tester.runAsync(createBudget);
+      files = MemoryBackupFiles();
+      reminders = MemoryScheduler();
+      final codec = PlainBackupCodec();
+      files.picked = await codec.encode(
+        BudgetSnapshot(
+          envelopes: [envelope('food', name: 'Alimentation')],
+          reserves: [
+            Reserve(
+              id: 'r',
+              name: 'Rentrée',
+              target: 10,
+              due: Day(2027, 9, 15),
+            ),
+          ],
+          journal: journalWith(unallocated: 700),
+        ),
+        'sept chèvres',
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          retry: (_, _) => null,
+          overrides: [
+            clockProvider.overrideWithValue(() => DateTime(2027, 4, 10, 12)),
+            databaseFileProvider.overrideWith((_) => file),
+            keyStoreProvider.overrideWithValue(keys),
+            backupFilesProvider.overrideWithValue(files),
+            backupCodecProvider.overrideWithValue(codec),
+            reminderSchedulerProvider.overrideWithValue(reminders),
+          ],
+          child: const MilegoApp(),
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.text('Importer une sauvegarde'));
+      await settle(tester);
+      await tester.tap(find.text('Choisir le fichier'));
+      await settle(tester);
+    }
+
+    Future<void> read(WidgetTester tester, String password) async {
+      await tester.enterText(find.byType(TextField), password);
+      await tester.pump();
+      await tester.tap(find.text('Ouvrir la sauvegarde'));
+      await settle(tester);
+    }
+
+    Iterable<String> names() =>
+        dir.listSync().map((f) => f.uri.pathSegments.last);
+
+    for (final (name, keys) in [
+      ('clé perdue', MemoryKeyStore.new),
+      ('coffre en panne', () => MemoryKeyStore()..failsToRead = true),
+    ]) {
+      testWidgets(name, (tester) async {
+        await open(tester, keys());
+        await read(tester, 'sept chèvres');
+        await tester.tap(find.text('Retrouver ce budget'));
+        for (var i = 0; i < 10; i++) {
+          await settle(tester);
+          if (find.text('Retrouver ce budget').evaluate().isEmpty) break;
+        }
+        await settle(tester);
+        expect(find.text('Alimentation'), findsOneWidget);
+        expect(names(), contains('budget-2027-04-10.unreadable.db'));
+        expect(reminders.asked, 1);
+        await tester.pumpWidget(const Placeholder());
+        await settle(tester);
+      });
+    }
+
+    testWidgets('mauvais mot de passe : fichier à sa place', (tester) async {
+      await open(tester, MemoryKeyStore());
+      final before = file.readAsBytesSync();
+      await read(tester, 'autre');
+      expect(find.textContaining('Mot de passe incorrect'), findsOneWidget);
+      expect(file.readAsBytesSync(), before);
+      expect(names().where((n) => n.contains('unreadable')), isEmpty);
+    });
+
+    testWidgets('base neuve impossible : fichier remis à sa place', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        MemoryKeyStore()
+          ..failsToRead = true
+          ..failsToWrite = true,
+      );
+      final before = file.readAsBytesSync();
+      await read(tester, 'sept chèvres');
+      await tester.tap(find.text('Retrouver ce budget'));
+      await settle(tester);
+      expect(file.readAsBytesSync(), before);
+      expect(names().where((n) => n.contains('unreadable')), isEmpty);
+      expect(find.textContaining("Ce n'est pas enregistré"), findsOneWidget);
+    });
   });
 
   group('fin de période', () {

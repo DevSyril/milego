@@ -18,6 +18,20 @@ class ReminderKeeper extends ConsumerStatefulWidget {
   ConsumerState<ReminderKeeper> createState() => _ReminderKeeperState();
 }
 
+final permissionRequestProvider = NotifierProvider<PermissionRequest, bool>(
+  PermissionRequest.new,
+);
+
+/// Asks for the permission at the next change, if there is something to
+/// recall.
+class PermissionRequest extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void make() => state = true;
+  void close() => state = false;
+}
+
 class _ReminderKeeperState extends ConsumerState<ReminderKeeper> {
   /// What the phone knows. Null until it is told, or when telling failed.
   List<Reminder>? _planned;
@@ -34,6 +48,7 @@ class _ReminderKeeperState extends ConsumerState<ReminderKeeper> {
     if (s == null) return;
     final reminders = remindersOf(s, ref.read(clockProvider)());
     if (_hadReminders == false && reminders.isNotEmpty) _mustAsk = true;
+    if (ref.read(permissionRequestProvider)) _mustAsk = true;
     if (reminders.isEmpty) _mustAsk = false;
     _hadReminders = reminders.isNotEmpty;
     final scheduler = ref.read(reminderSchedulerProvider);
@@ -55,6 +70,7 @@ class _ReminderKeeperState extends ConsumerState<ReminderKeeper> {
       if (_mustAsk) {
         await scheduler.askPermission();
         _mustAsk = false;
+        if (mounted) ref.read(permissionRequestProvider.notifier).close();
       }
     } on Object {
       return;

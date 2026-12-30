@@ -82,8 +82,8 @@ Future<String> _createKey(DatabaseKeyStore keys) async {
 }
 
 /// Renames an unreadable database, so that the app can start again without
-/// destroying anything.
-Future<void> setAsideDatabase(File file, Day today) async {
+/// destroying anything. Returns where it went.
+Future<File> setAsideDatabase(File file, Day today) async {
   final base = p.join(
     file.parent.path,
     '${p.basenameWithoutExtension(file.path)}-$today',
@@ -95,6 +95,16 @@ Future<void> setAsideDatabase(File file, Day today) async {
   for (final suffix in ['-wal', '-shm', '-journal', '']) {
     final part = File('${file.path}$suffix');
     if (await part.exists()) await part.rename('$target$suffix');
+  }
+  return File(target);
+}
+
+/// Undoes [setAsideDatabase], unless another budget took the place.
+Future<void> putBackDatabase(File file, File aside) async {
+  if (await file.exists()) return;
+  for (final suffix in ['-wal', '-shm', '-journal', '']) {
+    final part = File('${aside.path}$suffix');
+    if (await part.exists()) await part.rename('${file.path}$suffix');
   }
 }
 

@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/amount_field.dart';
 import '../../core/bottom_action.dart';
+import '../../core/navigation.dart';
 import '../../core/saving.dart';
 import '../../core/money.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
+import '../backup/import_screen.dart';
 import 'project_fields.dart';
 import 'setup_plan.dart';
 
@@ -123,7 +125,12 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
           ),
         ),
         bottomNavigationBar: switch (_step) {
-          0 => BottomAction(label: 'Continuer', onPressed: _next),
+          0 => BottomAction(
+            label: 'Continuer',
+            onPressed: _next,
+            secondaryLabel: "J'ai déjà une sauvegarde",
+            onSecondary: () => openScreen(context, const ImportScreen()),
+          ),
           1 => BottomAction(
             label: 'Continuer',
             onPressed: _monthly.isEmpty ? null : _next,

@@ -2,10 +2,14 @@ import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/dates.dart';
 import '../../core/navigation.dart';
 import '../../core/saving.dart';
+import '../../core/today.dart';
 import '../../data/launcher.dart';
 import '../../data/providers.dart';
+import '../backup/export_screen.dart';
+import '../backup/import_screen.dart';
 import '../checkup/checkup_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -33,6 +37,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(snapshotProvider).value ?? BudgetSnapshot.empty;
+    final today = ref.watch(todayProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Réglages')),
       body: SingleChildScrollView(
@@ -66,6 +71,22 @@ class SettingsScreen extends ConsumerWidget {
             OutlinedButton(
               onPressed: () => openScreen(context, const CheckupScreen()),
               child: const Text('Faire le point'),
+            ),
+            const SizedBox(height: 32),
+            Text(switch (s.settings.exportedOn) {
+              null => "Aucune sauvegarde pour l'instant.",
+              final day =>
+                'Dernière sauvegarde : ${formatDay(day, today: today)}.',
+            }),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => openScreen(context, const ExportScreen()),
+              child: const Text('Sauvegarder mon budget'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => openScreen(context, const ImportScreen()),
+              child: const Text('Importer une sauvegarde'),
             ),
             const SizedBox(height: 32),
             const Text(

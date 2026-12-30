@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' show Tristate;
 
 import 'package:budget_engine/budget_engine.dart';
@@ -10,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:milego/app.dart';
 import 'package:milego/core/today.dart';
+import 'package:milego/data/backup_files.dart';
 import 'package:milego/data/launcher.dart';
 import 'package:milego/data/providers.dart';
 import 'package:milego/reminders/reminder_keeper.dart';
@@ -55,6 +58,60 @@ final class MemoryScheduler implements ReminderScheduler {
   }
 }
 
+/// Keeps the files in memory. A null [picked] or a false [saves] means that
+/// the user gave up.
+final class MemoryBackupFiles implements BackupFiles {
+  final saved = <String, Uint8List>{};
+  bool saves = true;
+  Uint8List? picked;
+  Object? error;
+
+  @override
+  Future<bool> save(String name, Uint8List bytes) async {
+    if (error case final e?) throw e;
+    if (saves) saved[name] = bytes;
+    return saves;
+  }
+
+  @override
+  Future<Uint8List?> pick() async {
+    if (error case final e?) throw e;
+    return picked;
+  }
+}
+
+/// The real one takes seconds in an isolate, out of reach of widget tests.
+final class PlainBackupCodec implements BackupCodec {
+  Future<void>? delay;
+  int encoded = 0;
+
+  @override
+  Future<Uint8List> encode(BudgetSnapshot s, String password) async {
+    encoded++;
+    await delay;
+    return utf8.encode(
+      jsonEncode({'password': password, 'budget': snapshotToJson(s)}),
+    );
+  }
+
+  @override
+  Future<BudgetSnapshot> decode(Uint8List bytes, String password) async {
+    final Map<String, Object?> json;
+    try {
+      json = jsonDecode(utf8.decode(bytes)) as Map<String, Object?>;
+    } on FormatException {
+      throw const BackupException(BackupError.notABackup);
+    }
+    if (json['version'] == 2) {
+      throw const BackupException(BackupError.unsupportedVersion);
+    }
+    if (json['password'] != password) {
+      throw const BackupException(BackupError.wrongPasswordOrDamaged);
+    }
+    return snapshotFromJson(json['budget'] as Map<String, Object?>);
+  }
+}
+
 /// The app on a small phone, with a real repository in memory.
 final class TestApp {
   TestApp._(this.tester, this.repository, this._db, this._today);
@@ -62,6 +119,8 @@ final class TestApp {
   final WidgetTester tester;
   final BudgetRepository repository;
   final reminders = MemoryScheduler();
+  final files = MemoryBackupFiles();
+  final codec = PlainBackupCodec();
   final BudgetDatabase _db;
   Day _today;
 
@@ -100,6 +159,13 @@ final class TestApp {
     await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
     await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> fill(String label, String text) async {
+    final field = find.widgetWithText(TextField, label);
+    await tester.ensureVisible(field);
+    await tester.enterText(field, text);
     await tester.pumpAndSettle();
   }
 
@@ -158,6 +224,8 @@ Future<TestApp> pumpApp(
         databaseFileProvider.overrideWith(
           (_) => File('/nonexistent/budget.db'),
         ),
+        backupFilesProvider.overrideWithValue(app.files),
+        backupCodecProvider.overrideWithValue(app.codec),
         newIdProvider.overrideWithValue(() => 'new${ids++}'),
       ],
       child: const MilegoApp(home: ReminderKeeper(child: BudgetGate())),
