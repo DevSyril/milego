@@ -18,8 +18,8 @@ Lot 1 ──> Lot 2 ──> Lot 3 ──> Lot 4 ──> Lot 5
 
 - Plan du lot 1, terminé : [`2026-12-30-lot-1-moteur-de-calcul.md`](2026-12-30-lot-1-moteur-de-calcul.md)
 - Plan du lot 2, terminé : [`2026-12-30-lot-2-donnees.md`](2026-12-30-lot-2-donnees.md)
-- Plan du lot 3 : [`2026-12-30-lot-3-parcours-quotidien.md`](2026-12-30-lot-3-parcours-quotidien.md), codé, à vérifier sur téléphone
-- Plan du lot 4 : [`2026-12-30-lot-4-projet-et-coach.md`](2026-12-30-lot-4-projet-et-coach.md)
+- Plan du lot 3, terminé : [`2026-12-30-lot-3-parcours-quotidien.md`](2026-12-30-lot-3-parcours-quotidien.md)
+- Plan du lot 4, terminé : [`2026-12-30-lot-4-projet-et-coach.md`](2026-12-30-lot-4-projet-et-coach.md)
 
 ## Structure du dépôt
 
@@ -36,6 +36,7 @@ milego/
 - **Dès qu'un téléphone est disponible :** lancer `flutter test integration_test` avec la version de développement (lot 4, tâche 1), noter les durées et chronométrer le démarrage (moins de 3 minutes). Fait le 30 décembre 2026 sur un Samsung Galaxy A51 (Android 13), en mode débogage, avec 5 000 mouvements : ouverture et chargement 0,7 s, export 3,3 s, import 1,5 s. Le parcours quotidien passe aussi. Il reste à chronométrer le démarrage à la main.
 - **Lot 5 :** enregistrer localement la durée de chaque saisie, avec l'écran de statistiques. L'indicateur « ≤ 8 secondes » de la section 13 en dépend, mais aucune fonction du PRD ne le prévoit.
 - **À chaque version publiée :** vérifier que l'APK ne demande pas `INTERNET`. Vérifié au lot 3 : aucune permission sensible, 21,3 Mo en arm64.
+- **Lot 5 :** après un import, demander la permission des notifications si la sauvegarde contient des rappels. Elle n'est demandée qu'au premier rappel créé dans l'appli.
 - **Lot 5 :** écran d'erreur, proposer d'importer une sauvegarde quand la base est illisible.
 - **Lot 5 :** signer la version publiée avec une vraie clé. Elle utilise encore la clé de débogage.
 - **Lot 5 :** mesurer l'ouverture avec 5 000 transactions sur l'appareil de référence. Candidat : Samsung Galaxy A51, Android 13, 3,6 Go de mémoire utilisable (question ouverte 4).
@@ -63,3 +64,19 @@ milego/
 
 ## Constats de la relecture du lot 3
 
+## Lot 4 : critères du PRD et tests
+
+`moteur` = `packages/budget_engine/test`, `appli` = `app/test/features`. Le parcours complet est dans `app/integration_test/loop_test.dart`.
+
+| Critère | Tests |
+|---|---|
+| 9.5 Part mensuelle, part manquée, arrondi | moteur `reserves_test` |
+| 9.5 Échéance répétée sans glissement du 31 | moteur `closing_the_loop_test` ; appli `reserves` |
+| 9.5 Rappels à J−7 et J−1 | `app/test/reminders` ; arrivée vérifiée sur le Galaxy A51 |
+| 9.6 Rythme, date, projet à l'arrêt, retraits, remboursements | moteur `project_forecast_test`, `income_rules_test` |
+| 9.6 Un seul projet, pause, reprise, paliers, fin | moteur `closing_the_loop_test` ; appli `project` |
+| 9.7 Les quatre réponses, retard en jours, réserves exclues, semaine dépassée | moteur `affordability_test` ; appli `afford` |
+| 9.7 Enregistrer l'achat, y repenser | appli `afford` |
+| 9.8 Six règles, priorité, un conseil par jour, 14 jours | moteur `coach_test` ; appli `coach` |
+| 9.8 Défi : objectif, bilan, versement confirmé, jours gagnés | moteur `challenge_test`, `closing_the_loop_test` ; appli `coach` |
+| 9.9 Écart, autre poche, « Plus tard », coach non faussé | moteur `operations_test`, `coach_test` ; appli `checkup` |
