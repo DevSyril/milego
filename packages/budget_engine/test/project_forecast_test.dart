@@ -100,8 +100,8 @@ void main() {
     final early = forecastProject(project(), start, Day(2027, 1, 10));
     expect(early.remaining, 160000);
     expectRate(early, 30000, 30);
-    final later = start.adding([contribution(31000, Day(2027, 1, 20))]);
-    expectRate(forecastProject(project(), later, Day(2027, 2, 1)), 31000, 31);
+    final later = start.adding([contribution(31000, Day(2027, 3, 20))]);
+    expectRate(forecastProject(project(), later, Day(2027, 4, 1)), 31000, 90);
   });
   test('cotisation prévue nulle : à l\'arrêt', () {
     expect(forecastProject(project(planned: 0), empty, Day(2027, 1, 10)).status,
@@ -129,5 +129,29 @@ void main() {
     expect(f.status, ForecastStatus.reached);
     expect(f.daysLost(12000), 0);
     expect(f.daysLost(25000), 5);
+  });
+
+  test('date stable pendant les trois premiers mois', () {
+    final monthly = Journal([
+      for (var m = 1; m <= 4; m++) contribution(30000, Day(2027, m, 1)),
+    ]);
+    final p = project(target: 500000);
+    Day arrival(Day today) => forecastProject(p, monthly, today).arrival!;
+    expect(arrival(Day(2027, 2, 1)), Day(2028, 4, 16));
+    expect(arrival(Day(2027, 2, 28)), Day(2028, 5, 13));
+    expect(arrival(Day(2027, 3, 1)), Day(2028, 4, 14));
+    expect(arrival(Day(2027, 3, 31)), Day(2028, 5, 14));
+    expect(arrival(Day(2027, 4, 1)), Day(2028, 4, 15));
+  });
+  test('rythme réel dès que trois mois calendaires sont passés', () {
+    expectRate(forecastProject(project(), j, Day(2027, 3, 31)), 30000, 30);
+    final more = j.adding([contribution(9000, Day(2027, 3, 20))]);
+    expectRate(forecastProject(project(), more, Day(2027, 4, 1)), 99000, 90);
+  });
+  test('sans cotisation prévue : rythme réel après 30 jours', () {
+    final p = project(planned: 0);
+    expect(
+        forecastProject(p, j, Day(2027, 1, 30)).status, ForecastStatus.stalled);
+    expectRate(forecastProject(p, j, Day(2027, 1, 31)), 30000, 30);
   });
 }

@@ -79,10 +79,16 @@ Rate? _rateOf(Project p, Journal j, Day today) {
   final saved = contributions
       .where((m) => m.date > start)
       .fold(0, (sum, m) => sum + m.amount);
-  if (today.daysSince(p.createdOn) >= _plannedRateDays && saved > 0) {
+  final planned =
+      p.plannedMonthly > 0 ? Rate(p.plannedMonthly, _plannedRateDays) : null;
+
+  // Too few contributions to measure a steady pace before three months.
+  final isRecent = p.createdOn > windowStart;
+  if (isRecent && planned != null) return planned;
+  if (saved > 0 && today.daysSince(p.createdOn) >= _plannedRateDays) {
     return Rate(saved, today.daysSince(start));
   }
-  return p.plannedMonthly > 0 ? Rate(p.plannedMonthly, _plannedRateDays) : null;
+  return planned;
 }
 
 /// Three calendar months back, so that a monthly contribution is always

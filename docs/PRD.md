@@ -171,16 +171,16 @@ Exemple : pour un revenu de 150 000 F, avec 15 000 F de réserves, un loyer fixe
 
 | Situation | Rythme utilisé |
 |---|---|
-| Projet créé il y a moins de 30 jours | Cotisation mensuelle prévue ÷ 30 |
-| Projet créé il y a 30 jours ou plus | Total des cotisations ÷ jours écoulés, sur les 3 derniers mois calendaires au maximum |
+| Projet créé il y a moins de 3 mois calendaires | Cotisation mensuelle prévue ÷ 30 |
+| Projet créé il y a 3 mois calendaires ou plus | Total des cotisations ÷ jours écoulés, sur les 3 derniers mois calendaires |
 | Projet à l'arrêt | Aucune date : « Projet à l'arrêt » et une action proposée |
 
 **Projet à l'arrêt :** projet actif sans cotisation depuis 35 jours, comptés depuis sa création s'il n'en a reçu aucune, ou dont le rythme est nul. Ce délai évite une fausse alerte entre deux salaires mensuels. L'accueil, le projet et le coach utilisent cette même définition.
 
 **Cotisations prises en compte**
 - Trois mois calendaires contiennent trois cotisations mensuelles, alors que 90 jours n'en contiennent parfois que deux.
+- Avant trois mois, il y a trop peu de cotisations pour mesurer un rythme : la date sauterait de plusieurs mois d'un jour à l'autre. Si aucune cotisation n'est prévue, le rythme réel est utilisé dès 30 jours.
 - L'argent versé le jour de la création est un montant de départ : il compte dans le solde, pas dans le rythme.
-- Si aucune cotisation n'a encore été versée et que le projet n'est pas à l'arrêt, le rythme reste la cotisation mensuelle prévue ÷ 30.
 
 **Retraits :** un retrait augmente le montant restant, mais ne réduit pas le rythme. Sinon, il serait compté deux fois.
 Exemple : avec 90 000 F cotisés en 90 jours et 120 000 F restants, l'arrivée est dans 120 jours. Après un retrait de 12 000 F, elle est dans 132 jours.

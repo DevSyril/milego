@@ -38,7 +38,7 @@ milego/
 
 **Décisions produit à prendre avant les lots 3 et 4.** Le code suit le PRD sur ces points.
 
-1. **Date d'arrivée instable les trois premiers mois (9.6).** Pour 500 000 F et 30 000 F versés le 1er de chaque mois, la date passe du 1er mai 2028 (vue le 1er février) au 28 juin 2029 (vue le 28 février), puis au 8 avril 2028 (vue le 1er mars).
+1. **Date d'arrivée instable les trois premiers mois (9.6).** Réglé : la cotisation prévue sert de rythme pendant trois mois calendaires.
 2. **Enveloppe hebdomadaire alimentée par un salaire mensuel (9.3, 9.4).** Tout le montant du mois est traité comme disponible pour une seule semaine.
 3. **Salaire reçu juste avant le début du mois budgétaire (9.3).** Il est rattaché au mois qui se termine : le loyer du mois suivant n'est pas proposé.
 4. **Argent retiré du projet puis remis (9.6).** Le remboursement compte comme une nouvelle cotisation et avance la date à tort.
