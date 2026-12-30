@@ -20,6 +20,7 @@ Lot 1 ──> Lot 2 ──> Lot 3 ──> Lot 4 ──> Lot 5
 - Plan du lot 2, terminé : [`2026-12-30-lot-2-donnees.md`](2026-12-30-lot-2-donnees.md)
 - Plan du lot 3, terminé : [`2026-12-30-lot-3-parcours-quotidien.md`](2026-12-30-lot-3-parcours-quotidien.md)
 - Plan du lot 4, terminé : [`2026-12-30-lot-4-projet-et-coach.md`](2026-12-30-lot-4-projet-et-coach.md)
+- Plan du lot 5 : [`2026-12-30-lot-5-pret-pour-les-testeurs.md`](2026-12-30-lot-5-pret-pour-les-testeurs.md)
 
 ## Structure du dépôt
 
@@ -61,8 +62,6 @@ milego/
 - **Archivage :** enregistrer un mouvement sur une enveloppe archivée doit la rouvrir.
 - **Import :** refuser aussi deux défis actifs, des identifiants d'enveloppe en double et des mouvements vers une enveloppe absente.
 - **Test à ajouter :** arrêt brutal de l'appli pendant une écriture. La relecture l'a vérifié à la main.
-
-## Constats de la relecture du lot 3
 
 ## Lot 4 : critères du PRD et tests
 
