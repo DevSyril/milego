@@ -47,10 +47,11 @@ class _ReminderKeeperState extends ConsumerState<ReminderKeeper> {
     final s = ref.read(snapshotProvider).value;
     if (s == null) return;
     final reminders = remindersOf(s, ref.read(clockProvider)());
-    if (_hadReminders == false && reminders.isNotEmpty) _mustAsk = true;
+    final isWorthAsking = reminders.any((r) => r.asksPermission);
+    if (_hadReminders == false && isWorthAsking) _mustAsk = true;
     if (ref.read(permissionRequestProvider)) _mustAsk = true;
-    if (reminders.isEmpty) _mustAsk = false;
-    _hadReminders = reminders.isNotEmpty;
+    if (!isWorthAsking) _mustAsk = false;
+    _hadReminders = isWorthAsking;
     final scheduler = ref.read(reminderSchedulerProvider);
     // One at a time, or an old list could land after a new one.
     _last = _last.then((_) => _send(scheduler, reminders));

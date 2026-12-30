@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
+import '../../core/masking.dart';
 import '../../core/money.dart';
 import '../../core/saving.dart';
 import '../../core/today.dart';
@@ -154,7 +155,7 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
               ),
               FilledButton.tonal(
                 onPressed: settle(transfer: true),
-                child: Text('Verser ${formatFrancs(share)} au projet'),
+                child: AmountText('Verser ${formatFrancs(share)} au projet'),
               ),
             ]
           : [

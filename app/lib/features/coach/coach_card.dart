@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
+import '../../core/masking.dart';
 import '../../core/money.dart';
 import '../../core/navigation.dart';
 import '../../core/saving.dart';
@@ -141,7 +142,7 @@ class _CoachCardState extends ConsumerState<CoachCard> {
           ),
         FilledButton.tonal(
           onPressed: () => _act(s, advice, today),
-          child: Text(view.actionLabel),
+          child: AmountText(view.actionLabel),
         ),
       ],
     );
@@ -173,10 +174,11 @@ class CoachPanel extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(title, style: styles.titleMedium),
+            AmountText(title, style: styles.titleMedium),
             const SizedBox(height: 4),
-            Text(text, style: styles.bodyLarge),
-            if (note case final note?) Text(note, style: styles.bodyLarge),
+            AmountText(text, style: styles.bodyLarge),
+            if (note case final note?)
+              AmountText(note, style: styles.bodyLarge),
             if (actions.isNotEmpty) ...[
               const SizedBox(height: 8),
               Wrap(alignment: WrapAlignment.end, spacing: 8, children: actions),

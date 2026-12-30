@@ -2,6 +2,7 @@ import 'package:budget_engine/budget_engine.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
+import '../../core/masking.dart';
 import '../../core/money.dart';
 import 'project_view.dart';
 
@@ -64,7 +65,7 @@ class ProjectTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              Text(
+              AmountText(
                 '${card.percent} % · ${formatFrancs(card.saved)} sur '
                 '${formatFrancs(card.target)}',
                 style: text.bodyMedium,

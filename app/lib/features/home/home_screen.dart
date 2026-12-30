@@ -3,12 +3,15 @@ import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/masking.dart';
 import '../../core/money.dart';
 import '../../core/navigation.dart';
+import '../../core/saving.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
 import '../afford/afford_view.dart';
 import '../afford/postponed_card.dart';
+import '../backup/backup_card.dart';
 import '../checkup/checkup_card.dart';
 import '../coach/challenge_card.dart';
 import '../coach/coach_card.dart';
@@ -34,11 +37,26 @@ class HomeScreen extends ConsumerWidget {
     final today = ref.watch(todayProvider);
     final view = homeViewOf(s, today);
     final project = view.project;
+    final isMasked = s.settings.hidesAmounts;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Milego'),
         actions: [
+          IconButton(
+            tooltip: isMasked
+                ? 'Afficher les montants'
+                : 'Masquer les montants',
+            onPressed: () {
+              final repository = ref.read(repositoryProvider);
+              trySaving(context, () => repository.setHidesAmounts(!isMasked));
+            },
+            icon: Icon(
+              isMasked
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
+            ),
+          ),
           IconButton(
             tooltip: 'Réglages',
             onPressed: () => openScreen(context, const SettingsScreen()),
@@ -46,41 +64,48 @@ class HomeScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 140),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final p in duePurchases(s, today)) PostponedCard(p),
-            if (project != null)
-              ProjectTile(project, today, onTap: onProject)
-            else
-              OutlinedButton.icon(
-                onPressed: () => openScreen(context, const ProjectForm()),
-                icon: const Icon(Icons.flag_outlined),
-                label: const Text('Créer un projet'),
+      body: AmountMask(
+        isOn: isMasked,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 140),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final p in duePurchases(s, today)) PostponedCard(p),
+              if (project != null)
+                ProjectTile(project, today, onTap: onProject)
+              else
+                OutlinedButton.icon(
+                  onPressed: () => openScreen(context, const ProjectForm()),
+                  icon: const Icon(Icons.flag_outlined),
+                  label: const Text('Créer un projet'),
+                ),
+              const SizedBox(height: 12),
+              _UnallocatedTile(view.unallocated),
+              const SizedBox(height: 12),
+              FilledButton.tonalIcon(
+                onPressed: () => openScreen(context, const IncomeScreen()),
+                icon: const Icon(Icons.south_west),
+                label: const Text('Argent reçu'),
               ),
-            const SizedBox(height: 12),
-            _UnallocatedTile(view.unallocated),
-            const SizedBox(height: 12),
-            FilledButton.tonalIcon(
-              onPressed: () => openScreen(context, const IncomeScreen()),
-              icon: const Icon(Icons.south_west),
-              label: const Text('Argent reçu'),
-            ),
-            const SizedBox(height: 16),
-            Text('Enveloppes', style: Theme.of(context).textTheme.titleMedium),
-            for (final line in view.envelopes)
-              EnvelopeTile(
-                line,
-                onTap: () => line.flag == EnvelopeFlag.overspent
-                    ? showOverspendSheet(context, line.envelope)
-                    : openScreen(context, EnvelopeScreen(line.envelope.id)),
+              const SizedBox(height: 16),
+              Text(
+                'Enveloppes',
+                style: Theme.of(context).textTheme.titleMedium,
               ),
-            const ChallengeCard(),
-            const CoachCard(),
-            const CheckupCard(),
-          ],
+              for (final line in view.envelopes)
+                EnvelopeTile(
+                  line,
+                  onTap: () => line.flag == EnvelopeFlag.overspent
+                      ? showOverspendSheet(context, line.envelope)
+                      : openScreen(context, EnvelopeScreen(line.envelope.id)),
+                ),
+              const ChallengeCard(),
+              const CoachCard(),
+              const CheckupCard(),
+              const BackupCard(),
+            ],
+          ),
         ),
       ),
     );
@@ -116,7 +141,7 @@ class _UnallocatedTile extends StatelessWidget {
                 spacing: 12,
                 children: [
                   Text('À répartir', style: text.titleMedium),
-                  Text(formatFrancs(amount), style: text.titleLarge),
+                  AmountText(formatFrancs(amount), style: text.titleLarge),
                 ],
               ),
               if (amount < 0)
@@ -150,7 +175,10 @@ class EnvelopeTile extends StatelessWidget {
         Icon(icon, size: 18, color: color),
         const SizedBox(width: 6),
         Flexible(
-          child: Text(label, style: text.bodyMedium?.copyWith(color: color)),
+          child: AmountText(
+            label,
+            style: text.bodyMedium?.copyWith(color: color),
+          ),
         ),
       ],
     );
@@ -188,7 +216,7 @@ class EnvelopeTile extends StatelessWidget {
                   theme.colorScheme.error,
                 )
               else
-                Text(
+                AmountText(
                   pace > 0
                       ? '${formatFrancs(pace)}/jour'
                       : formatFrancs(line.available),

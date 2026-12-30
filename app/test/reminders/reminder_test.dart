@@ -1,7 +1,8 @@
 import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:milego/reminders/reminder_plan.dart';
+import 'package:milego/reminders/reminder_plan.dart' hide remindersOf;
+import 'package:milego/reminders/reminder_plan.dart' as plan;
 
 import '../support.dart';
 
@@ -27,6 +28,12 @@ BudgetSnapshot budget({
   postponed: postponed,
   journal: journalWith(held: {const Pocket.envelope('fun'): 20000}),
 );
+
+/// Every budget also has the reminder of its backup.
+List<Reminder> remindersOf(BudgetSnapshot s, DateTime now) => [
+  for (final r in plan.remindersOf(s, now))
+    if (r.asksPermission) r,
+];
 
 void main() {
   group('rappels à programmer', () {
@@ -95,7 +102,7 @@ void main() {
       tester,
       snapshot: budget(reserves: [reserve(Day(2027, 4, 20))]),
     );
-    expect(app.reminders.calls.single, hasLength(2));
+    expect(app.reminders.calls.single, hasLength(3));
     await app.repository.record([
       movement(
         MovementKind.expense,
@@ -108,7 +115,7 @@ void main() {
     expect(app.reminders.calls, hasLength(1));
     await app.repository.archiveReserve('r');
     await tester.pumpAndSettle();
-    expect(app.reminders.calls.last, isEmpty);
+    expect(app.reminders.calls.last, hasLength(1));
   });
 
   testWidgets('un budget effacé n\'a plus de rappel', (tester) async {
@@ -124,7 +131,7 @@ void main() {
   testWidgets('sans rappel, les anciens sont quand même effacés', (
     tester,
   ) async {
-    final app = await pumpApp(tester, snapshot: budget());
+    final app = await pumpApp(tester);
     expect(app.reminders.calls, [isEmpty]);
     expect(app.reminders.asked, 0);
   });
@@ -141,7 +148,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(app.reminders.asked, 1);
-    expect(app.reminders.calls.last, hasLength(4));
+    expect(app.reminders.calls.last, hasLength(5));
   });
 
   testWidgets('pas de demande à l\'ouverture', (tester) async {
@@ -163,7 +170,7 @@ void main() {
     expect((await app.load()).reserves, hasLength(1));
     app.reminders.fails = false;
     await app.goTo(testDay.addDays(1));
-    expect(app.reminders.calls.last, hasLength(2));
+    expect(app.reminders.calls.last, hasLength(3));
   });
 
   test('un rappel qui vient de passer est gardé une heure', () {
@@ -209,5 +216,51 @@ void main() {
     expect(app.reminders.asked, 1);
     await app.goTo(testDay.addDays(2));
     expect(app.reminders.asked, 1);
+  });
+
+  group('sauvegarde', () {
+    BudgetSnapshot since({Day? exported, Day? later}) => budget().withSettings(
+      BudgetSettings(exportedOn: exported, backupLaterOn: later),
+    );
+
+    test('30 jours après le début ou la dernière sauvegarde', () {
+      expect(backupDueOn(since(), testDay), Day(2027, 5, 1));
+      expect(
+        backupDueOn(since(exported: Day(2027, 4, 5)), testDay),
+        Day(2027, 5, 5),
+      );
+    });
+
+    test('« Plus tard » repousse de 7 jours, sans jamais avancer', () {
+      expect(
+        backupDueOn(since(later: Day(2027, 5, 3)), testDay),
+        Day(2027, 5, 10),
+      );
+      expect(
+        backupDueOn(since(later: Day(2027, 4, 3)), testDay),
+        Day(2027, 5, 1),
+      );
+    });
+
+    test('rappel à 18 h, sans montant ni permission', () {
+      final [r] = plan.remindersOf(since(), now);
+      expect(r.at, DateTime(2027, 5, 1, 18));
+      expect(r.title, 'Pense à sauvegarder ton budget');
+      expect(r.asksPermission, isFalse);
+      expect(plan.remindersOf(BudgetSnapshot.empty, now), isEmpty);
+    });
+
+    testWidgets('il ne demande pas la permission, une réserve oui', (
+      tester,
+    ) async {
+      final app = await pumpApp(tester);
+      await app.repository.replaceAll(budget());
+      await tester.pumpAndSettle();
+      expect(app.reminders.calls.last, hasLength(1));
+      expect(app.reminders.asked, 0);
+      await app.repository.saveReserve(reserve(Day(2027, 4, 20)));
+      await tester.pumpAndSettle();
+      expect(app.reminders.asked, 1);
+    });
   });
 }

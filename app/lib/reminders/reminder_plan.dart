@@ -1,10 +1,28 @@
 import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 
+import '../data/providers.dart';
+import '../features/entry/overspend.dart';
+
 /// Days before a due date when a reserve is recalled.
 const _reserveDays = [7, 1];
 const _reserveHour = 9;
 const _purchaseHour = 18;
+const _backupHour = 18;
+
+const _backupDays = 30;
+const _laterDays = 7;
+
+/// When the next backup should be made.
+Day backupDueOn(BudgetSnapshot s, Day today) {
+  final due = (s.settings.exportedOn ?? budgetStart(s, today)).addDays(
+    _backupDays,
+  );
+  final later = s.settings.backupLaterOn?.addDays(_laterDays);
+  return later != null && later > due ? later : due;
+}
+
+const _backupTitle = 'Pense à sauvegarder ton budget';
 
 /// A notification to come. Never holds an amount: it shows on a locked phone.
 final class Reminder {
@@ -13,6 +31,7 @@ final class Reminder {
     required this.at,
     required this.title,
     required this.body,
+    this.asksPermission = true,
   });
 
   final int id;
@@ -21,6 +40,9 @@ final class Reminder {
   final DateTime at;
   final String title;
   final String body;
+
+  /// Whether it is worth asking for the permission to notify.
+  final bool asksPermission;
 
   @override
   bool operator ==(Object other) =>
@@ -39,7 +61,14 @@ const _lateBy = Duration(hours: 1);
 
 /// Everything to recall after [now], or that may be about to show.
 List<Reminder> remindersOf(BudgetSnapshot s, DateTime now) {
+  final today = Day(now.year, now.month, now.day);
   final all = [
+    if (!isEmptyBudget(s))
+      (
+        _at(backupDueOn(s, today), _backupHour),
+        _backupTitle,
+        'Si tu perds ton téléphone, tu retrouveras tout.',
+      ),
     for (final r in s.reserves)
       for (final days in _reserveDays)
         (
@@ -63,7 +92,13 @@ List<Reminder> remindersOf(BudgetSnapshot s, DateTime now) {
     // meaning as time goes by.
     for (final (id, (at, title, body)) in all.indexed)
       if (at.add(_lateBy).isAfter(now))
-        Reminder(id: id, at: at, title: title, body: body),
+        Reminder(
+          id: id,
+          at: at,
+          title: title,
+          body: body,
+          asksPermission: title != _backupTitle,
+        ),
   ];
 }
 

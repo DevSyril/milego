@@ -284,6 +284,32 @@ void main() {
     });
   });
 
+  testWidgets('la carte : 30 jours, plus tard, puis sauvegarde', (
+    tester,
+  ) async {
+    final app = await pumpApp(
+      tester,
+      snapshot: budget(),
+      today: Day(2027, 4, 30),
+      size: const Size(360, 1200),
+    );
+    final card = find.text('Sauvegarder ton budget');
+    expect(card, findsNothing);
+    await app.goTo(Day(2027, 5, 1));
+    expect(card, findsOneWidget);
+    await app.tapText('Plus tard');
+    expect(card, findsNothing);
+    await app.goTo(Day(2027, 5, 7));
+    expect(card, findsNothing);
+    await app.goTo(Day(2027, 5, 8));
+    expect(card, findsOneWidget);
+    await app.tapText('Sauvegarder');
+    await fillExport(app);
+    await app.tapText('Créer la sauvegarde');
+    expect(card, findsNothing);
+    expect(app.reminders.calls.last.single.at, DateTime(2027, 6, 7, 18));
+  });
+
   testWidgets('au démarrage', (tester) async {
     final app = await pumpApp(tester, size: const Size(360, 1000));
     app.files.picked = file(budget());
