@@ -16,20 +16,24 @@ La V1 couvre plusieurs sous-systèmes. Chacun a son propre plan, et chaque lot d
 Lot 1 ──> Lot 2 ──> Lot 3 ──> Lot 4 ──> Lot 5
 ```
 
-Plan du lot 1 : [`2026-12-30-lot-1-moteur-de-calcul.md`](2026-12-30-lot-1-moteur-de-calcul.md)
+- Plan du lot 1, terminé : [`2026-12-30-lot-1-moteur-de-calcul.md`](2026-12-30-lot-1-moteur-de-calcul.md)
+- Plan du lot 2 : [`2026-12-30-lot-2-donnees.md`](2026-12-30-lot-2-donnees.md)
 
 ## Structure du dépôt
 
 ```
 milego/
 ├── docs/
-├── packages/budget_engine/   Dart pur (lot 1)
-└── app/                      application Flutter (lots 2 à 5)
+├── packages/budget_engine/   calculs, Dart pur (lot 1)
+├── packages/budget_storage/  base chiffrée et sauvegarde, Dart pur (lot 2)
+└── app/                      application Flutter (lots 3 à 5)
 ```
 
 ## Points à traiter dans les lots suivants
 
-- **Lot 2 :** choisir la bibliothèque de chiffrement SQLite d'après sa documentation du moment, puis l'essayer sur un vrai téléphone avant d'écrire les dépôts.
+- **Lot 3, en premier :** essayer la base chiffrée sur un vrai téléphone et y mesurer la durée d'une sauvegarde. Le lot 2 ne la teste que sur PC.
+- **Lot 3 :** ranger la clé de la base dans le coffre du téléphone et prévoir l'écran affiché si elle est perdue, avec import d'une sauvegarde.
+- **Lot 3 :** désactiver la sauvegarde automatique d'Android (`allowBackup="false"`). Sinon, les données partiraient vers Google Drive sans action de l'utilisateur, ce que l'anti-objectif 4 interdit.
 - **Lot 3 :** enregistrer localement la durée de chaque saisie. L'indicateur « ≤ 8 secondes » de la section 13 en dépend, mais aucune fonction du PRD ne le prévoit.
 - **Lot 3 :** vérifier que le manifeste Android final ne contient pas la permission `INTERNET`, y compris après fusion avec ceux des plugins.
 - **Lot 5 :** mesurer l'ouverture avec 5 000 transactions sur l'appareil de référence, qui reste à choisir (question ouverte 4).
@@ -52,7 +56,4 @@ milego/
 - `receiveIncome` : refuser une répartition supérieure à l'argent disponible.
 - Défi : attendre la fin de la semaine et empêcher un double versement.
 - Réserve trimestrielle du 31 : l'échéance glisse au 30.
-- `Movement` : vérifier que le type et les poches concordent, surtout à l'import.
-- `Day` : ajouter la lecture d'une date ISO.
 - Test de la règle d'or : ajouter modification, suppression, prélèvements, paiement de réserve et défi.
-- Base de données (lot 2) : stocker `operationId` et la date `closedThrough`.
