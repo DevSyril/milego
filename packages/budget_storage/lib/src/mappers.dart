@@ -123,3 +123,74 @@ BudgetSettings settingsFrom(SettingsRow? r) {
           ),
   );
 }
+
+EnvelopesCompanion envelopeRow(Envelope e, {bool archived = false}) {
+  final (kind, value) = fundingColumns(e.funding);
+  return EnvelopesCompanion.insert(
+    id: e.id,
+    name: e.name,
+    position: e.position,
+    createdOn: '${e.createdOn}',
+    essential: e.essential,
+    period: e.period.name,
+    type: e.type.name,
+    leftover: e.leftover.name,
+    fundingKind: kind,
+    fundingValue: Value(value),
+    archived: archived,
+  );
+}
+
+ReservesCompanion reserveRow(Reserve r, {bool archived = false}) =>
+    ReservesCompanion.insert(
+      id: r.id,
+      name: r.name,
+      target: r.target,
+      due: '${r.due}',
+      repeat: r.repeat.name,
+      archived: archived,
+    );
+
+ProjectsCompanion projectRow(Project p) {
+  final (kind, value) = fundingColumns(p.funding);
+  return ProjectsCompanion.insert(
+    id: p.id,
+    name: p.name,
+    target: p.target,
+    plannedMonthly: p.plannedMonthly,
+    createdOn: '${p.createdOn}',
+    status: p.status.name,
+    fundingKind: kind,
+    fundingValue: Value(value),
+  );
+}
+
+List<MilestonesCompanion> milestoneRows(Project p) => [
+  for (final (i, m) in p.milestones.indexed)
+    MilestonesCompanion.insert(
+      projectId: p.id,
+      position: i,
+      name: m.name,
+      amount: m.amount,
+    ),
+];
+
+ChallengesCompanion challengeRow(Challenge c, ChallengeState state) =>
+    ChallengesCompanion.insert(
+      envelopeId: c.envelopeId,
+      weekStart: '${c.week.start}',
+      weekEnd: '${c.week.end}',
+      reference: c.reference,
+      target: c.target,
+      state: state.name,
+    );
+
+SettingsCompanion settingsRow(BudgetSettings s) => SettingsCompanion.insert(
+  id: const Value(1),
+  startDay: s.startDay,
+  closedThrough: Value(s.closedThrough?.toString()),
+  shownOn: Value(s.shownOn?.toString()),
+  shownRule: Value(s.shown?.rule.name),
+  shownTarget: Value(s.shown?.targetId),
+  shownAmount: Value(s.shown?.amount),
+);

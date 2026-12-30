@@ -1,4 +1,5 @@
-import 'package:budget_engine/budget_engine.dart';
+import 'package:budget_engine/budget_engine.dart' hide payReserve;
+import 'package:budget_engine/budget_engine.dart' as engine show payReserve;
 import 'package:drift/drift.dart';
 
 import 'database.dart';
@@ -90,18 +91,187 @@ final class BudgetRepository {
     ),
   );
 
-  Future<void> replaceMovement(Movement m) async {
+  Future<void> replaceMovement(Movement m) => _db.transaction(() async {
     final changed = await (_db.update(
       _db.movements,
     )..where((t) => t.id.equals(m.id))).write(movementRow(m));
     if (changed == 0) throw ArgumentError('Unknown movement id: ${m.id}');
-  }
+    await _reopenNonEmpty();
+  });
 
   /// Removes every movement of one user action.
-  Future<void> undoOperation(String operationId) async {
+  ///
+  /// Undoing the payment of a repeating reserve does not bring its previous
+  /// due date back: save the previous [Reserve] again for that.
+  Future<void> undoOperation(String operationId) => _db.transaction(() async {
     final removed = await (_db.delete(
       _db.movements,
     )..where((t) => t.operationId.equals(operationId))).go();
     if (removed == 0) throw ArgumentError('Unknown operation id: $operationId');
+    await _reopenNonEmpty();
+  });
+
+  /// Creates or replaces an active envelope.
+  Future<void> saveEnvelope(Envelope e) =>
+      _db.into(_db.envelopes).insertOnConflictUpdate(envelopeRow(e));
+
+  /// Hides an empty envelope. History keeps its name.
+  Future<void> archiveEnvelope(String id) => _db.transaction(() async {
+    await _requireEmpty(Pocket.envelope(id));
+    _requireFound(await _setEnvelopeArchived(id, true), id);
+  });
+
+  /// Creates or replaces an active reserve.
+  Future<void> saveReserve(Reserve r) =>
+      _db.into(_db.reserves).insertOnConflictUpdate(reserveRow(r));
+
+  Future<void> archiveReserve(String id) => _db.transaction(() async {
+    await _requireEmpty(Pocket.reserve(id));
+    _requireFound(await _setReserveArchived(id, true), id);
+  });
+
+  /// Creates or replaces a project. Only one can be active.
+  Future<void> saveProject(Project p) => _db.transaction(() async {
+    if (p.isActive) {
+      final active = (await load()).activeProject;
+      if (active != null && active.id != p.id) {
+        throw StateError('Another project is already active');
+      }
+    }
+    await _db.into(_db.projects).insertOnConflictUpdate(projectRow(p));
+    await (_db.delete(
+      _db.milestones,
+    )..where((t) => t.projectId.equals(p.id))).go();
+    await _db.batch((b) => b.insertAll(_db.milestones, milestoneRows(p)));
+  });
+
+  Future<void> setStartDay(int startDay) async {
+    if (startDay < 1 || startDay > 31) {
+      throw ArgumentError.value(startDay, 'startDay', 'must be 1 to 31');
+    }
+    await _updateSettings(SettingsCompanion(startDay: Value(startDay)));
+  }
+
+  Future<void> refuseAdvice(String key, Day on) => _db
+      .into(_db.adviceRefusals)
+      .insertOnConflictUpdate(
+        AdviceRefusalsCompanion.insert(key: key, refusedOn: '$on'),
+      );
+
+  Future<void> markAdviceShown(Advice advice, Day on) => _updateSettings(
+    SettingsCompanion(
+      shownOn: Value('$on'),
+      shownRule: Value(advice.rule.name),
+      shownTarget: Value(advice.targetId),
+      shownAmount: Value(advice.amount),
+    ),
+  );
+
+  /// Creates or updates a challenge. Only one can be active.
+  Future<void> saveChallenge(Challenge c, ChallengeState state) =>
+      _db.transaction(() async {
+        if (state == ChallengeState.active) {
+          final active = (await load()).activeChallenge;
+          if (active != null &&
+              (active.envelopeId != c.envelopeId || active.week != c.week)) {
+            throw StateError('Another challenge is already active');
+          }
+        }
+        await _db
+            .into(_db.challenges)
+            .insertOnConflictUpdate(challengeRow(c, state));
+      });
+
+  /// Handles the money left in every period ended before [today]. Safe to
+  /// call at each launch, even if the phone clock went back.
+  Future<void> closeEndedPeriods(Day today) => _db.transaction(() async {
+    final s = await load();
+    final yesterday = today.addDays(-1);
+    final closedThrough = s.settings.closedThrough;
+    if (closedThrough != null && yesterday <= closedThrough) return;
+
+    final created = [for (final e in s.envelopes) e.createdOn]..sort();
+    if (created.isNotEmpty) {
+      await record(
+        closePeriods(
+          envelopes: s.envelopes,
+          project: s.activeProject,
+          journal: s.journal,
+          closedThrough: closedThrough ?? created.first.addDays(-1),
+          today: today,
+          startDay: s.settings.startDay,
+        ),
+      );
+    }
+    await _updateSettings(
+      SettingsCompanion(closedThrough: Value('$yesterday')),
+    );
+  });
+
+  /// Pays [r], then moves it to its next due date or archives it.
+  Future<void> payReserve(
+    Reserve r, {
+    required int amount,
+    required Day on,
+    String? note,
+    required NewId newId,
+  }) => _db.transaction(() async {
+    final payment = engine.payReserve(
+      reserve: r,
+      amount: amount,
+      journal: (await load()).journal,
+      on: on,
+      note: note,
+      newId: newId,
+    );
+    await record(payment.movements);
+    final next = payment.next;
+    await (next == null ? archiveReserve(r.id) : saveReserve(next));
+  });
+
+  Future<void> _updateSettings(SettingsCompanion changes) =>
+      _db.transaction(() async {
+        await _db
+            .into(_db.settings)
+            .insert(
+              settingsRow(const BudgetSettings()),
+              mode: InsertMode.insertOrIgnore,
+            );
+        await _db.update(_db.settings).write(changes);
+      });
+
+  Future<void> _requireEmpty(Pocket pocket) async {
+    if ((await load()).journal.balance(pocket) != 0) {
+      throw StateError('Only an empty pocket can be archived');
+    }
+  }
+
+  void _requireFound(int changed, String id) {
+    if (changed == 0) throw ArgumentError('Unknown id: $id');
+  }
+
+  Future<int> _setEnvelopeArchived(String id, bool archived) =>
+      (_db.update(_db.envelopes)..where((t) => t.id.equals(id))).write(
+        EnvelopesCompanion(archived: Value(archived)),
+      );
+
+  Future<int> _setReserveArchived(String id, bool archived) =>
+      (_db.update(_db.reserves)..where((t) => t.id.equals(id))).write(
+        ReservesCompanion(archived: Value(archived)),
+      );
+
+  /// An archived pocket that holds money again would hide it from the user.
+  Future<void> _reopenNonEmpty() async {
+    final s = await load();
+    for (final e in s.archivedEnvelopes) {
+      if (s.journal.balance(e.pocket) != 0) {
+        await _setEnvelopeArchived(e.id, false);
+      }
+    }
+    for (final r in s.archivedReserves) {
+      if (s.journal.balance(r.pocket) != 0) {
+        await _setReserveArchived(r.id, false);
+      }
+    }
   }
 }
