@@ -2,7 +2,7 @@ import 'package:budget_engine/budget_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/dates.dart';
+import '../core/confirm_date.dart';
 import '../core/today.dart';
 import 'launcher.dart';
 import 'providers.dart';
@@ -35,34 +35,14 @@ class _PeriodKeeperState extends ConsumerState<PeriodKeeper> {
     if (isSuspiciousJump(settings.closedThrough, today)) {
       if (!mounted) return;
       _asking = true;
-      final confirmed = await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          scrollable: true,
-          title: Text(
-            'Nous sommes bien le ${formatDate(today, today: _never)} ?',
-          ),
-          content: const Text(
-            'La date de ton téléphone a beaucoup avancé. Si elle est fausse, '
-            "corrige-la avant de continuer : les mois passés se clôturent "
-            "d'après elle.",
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Non'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Oui'),
-            ),
-          ],
-        ),
+      final confirmed = await confirmDate(
+        context,
+        today,
+        reason: 'La date de ton téléphone a beaucoup avancé.',
       );
       _asking = false;
       if (!mounted) return;
-      if (confirmed == true) await repository.closeEndedPeriods(today);
+      if (confirmed) await repository.closeEndedPeriods(today);
       // The day may have changed while the question was open.
       if (!mounted) return;
       final now = ref.read(todayProvider);
@@ -89,6 +69,3 @@ class _PeriodKeeperState extends ConsumerState<PeriodKeeper> {
     return widget.child;
   }
 }
-
-/// Forces the year to be written.
-final _never = Day(1, 1, 1);

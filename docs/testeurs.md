@@ -2,7 +2,15 @@
 
 ## 1. Avant tout : garder ton propre budget
 
-Android n'installe pas une appli signée avec une autre clé par-dessus l'ancienne : **il faut désinstaller, ce qui efface le budget.** `flutter run --release` le fait même tout seul, sans demander, quand la clé a changé.
+Android n'installe pas une appli signée avec une autre clé par-dessus l'ancienne : **il faut désinstaller, ce qui efface le budget.**
+
+> **`flutter run` désinstalle tout seul, sans demander, dès qu'Android refuse une installation** : clé différente, `key.properties` absent, ou version plus ancienne. Une fois la version signée installée, n'utilise plus `flutter run --release` sur le téléphone qui contient ton vrai budget. Installe plutôt ainsi, car `adb` s'arrête au lieu d'effacer :
+>
+> ```bash
+> adb install -r app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+> ```
+>
+> Pour développer, `flutter run` sans `--release` installe « Milego dev » à côté, sans toucher à ton budget.
 
 Suis cet ordre, sans sauter d'étape :
 
@@ -55,7 +63,7 @@ Avant d'envoyer, vérifie la signature. La réponse ne doit **pas** contenir « 
 
 Une version construite sans la clé porte un nom qui finit par `-essai` : ne l'envoie jamais.
 
-Pour chaque nouvelle version, augmente le nombre après le `+` dans `app/pubspec.yaml`.
+Pour chaque nouvelle version, augmente le nombre après le `+` dans `app/pubspec.yaml`. Il ne doit jamais diminuer.
 
 ## 4. Message aux testeurs
 

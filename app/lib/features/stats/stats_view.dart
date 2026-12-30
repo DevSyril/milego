@@ -25,6 +25,11 @@ UsageStats statsOf(BudgetSnapshot s, Day today) {
   final start = budgetStart(s, today);
   final weeks = List.filled(today.daysSince(start) ~/ 7 + 1, 0);
   final durations = <int>[];
+  // What the project starts with is not a contribution.
+  final openings = {
+    for (final m in s.journal.movements)
+      if (m.kind == MovementKind.opening) m.operationId,
+  };
   var affordCount = 0;
   for (final u in s.usage) {
     switch (u.kind) {
@@ -40,7 +45,9 @@ UsageStats statsOf(BudgetSnapshot s, Day today) {
     entriesPerWeek: weeks,
     medianEntryMillis: _median(durations..sort()),
     affordCount: affordCount,
-    contributionCount: s.journal.movements.where(_isContribution).length,
+    contributionCount: s.journal.movements
+        .where((m) => _isContribution(m) && !openings.contains(m.operationId))
+        .length,
   );
 }
 

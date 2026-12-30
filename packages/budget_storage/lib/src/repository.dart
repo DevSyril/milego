@@ -440,9 +440,12 @@ final class BudgetRepository {
     });
   });
 
-  /// Replaces the budget with an imported one. The lock and the hidden
-  /// amounts stay those of this phone.
-  Future<void> importBudget(BudgetSnapshot s) => _transaction(() async {
+  /// Replaces the budget with an imported one, and closes the periods ended
+  /// since. The lock and the hidden amounts stay those of this phone.
+  Future<void> importBudget(
+    BudgetSnapshot s, {
+    required Day today,
+  }) => _transaction(() async {
     final BudgetSettings current = (await load()).settings;
     await replaceAll(
       s.withSettings(
@@ -452,6 +455,7 @@ final class BudgetRepository {
         ),
       ),
     );
+    await closeEndedPeriods(today);
   });
 
   Future<void> deleteEverything() => replaceAll(BudgetSnapshot.empty);

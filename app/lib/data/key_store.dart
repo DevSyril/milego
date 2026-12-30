@@ -1,10 +1,13 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Where the database key is kept.
+/// Where the database key is kept. Each [slot] holds its own key.
 abstract interface class DatabaseKeyStore {
-  Future<String?> read();
-  Future<void> write(String key);
+  Future<String?> read({String slot});
+  Future<void> write(String key, {String slot});
 }
+
+/// The slot of a budget that never had to replace its key.
+const defaultKeySlot = 'database_key';
 
 /// Keeps the key in the phone's vault, encrypted by the Android Keystore.
 final class SecureKeyStore implements DatabaseKeyStore {
@@ -18,12 +21,13 @@ final class SecureKeyStore implements DatabaseKeyStore {
         ),
       );
 
-  static const _entry = 'database_key';
   final FlutterSecureStorage _storage;
 
   @override
-  Future<String?> read() => _storage.read(key: _entry);
+  Future<String?> read({String slot = defaultKeySlot}) =>
+      _storage.read(key: slot);
 
   @override
-  Future<void> write(String key) => _storage.write(key: _entry, value: key);
+  Future<void> write(String key, {String slot = defaultKeySlot}) =>
+      _storage.write(key: slot, value: key);
 }

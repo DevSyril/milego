@@ -8,6 +8,10 @@ import 'key_store.dart';
 
 export 'key_store.dart' show DatabaseKeyStore;
 
+/// Every file of a budget. The one ending in `-key` names the slot of its
+/// key, when it is not the default one.
+const _suffixes = ['-wal', '-shm', '-journal', '-key', ''];
+
 const _damagedFile = 11;
 const _maxUsualDays = 62;
 
@@ -33,11 +37,15 @@ Future<LaunchResult> launch({
   required File file,
   required DatabaseKeyStore keys,
 }) async {
+  final slotFile = File('${file.path}-key');
+  final slot = await slotFile.exists()
+      ? await slotFile.readAsString()
+      : defaultKeySlot;
   final String key;
   if (await file.exists()) {
     final String? stored;
     try {
-      stored = await keys.read();
+      stored = await keys.read(slot: slot);
     } catch (_) {
       return LaunchVaultFailure();
     }
@@ -45,7 +53,7 @@ Future<LaunchResult> launch({
     key = stored;
   } else {
     // Stored first: a database whose key is lost can never be read again.
-    key = await _readOrNull(keys) ?? await _createKey(keys);
+    key = await _newDatabaseKey(keys, slot, slotFile);
   }
 
   BudgetDatabase? db;
@@ -65,19 +73,24 @@ Future<LaunchResult> launch({
   }
 }
 
-/// Without a database there is nothing to protect: an unreadable key can be
-/// replaced.
-Future<String?> _readOrNull(DatabaseKeyStore keys) async {
+/// A key that cannot be read may still open a budget set aside: it is never
+/// replaced, the new one goes to a slot of its own.
+Future<String> _newDatabaseKey(
+  DatabaseKeyStore keys,
+  String slot,
+  File slotFile,
+) async {
   try {
-    return await keys.read();
+    if (await keys.read(slot: slot) case final stored?) return stored;
   } catch (_) {
-    return null;
+    final key = generateDatabaseKey();
+    final ownSlot = '${defaultKeySlot}_${key.substring(0, 8)}';
+    await keys.write(key, slot: ownSlot);
+    await slotFile.writeAsString(ownSlot, flush: true);
+    return key;
   }
-}
-
-Future<String> _createKey(DatabaseKeyStore keys) async {
   final key = generateDatabaseKey();
-  await keys.write(key);
+  await keys.write(key, slot: slot);
   return key;
 }
 
@@ -92,17 +105,21 @@ Future<File> setAsideDatabase(File file, Day today) async {
   for (var n = 2; await File(target).exists(); n++) {
     target = '$base-$n.unreadable.db';
   }
-  for (final suffix in ['-wal', '-shm', '-journal', '']) {
+  for (final suffix in _suffixes) {
     final part = File('${file.path}$suffix');
     if (await part.exists()) await part.rename('$target$suffix');
   }
   return File(target);
 }
 
-/// Undoes [setAsideDatabase], unless another budget took the place.
+/// Undoes [setAsideDatabase], once the new budget failed to open: what is
+/// left of it is empty.
 Future<void> putBackDatabase(File file, File aside) async {
-  if (await file.exists()) return;
-  for (final suffix in ['-wal', '-shm', '-journal', '']) {
+  for (final suffix in _suffixes) {
+    final failed = File('${file.path}$suffix');
+    if (await failed.exists()) await failed.delete();
+  }
+  for (final suffix in _suffixes) {
     final part = File('${aside.path}$suffix');
     if (await part.exists()) await part.rename('${file.path}$suffix');
   }

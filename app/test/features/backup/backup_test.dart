@@ -243,21 +243,35 @@ void main() {
       expect(s.journal.balance(Pocket.unallocated), 15000);
     });
 
-    testWidgets('trop vieille : la date est demandée', (tester) async {
+    testWidgets('trop vieille : la date est demandée avant', (tester) async {
       final app = await openImport(
         tester,
         file(
           budget(
+            held: 700,
             e: swept,
             settings: BudgetSettings(closedThrough: Day(2027, 2, 1)),
           ),
         ),
       );
+      final before = snapshotToJson(await app.load());
       await read(app);
       await app.tapText('Remplacer mon budget');
       expect(find.textContaining('Nous sommes bien le 10 avril'), findsOne);
+      expect(find.textContaining('Ta sauvegarde est ancienne'), findsOne);
+      await app.tapText('Non');
+      expect(snapshotToJson(await app.load()), before);
+
+      await app.tapText('Remplacer mon budget');
+      app.pass(const Duration(seconds: 30));
+      await tester.pump(const Duration(seconds: 30));
       await app.tapText('Oui');
-      expect((await app.load()).settings.closedThrough, Day(2027, 4, 9));
+      final s = await app.load();
+      expect(s.settings.closedThrough, Day(2027, 4, 9));
+      expect(s.journal.balance(food.pocket), 700);
+      expect(find.textContaining('Nous sommes bien'), findsNothing);
+      await app.tapText('Annuler');
+      expect(snapshotToJson(await app.load()), before);
     });
 
     testWidgets('des rappels demandent la permission', (tester) async {

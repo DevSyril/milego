@@ -13,7 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:milego/app.dart';
 import 'package:milego/core/today.dart';
 import 'package:milego/data/backup_files.dart';
-import 'package:milego/data/launcher.dart';
+import 'package:milego/data/key_store.dart';
 import 'package:milego/data/providers.dart';
 import 'package:milego/lock/authenticator.dart';
 import 'package:milego/reminders/reminder_keeper.dart';
@@ -23,21 +23,24 @@ import 'package:milego/reminders/reminder_scheduler.dart';
 final testDay = Day(2027, 4, 10);
 
 final class MemoryKeyStore implements DatabaseKeyStore {
-  MemoryKeyStore([this.key]);
-  String? key;
+  MemoryKeyStore([String? key]) {
+    if (key != null) slots[defaultKeySlot] = key;
+  }
+  final slots = <String, String>{};
+  String? get key => slots[defaultKeySlot];
   bool failsToWrite = false;
   bool failsToRead = false;
 
   @override
-  Future<String?> read() async {
+  Future<String?> read({String slot = defaultKeySlot}) async {
     if (failsToRead) throw StateError('vault');
-    return key;
+    return slots[slot];
   }
 
   @override
-  Future<void> write(String key) async {
+  Future<void> write(String key, {String slot = defaultKeySlot}) async {
     if (failsToWrite) throw StateError('vault');
-    this.key = key;
+    slots[slot] = key;
   }
 }
 

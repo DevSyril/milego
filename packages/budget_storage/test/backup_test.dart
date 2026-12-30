@@ -171,12 +171,12 @@ void main() {
     test('garde le verrou et le masquage du téléphone', () async {
       final repo = await newRepository();
       await repo.setLocked(true);
-      await repo.importBudget(fullSnapshot(schema: 2));
+      await repo.importBudget(fullSnapshot(schema: 2), today: Day(2027, 4, 10));
       var settings = (await repo.load()).settings;
       expect((settings.isLocked, settings.hidesAmounts), (true, false));
       expect(settings.startDay, 25);
       await repo.setLocked(false);
-      await repo.importBudget(fullSnapshot());
+      await repo.importBudget(fullSnapshot(), today: Day(2027, 4, 10));
       settings = (await repo.load()).settings;
       expect((settings.isLocked, settings.hidesAmounts), (false, false));
       expect(settings.exportedOn, Day(2027, 4, 4));

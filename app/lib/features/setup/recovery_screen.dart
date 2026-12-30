@@ -46,10 +46,15 @@ class RecoveryScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed != true) return;
-    final file = await ref.read(databaseFileProvider.future);
-    await setAsideDatabase(file, ref.read(todayProvider));
-    ref.invalidate(launchProvider);
+    if (confirmed != true || !context.mounted) return;
+    // Opening again replaces this screen, and its ref with it.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final file = await container.read(databaseFileProvider.future);
+    // The phone vault may work again: the budget shows up by itself then.
+    container.invalidate(launchProvider);
+    if (await container.read(launchProvider.future) is LaunchReady) return;
+    await setAsideDatabase(file, container.read(todayProvider));
+    container.invalidate(launchProvider);
   }
 
   @override

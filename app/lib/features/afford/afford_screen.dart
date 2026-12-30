@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,6 +86,8 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
       () => repository.recordPurchase(movements, postponedId: postponed?.id),
     );
     if (!saved) return;
+    // Not timed: it takes a decision, not only typing.
+    unawaited(noteUsage(repository, UsageEvent(UsageKind.entry, today)));
     final after = await repository.load();
     if (!mounted) return;
     showUndo(

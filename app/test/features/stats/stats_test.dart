@@ -58,6 +58,25 @@ void main() {
       expect(statsOf(BudgetSnapshot.empty, testDay).entriesPerWeek, [0]);
     });
 
+    test(
+      'l\'argent donné au projet au démarrage n\'est pas une cotisation',
+      () {
+        var n = 0;
+        final s = BudgetSnapshot(
+          projects: [moto],
+          journal: Journal(
+            openBudget(
+              available: 9000,
+              amounts: {moto.pocket: 4000},
+              on: testDay,
+              newId: () => 'o${n++}',
+            ),
+          ),
+        );
+        expect(statsOf(s, testDay).contributionCount, 0);
+      },
+    );
+
     test('cotisations : ni remboursement, ni fin de période', () {
       expect(statsOf(budget(), testDay).contributionCount, 2);
     });
@@ -122,6 +141,11 @@ void main() {
     await app.tap(find.widgetWithText(ChoiceChip, 'Loisirs'));
     await app.fill('Prix', '700');
     expect((await app.load()).usage.single.kind, UsageKind.afford);
+
+    // The purchase is an expense like any other, without a duration.
+    await app.tapText("Enregistrer l'achat");
+    final last = (await app.load()).usage.last;
+    expect((last.kind, last.on, last.millis), (UsageKind.entry, testDay, null));
   });
 
   testWidgets('l\'écran n\'a aucun montant, même à 200 %', (tester) async {

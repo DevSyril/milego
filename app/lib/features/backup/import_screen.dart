@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/bottom_action.dart';
+import '../../core/confirm_date.dart';
 import '../../core/saving.dart';
 import '../../core/today.dart';
 import '../../core/undo.dart';
@@ -69,6 +70,20 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     }
   });
 
+  Future<void> _confirm(BudgetSnapshot backup) async {
+    // Asked first: a question over the undo message would hide it.
+    final today = ref.read(todayProvider);
+    if (isSuspiciousJump(backup.settings.closedThrough, today)) {
+      final confirmed = await confirmDate(
+        context,
+        today,
+        reason: 'Ta sauvegarde est ancienne.',
+      );
+      if (!confirmed || !mounted) return;
+    }
+    await _replace(backup);
+  }
+
   Future<void> _replace(BudgetSnapshot backup) => _run(() async {
     BudgetSnapshot? before;
     final BudgetRepository repository;
@@ -89,10 +104,11 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     }
     if (!mounted) return;
     final saved = await trySaving(context, () async {
-      if (!widget.isRecovering) before = await repository.load();
+      // While recovering too: the old budget may have opened after all.
+      before = await repository.load();
       // The backup may hold reminders this phone never asked about.
       ref.read(permissionRequestProvider.notifier).make();
-      await repository.importBudget(backup);
+      await repository.importBudget(backup, today: ref.read(todayProvider));
     });
     if (!saved || !mounted) return;
     if (before case final old? when !isEmptyBudget(old)) {
@@ -111,6 +127,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final file = await ref.read(databaseFileProvider.future);
     // A first try may have opened it, then failed to import.
     if (ref.read(launchProvider).value case LaunchReady(:final repository)) {
+      return repository;
+    }
+    // The phone vault may work again: nothing to set aside then.
+    ref.invalidate(launchProvider);
+    if (await ref.read(launchProvider.future) case LaunchReady(
+      :final repository,
+    )) {
       return repository;
     }
     final File aside = await setAsideDatabase(file, ref.read(todayProvider));
@@ -200,7 +223,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             )
           : BottomAction(
               label: replaces ? 'Remplacer mon budget' : 'Retrouver ce budget',
-              onPressed: _working ? null : () => _replace(read),
+              onPressed: _working ? null : () => _confirm(read),
             ),
     );
   }

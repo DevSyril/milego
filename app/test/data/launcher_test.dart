@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:milego/app.dart';
 import 'package:milego/core/today.dart';
 import 'package:milego/data/backup_files.dart';
+import 'package:milego/data/key_store.dart';
 import 'package:milego/data/launcher.dart';
 import 'package:milego/data/providers.dart';
 import 'package:milego/reminders/reminder_scheduler.dart';
@@ -127,9 +128,10 @@ void main() {
   group('importer quand le budget ne s\'ouvre pas', () {
     late MemoryBackupFiles files;
     late MemoryScheduler reminders;
+    String? budgetKey;
 
     Future<void> open(WidgetTester tester, MemoryKeyStore keys) async {
-      await tester.runAsync(createBudget);
+      await tester.runAsync(() async => budgetKey = await createBudget());
       files = MemoryBackupFiles();
       reminders = MemoryScheduler();
       final codec = PlainBackupCodec();
@@ -199,6 +201,26 @@ void main() {
         await settle(tester);
       });
     }
+
+    testWidgets('coffre de nouveau lisible : l\'ancien budget revient', (
+      tester,
+    ) async {
+      final keys = MemoryKeyStore()..failsToRead = true;
+      await open(tester, keys);
+      await read(tester, 'sept chèvres');
+      keys
+        ..slots[defaultKeySlot] = budgetKey!
+        ..failsToRead = false;
+      await tester.tap(find.text('Retrouver ce budget'));
+      await settle(tester);
+      await settle(tester);
+      expect(names().where((n) => n.contains('unreadable')), isEmpty);
+      await tester.tap(find.text('Annuler'));
+      await settle(tester);
+      expect(find.text('taxi'), findsWidgets);
+      await tester.pumpWidget(const Placeholder());
+      await settle(tester);
+    });
 
     testWidgets('mauvais mot de passe : fichier à sa place', (tester) async {
       await open(tester, MemoryKeyStore());
@@ -277,6 +299,41 @@ void main() {
       await app.tapText('Oui');
       expect((await app.load()).settings.closedThrough, Day(2030, 1, 3));
     });
+  });
+
+  test('un coffre en panne ne perd jamais l\'ancienne clé', () async {
+    final old = await createBudget();
+    final keys = MemoryKeyStore(old)..failsToRead = true;
+    expect(await launch(file: file, keys: keys), isA<LaunchVaultFailure>());
+    final aside = await setAsideDatabase(file, testDay);
+    var ready = await launch(file: file, keys: keys) as LaunchReady;
+    await ready.repository.saveEnvelope(envelope('new'));
+    await ready.close();
+    keys.failsToRead = false;
+    expect(keys.key, old);
+
+    // Both budgets open again, each with its own key.
+    ready = await launch(file: file, keys: keys) as LaunchReady;
+    expect((await ready.repository.load()).envelopes.single.name, 'new');
+    await ready.close();
+    ready = await launch(file: aside, keys: keys) as LaunchReady;
+    expect((await ready.repository.load()).envelopes.single.name, 'taxi');
+    await ready.close();
+  });
+
+  test('remettre l\'ancien fichier remplace une base neuve ratée', () async {
+    final old = await createBudget();
+    final aside = await setAsideDatabase(file, testDay);
+    // A full phone creates the file, then fails to write in it.
+    file.createSync();
+    await putBackDatabase(file, aside);
+    final ready = await launch(file: file, keys: MemoryKeyStore(old));
+    expect(
+      (await (ready as LaunchReady).repository.load()).envelopes.single.name,
+      'taxi',
+    );
+    await ready.close();
+    expect(aside.existsSync(), isFalse);
   });
 
   test('un coffre en panne laisse une issue sans rien effacer', () async {
