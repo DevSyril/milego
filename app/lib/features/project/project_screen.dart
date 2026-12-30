@@ -25,6 +25,7 @@ class ProjectScreen extends ConsumerWidget {
       context,
       ref,
       pocket: p.pocket,
+      project: p,
       name: p.name,
       title: 'Archiver ${p.name} ?',
       consequence:

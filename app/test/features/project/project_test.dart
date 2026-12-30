@@ -228,6 +228,38 @@ void main() {
     expect(find.text('Créer un projet'), findsOneWidget);
   });
 
+  testWidgets('annuler l\'archivage rend le projet et son argent', (
+    tester,
+  ) async {
+    final p = project();
+    final app = await open(tester, budget(p, saved: 3000));
+    await app.tapText('Archiver');
+    await app.tapText('Déplacer 3${nb}000${nb}F');
+    await app.tapText('Déplacer');
+    expect(find.text('Créer un projet'), findsOneWidget);
+    await app.tapText('Annuler');
+    final s = await app.load();
+    expect(s.activeProject, isNotNull);
+    expect(s.journal.balance(p.pocket), 3000);
+  });
+
+  testWidgets('retirer, archiver vide, puis annuler', (tester) async {
+    final p = project();
+    final app = await open(tester, budget(p, saved: 3000));
+    // Tall enough for the undo message not to cover the buttons.
+    tester.view.physicalSize = const Size(360, 1600);
+    await tester.pumpAndSettle();
+    await app.tapText("Retirer de l'argent");
+    await fill(app, 'Montant', '3000');
+    await app.tapText('Déplacer');
+    await app.tapText('Archiver');
+    await app.tapText('Archiver le projet');
+    await app.tapText('Annuler');
+    final s = await app.load();
+    expect(s.activeProject, isNotNull);
+    expect(s.journal.balance(p.pocket), 0);
+  });
+
   testWidgets('sans cotisation prévue, une invitation', (tester) async {
     final p = project(monthly: 0, createdOn: testDay);
     await open(tester, budget(p));

@@ -105,6 +105,20 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
       today,
       s.settings.startDay,
     );
+    final sweptTo = switch (s.journal.movements
+        .where(
+          (m) =>
+              m.kind == MovementKind.closing &&
+              m.from == e.pocket &&
+              m.date >= c.week.start,
+        )
+        .firstOrNull
+        ?.to
+        ?.kind) {
+      null => null,
+      PocketKind.project => 'ton projet',
+      _ => 'À répartir',
+    };
     final project = s.activeProject;
     final canTransfer = project != null && share > 0;
     final gain = canTransfer
@@ -124,6 +138,9 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
           : share > 0
           ? 'Ton défi en ${e.name} est fini. Cet argent reste dans '
                 "l'enveloppe."
+          : sweptTo != null
+          ? 'Ton défi en ${e.name} est fini. Cet argent est déjà passé dans '
+                '$sweptTo à la fin de la période.'
           : "Ton défi en ${e.name} est fini, et l'enveloppe est vide.",
       note: gain == null ? null : projectGainText(gain),
       actions: canTransfer

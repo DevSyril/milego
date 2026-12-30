@@ -9,11 +9,14 @@ import '../project/project_view.dart';
 
 /// The answer to "can I afford it?", in words.
 final class AffordAnswer {
-  const AffordAnswer(this.plan, this.title, this.lines);
+  const AffordAnswer(this.plan, this.title, this.lines, {this.overWeek = 0});
 
   final Affordability plan;
   final String title;
   final List<String> lines;
+
+  /// What the purchase takes from the next weeks of a weekly envelope.
+  final int overWeek;
 
   bool get canBuy => plan.verdict != Verdict.notNow;
 
@@ -36,6 +39,7 @@ AffordAnswer affordAnswerOf(
     today: today,
     startDay: startDay,
   );
+  final int overWeek = max(0, plan.fromEnvelope - max(0, availableIn(s, e, today)));
   final fromProject = formatFrancs(plan.fromProject);
   final sources = [
     if (plan.fromUnallocated > 0)
@@ -43,6 +47,10 @@ AffordAnswer affordAnswerOf(
     if (plan.fromProject > 0) '$fromProject viennent de ton projet.',
   ];
   return switch (plan.verdict) {
+    Verdict.yes when overWeek > 0 => AffordAnswer(plan, 'Oui', [
+      'Tu dépasses de ${formatFrancs(overWeek)} cette semaine.',
+      '$laterWeeksText.',
+    ], overWeek: overWeek),
     Verdict.yes => AffordAnswer(plan, 'Oui', [_whatIsLeft(s, e, plan, today)]),
     Verdict.yesWithTradeoff => AffordAnswer(
       plan,
@@ -68,7 +76,6 @@ String _whatIsLeft(
   Day today,
 ) {
   final available = max(0, availableIn(s, e, today));
-  if (plan.fromEnvelope > available) return '$laterWeeksText.';
   final pace = plan.paceAfter ?? 0;
   final end = e.periodOf(today, s.settings.startDay).end.day;
   return pace > 0

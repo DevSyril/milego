@@ -264,6 +264,38 @@ void main() {
       expect(s.challenges.single.state, ChallengeState.settled);
     });
 
+    for (final (leftover, where) in [
+      (Leftover.toProject, 'dans ton projet'),
+      (Leftover.toUnallocated, 'dans À répartir'),
+    ]) {
+      testWidgets('déjà passé $where à la clôture', (tester) async {
+        final weekly = envelope(
+          'fun',
+          name: 'Loisirs',
+          period: EnvelopePeriod.week,
+          funding: FixedFunding(5000),
+          leftover: leftover,
+        );
+        final p = project(createdOn: Day(2027, 4, 1));
+        final s = BudgetSnapshot(
+          envelopes: [weekly],
+          projects: [p],
+          challenges: [StoredChallenge(challenge, ChallengeState.active)],
+          settings: BudgetSettings(closedThrough: Day(2027, 4, 4)),
+          journal: journalWith(
+            held: {weekly.pocket: 20000},
+            then: [spent(3500, Day(2027, 4, 6))],
+          ),
+        );
+        final app = await open(tester, s, today: monday);
+        expect((await app.load()).journal.balance(weekly.pocket), 15000);
+        expect(find.textContaining('déjà passé $where'), findsOneWidget);
+        expect(find.textContaining('Verser'), findsNothing);
+        await app.tapText('Fermer');
+        expect((await app.load()).journal.balance(weekly.pocket), 15000);
+      });
+    }
+
     testWidgets('sans projet ou sans économie', (tester) async {
       var app = await open(tester, over(3500), today: monday);
       expect(find.textContaining('Verser'), findsNothing);

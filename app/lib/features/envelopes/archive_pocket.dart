@@ -11,6 +11,9 @@ import 'move_money_screen.dart';
 
 /// Only an empty pocket can be archived: its money finds a place first. True
 /// when it is archived.
+///
+/// Money put back in an envelope or a reserve reopens it, but not a [project]:
+/// its undo has to bring both back.
 Future<bool> archivePocket(
   BuildContext context,
   WidgetRef ref, {
@@ -21,6 +24,7 @@ Future<bool> archivePocket(
   required String action,
   required String notDone,
   required Future<void> Function() archive,
+  Project? project,
 }) async {
   final repository = ref.read(repositoryProvider);
   final left = (await repository.load()).journal.balance(pocket);
@@ -63,8 +67,9 @@ Future<bool> archivePocket(
     ),
   );
   if (confirmed != true || !context.mounted) return false;
+  String? moved;
   if (left > 0) {
-    final moved = await openScreen<String>(
+    moved = await openScreen<String>(
       context,
       MoveMoneyScreen(from: pocket, amount: left),
     );
@@ -75,10 +80,18 @@ Future<bool> archivePocket(
       showUndo(
         context,
         'Il reste ${formatFrancs(rest)} dans $name, $notDone.',
-        () => repository.undoOperation(moved),
+        () => repository.undoOperation(moved!),
       );
       return false;
     }
   }
-  return trySaving(context, archive);
+  final archived = await trySaving(context, archive);
+  if (archived && project != null && context.mounted) {
+    showUndo(
+      context,
+      '$name : projet archivé.',
+      () => repository.revert(undo: [?moved], project: project),
+    );
+  }
+  return archived;
 }

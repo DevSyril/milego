@@ -33,7 +33,7 @@ milego/
 
 ## Points à traiter dans les lots suivants
 
-- **Dès qu'un téléphone est disponible :** lancer `flutter test integration_test` avec la version de développement (lot 4, tâche 1), noter les durées et chronométrer le démarrage (moins de 3 minutes). Fait le 30 décembre 2026 sur un Samsung Galaxy A51 (Android 13), en mode débogage, avec 5 000 mouvements : ouverture et chargement 0,7 s, export 3,3 s, import 1,5 s. Le parcours quotidien passe aussi. Il reste à chronométrer le démarrage à la main.
+- **Dès qu'un téléphone est disponible :** lancer `flutter test integration_test` avec la version de développement (lot 4, tâche 1), noter les durées et chronométrer le démarrage (moins de 3 minutes). Fait le 30 décembre 2026 sur un Samsung Galaxy A51 (Android 13), en mode débogage, avec 5 000 mouvements : ouverture et chargement 0,7 s, export 3,3 s, import 1,5 s. Le parcours quotidien passe aussi. Il reste à chronométrer le démarrage à la main. Version publiable du lot 4, même téléphone, 5 000 mouvements : accueil affiché en 1,0 s environ (objectif : 2 s).
 - **Lot 5 :** enregistrer localement la durée de chaque saisie, avec l'écran de statistiques. L'indicateur « ≤ 8 secondes » de la section 13 en dépend, mais aucune fonction du PRD ne le prévoit.
 - **À chaque version publiée :** vérifier que l'APK ne demande pas `INTERNET`. Vérifié au lot 3 : aucune permission sensible, 21,3 Mo en arm64.
 - **Lot 5 :** après un import, demander la permission des notifications si la sauvegarde contient des rappels. Elle n'est demandée qu'au premier rappel créé dans l'appli.
@@ -80,3 +80,27 @@ milego/
 | 9.8 Six règles, priorité, un conseil par jour, 14 jours | moteur `coach_test` ; appli `coach` |
 | 9.8 Défi : objectif, bilan, versement confirmé, jours gagnés | moteur `challenge_test`, `closing_the_loop_test` ; appli `coach` |
 | 9.9 Écart, autre poche, « Plus tard », coach non faussé | moteur `operations_test`, `coach_test` ; appli `checkup` |
+
+**Mise à jour réelle**, vérifiée dans l'émulateur : un budget saisi avec la version publiable du lot 3 est retrouvé à l'identique après l'installation du lot 4 par-dessus.
+
+## Constats de la relecture du lot 4
+
+**Décision produit à prendre**
+
+- **Achat accepté au-dessus de la semaine (9.4, 9.7) :** l'appli annonce maintenant le dépassement avant et après l'achat. L'accueil affiche ensuite « il manque 5 000 F » et le coach le signale, comme pour toute dépense trop forte. Faut-il l'afficher autrement quand l'achat a été accepté ?
+
+**À vérifier**
+
+- **Rappels après un redémarrage du téléphone.** Ils sont bien reprogrammés après une mise à jour de l'appli.
+
+**À traiter dans les lots suivants**
+
+- **Faire le point resté ouvert pendant un changement de mois :** « Confirmer » peut échouer sans message.
+- **Projet créé sans cotisation prévue :** le coach dit « attend ta prochaine cotisation » dès le premier jour, alors que la carte du projet demande une cotisation prévue.
+- **Réserve répétée, juste après son paiement :** « 0 F par mois » s'affiche jusqu'au mois suivant.
+- **Défi :** annuler « Verser » rend l'argent, mais pas la carte du bilan.
+- **Rappel :** ouvrir l'appli juste après l'heure prévue peut l'effacer avant qu'Android l'ait affiché.
+- **Permission des notifications :** si la première programmation échoue, elle n'est pas demandée.
+- **Projet qui a coûté plus que prévu :** l'écran de fin ne propose pas de le compléter.
+- **« Demain » dans Faire le point :** la carte revient le jour même si l'appli est fermée puis rouverte.
+- **Tests à ajouter :** double appui sur payer, terminer et faire le point ; panne d'enregistrement dans les écrans du lot 4 ; argent du mois suivant dans Faire le point ; annulation d'un ancien paiement de réserve.

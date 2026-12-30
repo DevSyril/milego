@@ -91,7 +91,10 @@ void main() {
       );
       final s = budget(first: weekly, held: {weekly.pocket: 40000});
       expect(ask(s, 15000).title, 'Oui');
-      expect(ask(s, 15000).lines, ['Les semaines suivantes seront réduites.']);
+      expect(ask(s, 15000).lines, [
+        'Tu dépasses de 5${nb}000${nb}F cette semaine.',
+        'Les semaines suivantes seront réduites.',
+      ]);
       expect(ask(s, 5000).lines.single, contains('par jour'));
     });
   });
@@ -158,6 +161,46 @@ void main() {
     expect(find.text('Pas maintenant'), findsOneWidget);
     expect(find.textContaining('a changé'), findsOneWidget);
     expect((await app.load()).journal.balance(fun.pocket), 10000);
+  });
+
+  testWidgets('toujours possible, mais aux frais du projet', (tester) async {
+    final p = project();
+    final app = await open(
+      tester,
+      budget(project: p, held: {fun.pocket: 20000, p.pocket: 60000}),
+    );
+    await askInApp(app, '15000');
+    expect(find.text('Oui'), findsOneWidget);
+    await app.repository.record([
+      movement(MovementKind.expense, 10000, from: fun.pocket, on: testDay),
+    ]);
+    await tester.tap(find.text("Enregistrer l'achat"));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('a changé'), findsOneWidget);
+    expect(find.textContaining('ton projet recule'), findsOneWidget);
+    expect((await app.load()).journal.balance(p.pocket), 60000);
+  });
+
+  testWidgets('au-dessus de la semaine : même message après', (tester) async {
+    final weekly = envelope(
+      'fun',
+      name: 'Loisirs',
+      period: EnvelopePeriod.week,
+      funding: FixedFunding(10000),
+    );
+    final app = await open(
+      tester,
+      budget(first: weekly, held: {weekly.pocket: 40000}),
+    );
+    await askInApp(app, '15000');
+    await app.tapText("Enregistrer l'achat");
+    expect(
+      find.text(
+        'Loisirs : 5${nb}000${nb}F de plus que la semaine. '
+        'Les semaines suivantes seront réduites.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('double appui, un seul achat', (tester) async {

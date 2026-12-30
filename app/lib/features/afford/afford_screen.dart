@@ -6,12 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/amount_field.dart';
 import '../../core/bottom_action.dart';
 import '../../core/dates.dart';
+import '../../core/money.dart';
 import '../../core/saving.dart';
 import '../../core/today.dart';
 import '../../core/undo.dart';
 import '../../data/providers.dart';
 import '../entry/entry_order.dart';
 import '../entry/entry_screen.dart';
+import '../entry/overspend.dart';
 import '../project/project_view.dart';
 import 'afford_view.dart';
 
@@ -82,7 +84,10 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
     if (!mounted) return;
     showUndo(
       context,
-      expenseEffect(after, envelope, today),
+      answer.overWeek > 0
+          ? '${envelope.name} : ${formatFrancs(answer.overWeek)} de plus que '
+                'la semaine. $laterWeeksText.'
+          : expenseEffect(after, envelope, today),
       () => repository.revert(
         undo: [movements.first.operationId],
         postponed: postponed,

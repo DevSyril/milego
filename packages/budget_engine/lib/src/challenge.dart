@@ -47,9 +47,20 @@ Challenge? proposeChallenge(Envelope e, Journal j, Day today) {
 int challengeSavings(Challenge c, Journal j) =>
     max(0, c.reference - j.spent(Pocket.envelope(c.envelopeId), c.week));
 
+/// What period closings already took out of the envelope since the challenge
+/// began: its savings may have left that way.
+int challengeSwept(Challenge c, Journal j) => j.movements
+    .where((m) =>
+        m.kind == MovementKind.closing &&
+        m.from == Pocket.envelope(c.envelopeId) &&
+        m.date >= c.week.start)
+    .fold(0, (sum, m) => sum + m.amount);
+
 /// The savings the envelope can really hand over to the project, without the
-/// money already received for the next month.
+/// money already received for the next month nor what a closing already moved.
 int challengeTransferable(
         Challenge c, Envelope e, Journal j, Day today, int startDay) =>
-    min(challengeSavings(c, j),
-        max(0, envelopeSpendable(e, j, today, startDay)));
+    max(
+        0,
+        min(challengeSavings(c, j) - challengeSwept(c, j),
+            envelopeSpendable(e, j, today, startDay)));

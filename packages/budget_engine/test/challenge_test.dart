@@ -67,6 +67,24 @@ void main() {
         journal(funding: 46000).adding([expense(7000, Day(2027, 4, 6))]);
     expect(challengeTransferable(c, fun, overdrawn, sunday.addDays(1), 1), 0);
   });
+  test('économie déjà sortie à la clôture : rien de plus à verser', () {
+    final c = proposeChallenge(fun, journal(), monday)!;
+    Movement closing(int amount) => Movement(
+        id: 'close',
+        kind: MovementKind.closing,
+        date: sunday,
+        amount: amount,
+        from: fun.pocket,
+        to: Pocket.unallocated);
+    final before = journal();
+    final savings = challengeSavings(c, before);
+    expect(savings, greaterThan(400));
+    int left(int swept) => challengeTransferable(
+        c, fun, before.adding([closing(swept)]), sunday.addDays(1), 1);
+    expect(left(savings), 0);
+    expect(left(savings - 400), 400);
+    expect(challengeSwept(c, before.adding([closing(savings)])), savings);
+  });
   test('jamais l\'argent reçu pour le mois suivant', () {
     final j = journal(funding: 47000).adding([
       expense(7000, Day(2027, 4, 6)),
