@@ -48,6 +48,17 @@ final class Movement {
     if (from == to) {
       throw ArgumentError('A movement needs two different ends');
     }
+    final endsMatchKind = switch (kind) {
+      MovementKind.opening || MovementKind.income => from == null && to != null,
+      MovementKind.expense => from != null && to == null,
+      MovementKind.transfer ||
+      MovementKind.closing =>
+        from != null && to != null,
+      MovementKind.adjustment => (from == null) != (to == null),
+    };
+    if (!endsMatchKind) {
+      throw ArgumentError('Wrong pockets for a movement of kind ${kind.name}');
+    }
     if (fundsFrom != null && fundsFrom! < date) {
       throw ArgumentError('A movement cannot fund a past day');
     }

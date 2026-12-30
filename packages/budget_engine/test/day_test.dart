@@ -53,4 +53,19 @@ void main() {
     expect(Day(2027, 4, 30).isLastOfMonth, isTrue);
     expect(Day(2027, 4, 5).weekday, 1);
   });
+
+  test('lecture d\'une date ISO', () {
+    expect(Day.parse('2027-04-05'), Day(2027, 4, 5));
+    expect(Day.parse(Day(2027, 12, 31).toString()), Day(2027, 12, 31));
+    for (final bad in [
+      '',
+      '2027-4-5',
+      '2027-02-30',
+      '2027-04-05T00:00',
+      ' 2027-04-05',
+      '2027-04-05\n',
+    ]) {
+      expect(() => Day.parse(bad), throwsFormatException, reason: bad);
+    }
+  });
 }

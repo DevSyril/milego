@@ -8,6 +8,20 @@ final class Day implements Comparable<Day> {
     return Day._(date);
   }
 
+  /// Reads exactly `YYYY-MM-DD`, the format of [toString].
+  factory Day.parse(String iso) {
+    final parts = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(iso);
+    if (parts == null || iso.length != 10) {
+      throw FormatException('Not a YYYY-MM-DD date', iso);
+    }
+    try {
+      return Day(
+          int.parse(parts[1]!), int.parse(parts[2]!), int.parse(parts[3]!));
+    } on ArgumentError {
+      throw FormatException('No such date', iso);
+    }
+  }
+
   const Day._(this._date);
 
   final DateTime _date;

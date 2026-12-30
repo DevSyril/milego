@@ -76,4 +76,19 @@ void main() {
   test('liste des mouvements non modifiable', () {
     expect(() => journal.movements.clear(), throwsUnsupportedError);
   });
+
+  test('type et poches incompatibles refusés', () {
+    expect(() => mv('x', MovementKind.expense, 1, from: food, to: fun),
+        throwsArgumentError);
+    expect(
+        () => mv('x', MovementKind.income, 1, from: food), throwsArgumentError);
+    expect(() => mv('x', MovementKind.opening, 1, from: food, to: fun),
+        throwsArgumentError);
+    expect(
+        () => mv('x', MovementKind.transfer, 1, to: food), throwsArgumentError);
+    expect(() => mv('x', MovementKind.closing, 1, from: food),
+        throwsArgumentError);
+    expect(() => mv('x', MovementKind.adjustment, 1, from: food, to: fun),
+        throwsArgumentError);
+  });
 }
