@@ -2,6 +2,7 @@ import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:milego/core/milego_icons.dart';
 
 import '../support.dart';
 
@@ -67,7 +68,7 @@ void main() {
 
   testWidgets('projet', (tester) async {
     final app = await open(tester);
-    await app.tap(find.byIcon(Icons.savings_outlined));
+    await app.tap(find.byIcon(MilegoIcons.flag));
     await app.tapText('Ajuster le projet');
     await type(app, 'Ton projet', 'Vélo');
     await expectFailure(app, 'Enregistrer', stays: 'Vélo');
@@ -75,14 +76,14 @@ void main() {
 
   testWidgets('fin du projet', (tester) async {
     final app = await open(tester);
-    await app.tap(find.byIcon(Icons.savings_outlined));
+    await app.tap(find.byIcon(MilegoIcons.flag));
     await app.tapText('Terminer le projet');
     await expectFailure(app, 'Terminer', stays: 'Terminer Moto');
   });
 
   testWidgets('réserve et paiement', (tester) async {
     final app = await open(tester);
-    await app.tap(find.byIcon(Icons.mail_outline));
+    await app.tap(find.byIcon(MilegoIcons.mail));
     await app.tapText('Rentrée');
     await app.tapText('Payer');
     await expectFailure(app, 'Enregistrer le paiement', stays: 'Payer Rentrée');

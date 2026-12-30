@@ -2,6 +2,7 @@ import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:milego/core/milego_icons.dart';
 
 import '../../support.dart';
 
@@ -38,7 +39,7 @@ void main() {
         journal: journalWith(unallocated: unallocated, held: held, then: then),
       ),
     );
-    await app.tap(find.byIcon(Icons.mail_outline));
+    await app.tap(find.byIcon(MilegoIcons.mail));
     return app;
   }
 
@@ -140,7 +141,7 @@ void main() {
         ),
       ],
     );
-    await app.tap(find.byIcon(Icons.home_outlined));
+    await app.tap(find.byIcon(MilegoIcons.house));
     await app.tapText('À répartir');
     await app.tap(find.byType(DropdownButtonFormField<Pocket>).last);
     await app.tap(find.text('Moto').last);

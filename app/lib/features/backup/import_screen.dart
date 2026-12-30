@@ -7,7 +7,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/bottom_action.dart';
 import '../../core/confirm_date.dart';
+import '../../core/layout.dart';
+import '../../core/milego_colors.dart';
+import '../../core/milego_icons.dart';
 import '../../core/saving.dart';
+import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../core/undo.dart';
 import '../../data/backup_files.dart';
@@ -151,7 +155,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final text = context.text;
     final today = ref.watch(todayProvider);
     final replaces =
         !widget.isRecovering &&
@@ -159,62 +163,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           ref.watch(snapshotProvider).value ?? BudgetSnapshot.empty,
         );
     final read = _read;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Importer une sauvegarde')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              _bytes == null
-                  ? 'Choisis le fichier milego que tu as gardé.'
-                  : 'Fichier choisi.',
-              style: text.bodyLarge,
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              onPressed: _working ? null : _pick,
-              child: Text(
-                _bytes == null ? 'Choisir le fichier' : 'Choisir un autre',
-              ),
-            ),
-            if (_bytes != null && read == null) ...[
-              const SizedBox(height: 16),
-              PasswordField(
-                label: 'Mot de passe',
-                onChanged: (v) => setState(() {
-                  _password = v;
-                  _error = null;
-                }),
-              ),
-            ],
-            if (read != null) ...[
-              const SizedBox(height: 24),
-              Text(BackupPreview(read).title(today), style: text.titleLarge),
-              Text(BackupPreview(read).content, style: text.bodyLarge),
-              if (replaces) ...[
-                const SizedBox(height: 16),
-                const Text(
-                  'Elle remplace tout ton budget actuel, sans les mélanger.',
-                ),
-              ],
-            ],
-            if (_working) ...[
-              const SizedBox(height: 16),
-              const LinearProgressIndicator(semanticsLabel: 'En cours'),
-            ],
-            if (_error case final error?) ...[
-              const SizedBox(height: 16),
-              Text(
-                error,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
-          ],
-        ),
-      ),
-      bottomNavigationBar: _bytes == null
+    return MilegoPage(
+      title: 'Importer une sauvegarde',
+      bottom: _bytes == null
           ? null
           : read == null
           ? BottomAction(
@@ -225,6 +176,83 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               label: replaces ? 'Remplacer mon budget' : 'Retrouver ce budget',
               onPressed: _working ? null : () => _confirm(read),
             ),
+      children: [
+        Text(
+          _bytes == null
+              ? 'Choisis le fichier milego que tu as gardé.'
+              : 'Fichier choisi.',
+          style: text.bodyLarge,
+        ),
+        const SizedBox(height: 16),
+        OutlinedButton(
+          onPressed: _working ? null : _pick,
+          child: Text(
+            _bytes == null ? 'Choisir le fichier' : 'Choisir un autre',
+          ),
+        ),
+        if (_bytes != null && read == null) ...[
+          const SizedBox(height: 16),
+          PasswordField(
+            label: 'Mot de passe',
+            onChanged: (v) => setState(() {
+              _password = v;
+              _error = null;
+            }),
+          ),
+        ],
+        if (read != null) ...[
+          const SizedBox(height: 24),
+          Panel(
+            color: context.colors.mint,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  MilegoIcons.circleCheck,
+                  size: 24,
+                  color: context.colors.tintInk,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        BackupPreview(read).title(today),
+                        style: text.titleLarge!.copyWith(
+                          color: context.colors.tintInk,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        BackupPreview(read).content,
+                        style: text.bodyLarge!.copyWith(
+                          color: context.colors.tintInk,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (replaces) ...[
+            const SizedBox(height: 16),
+            Text(
+              'Elle remplace tout ton budget actuel, sans les mélanger.',
+              style: text.bodyLarge,
+            ),
+          ],
+        ],
+        if (_working) ...[
+          const SizedBox(height: 16),
+          const LinearProgressIndicator(semanticsLabel: 'En cours'),
+        ],
+        if (_error case final error?) ...[
+          const SizedBox(height: 16),
+          Panel(child: ErrorLine(child: Text(error))),
+        ],
+      ],
     );
   }
 }

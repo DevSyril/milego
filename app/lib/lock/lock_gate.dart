@@ -1,9 +1,15 @@
 import 'package:budget_storage/budget_storage.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/mark.dart';
+import '../core/milego_colors.dart';
+import '../core/motion.dart';
+import '../core/theme.dart';
 import '../core/today.dart';
 import '../data/providers.dart';
+import '../features/opening/flood.dart';
 import 'authenticator.dart';
 
 const _allowedAway = Duration(minutes: 1);
@@ -115,9 +121,48 @@ class LockGate extends ConsumerStatefulWidget {
   ConsumerState<LockGate> createState() => _LockGateState();
 }
 
-class _LockGateState extends ConsumerState<LockGate> {
+class _LockGateState extends ConsumerState<LockGate>
+    with SingleTickerProviderStateMixin {
+  static const _fade = Duration(milliseconds: 160);
+
+  /// The clasp opens, then the wall goes away over a budget already there.
+  late final _opening = AnimationController(
+    vsync: this,
+    duration: Motion.short + _fade,
+  );
+  late final _clasp = Tween(begin: 0.0, end: -10.0).animate(
+    CurvedAnimation(
+      parent: _opening,
+      curve: const Interval(0, .5, curve: Curves.easeOut),
+    ),
+  );
+  late final _opacity = Tween(
+    begin: 1.0,
+    end: 0.0,
+  ).animate(CurvedAnimation(parent: _opening, curve: const Interval(.5, 1)));
+
+  /// The wall as it was last closed, until it is gone.
+  LockState? _closed;
+
   /// Whether the phone was already asked since the app was locked.
   bool _hasAsked = false;
+
+  @override
+  void dispose() {
+    _opening.dispose();
+    super.dispose();
+  }
+
+  Future<void> _leave() async {
+    if (!Motion.isReduced(context)) {
+      try {
+        await _opening.forward(from: 0).orCancel;
+      } on TickerCanceled {
+        return;
+      }
+    }
+    if (mounted) setState(() => _closed = null);
+  }
 
   Future<void> _ask() async {
     _hasAsked = true;
@@ -151,6 +196,15 @@ class _LockGateState extends ConsumerState<LockGate> {
         if (mounted && !_hasAsked) _ask();
       });
     }
+    if (isHidden) {
+      _closed = lock.isOpen ? null : lock;
+      _opening.value = 0;
+    } else if (_closed != null && !_opening.isAnimating) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_opening.isAnimating) _leave();
+      });
+    }
+    final wall = isHidden ? lock : _closed;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -158,57 +212,74 @@ class _LockGateState extends ConsumerState<LockGate> {
           offstage: isHidden,
           child: ExcludeFocus(excluding: isHidden, child: widget.child),
         ),
-        if (isHidden) _Wall(lock, onOpen: _ask),
+        if (wall != null)
+          IgnorePointer(
+            ignoring: !isHidden,
+            child: ExcludeSemantics(
+              excluding: !isHidden,
+              child: FadeTransition(
+                opacity: _opacity,
+                child: _Wall(wall, clasp: _clasp, onOpen: _ask),
+              ),
+            ),
+          ),
       ],
     );
   }
 }
 
+/// The same flood as the opening.
 class _Wall extends StatelessWidget {
-  const _Wall(this.lock, {required this.onOpen});
+  const _Wall(this.lock, {required this.clasp, required this.onOpen});
 
   final LockState lock;
+  final Animation<double> clasp;
   final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.surface,
-      child: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.lock_outline,
-                  size: 48,
-                  color: theme.colorScheme.primary,
-                ),
-                if (!lock.isOpen) ...[
-                  const SizedBox(height: 24),
-                  Text(
-                    'Milego est verrouillé',
-                    style: theme.textTheme.headlineSmall,
-                    textAlign: TextAlign.center,
-                  ),
-                  if (lock.lastAnswer == AuthResult.unavailable) ...[
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Le verrou de ton téléphone ne répond pas. Réessaie '
-                      'dans un moment.',
+    final text = context.text;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: floodBars,
+      child: Material(
+        color: MilegoColors.palm,
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  MilegoMark(size: 96, onFlood: true, claspOffset: clasp),
+                  if (!lock.isOpen) ...[
+                    const SizedBox(height: 24),
+                    Text(
+                      'Milego est verrouillé',
+                      style: text.headlineSmall?.copyWith(
+                        color: MilegoColors.onPalm,
+                      ),
                       textAlign: TextAlign.center,
                     ),
+                    if (lock.lastAnswer == AuthResult.unavailable) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        'Le verrou de ton téléphone ne répond pas. Réessaie '
+                        'dans un moment.',
+                        style: text.bodyLarge?.copyWith(
+                          color: MilegoColors.softOnPalm,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                    const SizedBox(height: 32),
+                    FilledButton(
+                      style: floodButtonStyle(),
+                      onPressed: lock.isAsking ? null : onOpen,
+                      child: const Text('Déverrouiller'),
+                    ),
                   ],
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: lock.isAsking ? null : onOpen,
-                    child: const Text('Déverrouiller'),
-                  ),
                 ],
-              ],
+              ),
             ),
           ),
         ),

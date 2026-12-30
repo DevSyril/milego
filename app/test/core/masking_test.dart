@@ -4,6 +4,7 @@ import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:milego/core/masking.dart';
+import 'package:milego/core/milego_icons.dart';
 import 'package:milego/core/money.dart';
 
 import '../support.dart';
@@ -110,7 +111,7 @@ void main() {
       expect((await app.load()).settings.hidesAmounts, isTrue);
 
       // The other tabs still show them.
-      await app.tap(find.byIcon(Icons.receipt_long_outlined));
+      await app.tap(find.byIcon(MilegoIcons.receiptText));
       expect(written(tester).where(amount.hasMatch), isNotEmpty);
       semantics.dispose();
     });

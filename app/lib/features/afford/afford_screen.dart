@@ -6,10 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/amount_field.dart';
+import '../../core/art.dart';
 import '../../core/bottom_action.dart';
+import '../../core/choice.dart';
 import '../../core/dates.dart';
+import '../../core/layout.dart';
 import '../../core/money.dart';
+import '../../core/motion.dart';
 import '../../core/saving.dart';
+import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../core/undo.dart';
 import '../../data/providers.dart';
@@ -19,6 +24,7 @@ import '../entry/entry_screen.dart';
 import '../entry/overspend.dart';
 import '../project/project_view.dart';
 import 'afford_view.dart';
+import 'answer_panel.dart';
 
 /// Days before a postponed purchase comes back.
 const _reflectionDays = 2;
@@ -42,6 +48,9 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
 
   /// Whether this opening already counts as a use.
   bool _isCounted = false;
+
+  /// Only the first answer arrives with a movement.
+  bool _hasAnswered = false;
 
   /// What the user is reading.
   AffordAnswer? _shown;
@@ -86,6 +95,7 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
       () => repository.recordPurchase(movements, postponedId: postponed?.id),
     );
     if (!saved) return;
+    Touch.saved();
     // Not timed: it takes a decision, not only typing.
     unawaited(noteUsage(repository, UsageEvent(UsageKind.entry, today)));
     final after = await repository.load();
@@ -131,7 +141,6 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
   Widget build(BuildContext context) {
     final s = ref.watch(snapshotProvider).value ?? BudgetSnapshot.empty;
     final today = ref.watch(todayProvider);
-    final text = Theme.of(context).textTheme;
     final envelope = _envelopeIn(s);
     final answer = _shown = envelope == null || _price == 0
         ? null
@@ -147,72 +156,35 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
       });
     }
 
-    return Scaffold(
-      appBar: AppBar(title: const Text("Je peux me l'offrir ?")),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AmountField(
-              label: 'Prix',
-              initial: _price,
-              autofocus: widget.postponed == null,
-              onChanged: (v) => setState(() {
-                _price = v;
-                _hasChanged = false;
-              }),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              initialValue: _name,
-              maxLength: 40,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Quoi ? (facultatif)',
-                border: OutlineInputBorder(),
-              ),
-              onChanged: (v) => _name = v,
-            ),
-            Text('Dans quelle enveloppe ?', style: text.titleMedium),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final e in envelopesByUse(s, today))
-                  ChoiceChip(
-                    label: Text(e.name),
-                    selected: e.id == _envelopeId,
-                    onSelected: (_) => setState(() {
-                      _envelopeId = e.id;
-                      _hasChanged = false;
-                    }),
-                  ),
-              ],
-            ),
-            if (answer != null) ...[
-              const SizedBox(height: 24),
-              Semantics(
-                liveRegion: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (_hasChanged)
-                      Text(
-                        'Ton budget a changé. Voici la nouvelle réponse :',
-                        style: text.bodyLarge,
-                      ),
-                    Text(answer.title, style: text.headlineSmall),
-                    const SizedBox(height: 4),
-                    for (final line in answer.lines)
-                      Text(line, style: text.bodyLarge),
-                  ],
-                ),
-              ),
-            ],
-          ],
+    final isFirst = answer != null && !_hasAnswered;
+    if (isFirst) _hasAnswered = true;
+
+    final margin = pageMargin(context);
+    Widget inset(Widget child) => Padding(
+      padding: EdgeInsets.symmetric(horizontal: margin),
+      child: child,
+    );
+    final choices = [
+      for (final e in envelopesByUse(s, today))
+        Choice(
+          e.name,
+          art: artOf(e.name),
+          isSelected: e.id == _envelopeId,
+          onTap: () {
+            // The answer shows where the keyboard was.
+            FocusManager.instance.primaryFocus?.unfocus();
+            setState(() {
+              _envelopeId = e.id;
+              _hasChanged = false;
+            });
+          },
         ),
-      ),
-      bottomNavigationBar: BottomAction(
+    ];
+
+    return MilegoPage(
+      title: "Je peux me l'offrir ?",
+      margin: 0,
+      bottom: BottomAction(
         label: "Enregistrer l'achat",
         onPressed: (answer?.canBuy ?? false) && !_saving ? _buy : null,
         secondaryLabel: 'Y repenser',
@@ -220,6 +192,57 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
             ? () => _postpone(envelope!)
             : null,
       ),
+      children: [
+        inset(
+          AmountField(
+            label: 'Prix',
+            large: true,
+            initial: _price,
+            autofocus: widget.postponed == null,
+            onChanged: (v) => setState(() {
+              _price = v;
+              _hasChanged = false;
+            }),
+          ),
+        ),
+        const SizedBox(height: 4),
+        inset(
+          TextFormField(
+            initialValue: _name,
+            maxLength: 40,
+            buildCounter: quietCounter,
+            style: context.text.bodyLarge,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: lineDecoration(context, 'Quoi ? (facultatif)'),
+            onChanged: (v) => _name = v,
+          ),
+        ),
+        const SizedBox(height: 20),
+        inset(Text('Dans quelle enveloppe ?', style: context.text.labelLarge)),
+        const SizedBox(height: 8),
+        if (isLargeText(context))
+          inset(Wrap(spacing: 8, runSpacing: 8, children: choices))
+        else
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(horizontal: margin),
+            child: Row(spacing: 8, children: choices),
+          ),
+        if (answer != null) ...[
+          const SizedBox(height: 18),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: margin - 8),
+            child: AnswerPanel(
+              answer,
+              envelope: envelope!,
+              project: projectViewOf(s, today)?.card,
+              today: today,
+              hasChanged: _hasChanged,
+              arrives: isFirst,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

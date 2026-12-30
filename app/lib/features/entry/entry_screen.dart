@@ -5,11 +5,19 @@ import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/amount_field.dart';
 import '../../core/amount_pad.dart';
+import '../../core/art.dart';
+import '../../core/choice.dart';
 import '../../core/dates.dart';
+import '../../core/layout.dart';
+import '../../core/milego_colors.dart';
+import '../../core/milego_icons.dart';
 import '../../core/money.dart';
+import '../../core/motion.dart';
 import '../../core/navigation.dart';
 import '../../core/saving.dart';
+import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../core/undo.dart';
 import '../../data/names.dart';
@@ -86,7 +94,7 @@ String expenseEffect(BudgetSnapshot s, Envelope e, Day today) {
 }
 
 /// Type the amount, touch the envelope: the expense is saved.
-class EntryScreen extends ConsumerStatefulWidget {
+class EntryScreen extends ConsumerStatefulWidget implements Rises {
   const EntryScreen({this.editing, super.key});
 
   final Movement? editing;
@@ -148,6 +156,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       });
       if (!mounted) return;
       if (saved) {
+        Touch.saved();
         if (editing == null) {
           final spentTime = ref.read(clockProvider)().difference(_openedAt);
           unawaited(
@@ -189,7 +198,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
   Widget build(BuildContext context) {
     final s = ref.watch(snapshotProvider).value ?? BudgetSnapshot.empty;
     final today = ref.watch(todayProvider);
-    final text = Theme.of(context).textTheme;
+    final c = context.colors;
+    final text = context.text;
+    final margin = pageMargin(context);
     final editing = widget.editing;
     final envelopes = [
       ...envelopesByUse(s, today),
@@ -199,23 +210,32 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     final canSave = _amount > 0 && !_saving;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(editing == null ? 'Dépense' : 'Modifier la dépense'),
+      appBar: milegoBar(
+        context,
+        title: editing == null ? 'Dépense' : 'Modifier la dépense',
+        isClosing: true,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        padding: EdgeInsets.fromLTRB(
+          margin,
+          MediaQuery.sizeOf(context).height < 700 ? 4 : 28,
+          margin,
+          16,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
+            BigText(
+              alignment: Alignment.center,
               child: Text(
                 formatFrancs(_amount),
-                style: text.displaySmall,
+                style: text.displayMedium!.copyWith(
+                  color: _amount == 0 ? c.softInk : null,
+                ),
                 semanticsLabel: 'Montant : ${formatFrancs(_amount)}',
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 4),
             Text(
               _amount == 0
                   ? 'Tape le montant'
@@ -223,36 +243,33 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
               style: text.bodyMedium,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
             Wrap(
               spacing: 8,
-              runSpacing: 4,
+              runSpacing: 8,
               alignment: WrapAlignment.center,
               children: [
                 for (final e in envelopes)
-                  FilledButton.tonal(
+                  _EnvelopeButton(
+                    e,
+                    isCurrent: e.pocket == editing?.from,
                     onPressed: canSave ? () => _save(e) : null,
-                    child: e.pocket == editing?.from
-                        ? Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.check, size: 18),
-                              const SizedBox(width: 6),
-                              Flexible(child: Text(e.name)),
-                            ],
-                          )
-                        : Text(e.name),
                   ),
               ],
             ),
             const SizedBox(height: 8),
-            if (_showDetails)
-              ..._details(today, budgetStart(s, today))
-            else
-              TextButton(
-                onPressed: () => setState(() => _showDetails = true),
-                child: const Text('Détails'),
-              ),
+            Unfold(
+              child: _showDetails
+                  ? _details(today, budgetStart(s, today))
+                  : Center(
+                      child: TextButton.icon(
+                        onPressed: () => setState(() => _showDetails = true),
+                        iconAlignment: IconAlignment.end,
+                        icon: const Icon(MilegoIcons.chevronDown, size: 18),
+                        label: const Text('Détails'),
+                      ),
+                    ),
+            ),
           ],
         ),
       ),
@@ -268,43 +285,98 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     );
   }
 
-  List<Widget> _details(Day today, Day start) {
+  Widget _details(Day today, Day start) {
     final date = _date ?? today;
     final yesterday = today.addDays(-1);
     final isOther = date != today && date != yesterday;
-    return [
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        children: [
-          ChoiceChip(
-            label: const Text("Aujourd'hui"),
-            selected: date == today,
-            onSelected: (_) => setState(() => _date = today),
-          ),
-          if (yesterday >= start || date == yesterday)
-            ChoiceChip(
-              label: const Text('Hier'),
-              selected: date == yesterday,
-              onSelected: (_) => setState(() => _date = yesterday),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Choice(
+              "Aujourd'hui",
+              isSelected: date == today,
+              onTap: () => setState(() => _date = today),
             ),
-          ChoiceChip(
-            label: Text(isOther ? formatDay(date, today: today) : 'Autre date'),
-            selected: isOther,
-            onSelected: (_) => _pickDate(today, start),
+            if (yesterday >= start || date == yesterday)
+              Choice(
+                'Hier',
+                isSelected: date == yesterday,
+                onTap: () => setState(() => _date = yesterday),
+              ),
+            Choice(
+              isOther ? formatDay(date, today: today) : 'Autre date',
+              isSelected: isOther,
+              onTap: () => _pickDate(today, start),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        TextFormField(
+          initialValue: _note,
+          maxLength: 80,
+          buildCounter: quietCounter,
+          style: context.text.bodyLarge,
+          decoration: const InputDecoration(labelText: 'Note'),
+          onChanged: (v) => _note = v,
+        ),
+      ],
+    );
+  }
+}
+
+/// Touching it saves the expense.
+class _EnvelopeButton extends StatelessWidget {
+  const _EnvelopeButton(
+    this.envelope, {
+    required this.isCurrent,
+    required this.onPressed,
+  });
+
+  final Envelope envelope;
+
+  /// Whether the expense being changed is already there.
+  final bool isCurrent;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final isLarge = isLargeText(context);
+    return FilledButton(
+      style: buttonStyle(
+        c,
+        face: c.surface,
+        on: c.ink,
+        disabledFace: c.surface,
+        minHeight: 54,
+        radius: Radii.choice,
+        padding: isLarge
+            ? const EdgeInsets.all(8)
+            : const EdgeInsets.fromLTRB(12, 8, 16, 8),
+      ),
+      onPressed: onPressed,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedOpacity(
+            opacity: onPressed == null ? .45 : 1,
+            duration: Motion.of(context, Motion.short),
+            child: ArtImage(artOf(envelope.name), size: isLarge ? 28 : 34),
           ),
+          const SizedBox(width: 8),
+          Flexible(child: Text(envelope.name)),
+          if (isCurrent) ...[
+            const SizedBox(width: 6),
+            const Icon(MilegoIcons.check, size: 18),
+          ],
         ],
       ),
-      const SizedBox(height: 12),
-      TextFormField(
-        initialValue: _note,
-        maxLength: 80,
-        decoration: const InputDecoration(
-          labelText: 'Note',
-          border: OutlineInputBorder(),
-        ),
-        onChanged: (v) => _note = v,
-      ),
-    ];
+    );
   }
 }

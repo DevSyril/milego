@@ -2,6 +2,7 @@ import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:milego/core/milego_icons.dart';
 import 'package:milego/lock/authenticator.dart';
 
 import 'support.dart';
@@ -69,13 +70,13 @@ void main() {
       await app.tapText('Détails');
     },
     'dépassement': texts(['Alimentation']),
-    'enveloppes': icon(Icons.mail_outline),
-    'enveloppe': icon(Icons.mail_outline, ['Loisirs']),
-    'réserve': icon(Icons.mail_outline, ['Rentrée']),
-    'projet': icon(Icons.savings_outlined),
-    'fin du projet': icon(Icons.savings_outlined, ['Terminer le projet']),
-    'modifier le projet': icon(Icons.savings_outlined, ['Ajuster le projet']),
-    'historique': icon(Icons.receipt_long_outlined),
+    'enveloppes': icon(MilegoIcons.mail),
+    'enveloppe': icon(MilegoIcons.mail, ['Loisirs']),
+    'réserve': icon(MilegoIcons.mail, ['Rentrée']),
+    'projet': icon(MilegoIcons.flag),
+    'fin du projet': icon(MilegoIcons.flag, ['Terminer le projet']),
+    'modifier le projet': icon(MilegoIcons.flag, ['Ajuster le projet']),
+    'historique': icon(MilegoIcons.receiptText),
     'revenu': texts(['Argent reçu']),
     'déplacer': texts(['À répartir']),
     'achat': (app) async {
@@ -88,19 +89,19 @@ void main() {
       await app.fill('Argent que tu as vraiment', '90000');
       await app.tapText('Continuer');
     },
-    'réglages': icon(Icons.settings_outlined),
-    'sauvegarde': icon(Icons.settings_outlined, ['Sauvegarder mon budget']),
+    'réglages': icon(MilegoIcons.settings),
+    'sauvegarde': icon(MilegoIcons.settings, ['Sauvegarder mon budget']),
     'import': (app) async {
       app.files.picked = await app.codec.encode(budget(), 'motdepasse');
-      await icon(Icons.settings_outlined, [
+      await icon(MilegoIcons.settings, [
         'Importer une sauvegarde',
         'Choisir le fichier',
       ])(app);
       await app.fill('Mot de passe', 'autre');
       await app.tapText('Ouvrir la sauvegarde');
     },
-    'statistiques': icon(Icons.settings_outlined, ['Mes statistiques']),
-    'suppression': icon(Icons.settings_outlined, ['Tout supprimer']),
+    'statistiques': icon(MilegoIcons.settings, ['Mes statistiques']),
+    'suppression': icon(MilegoIcons.settings, ['Tout supprimer']),
   };
 
   Future<void> check(WidgetTester tester) async {
@@ -145,6 +146,8 @@ void main() {
           brightness: brightness,
           size: const Size(360, 1400),
         );
+        await check(tester);
+        await app.begin();
         await check(tester);
         for (var step = 0; step < 2; step++) {
           await app.tapText('Continuer');

@@ -21,6 +21,7 @@ class BackupCard extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     return CoachPanel(
+      isReminder: true,
       title: 'Sauvegarder ton budget',
       text: 'Si tu perds ton téléphone, une sauvegarde te rend tout.',
       actions: [
@@ -31,7 +32,7 @@ class BackupCard extends ConsumerWidget {
           },
           child: const Text('Plus tard'),
         ),
-        FilledButton.tonal(
+        OutlinedButton(
           onPressed: () => openScreen(context, const ExportScreen()),
           child: const Text('Sauvegarder'),
         ),

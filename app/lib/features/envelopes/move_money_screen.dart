@@ -7,8 +7,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/amount_field.dart';
 import '../../core/bottom_action.dart';
+import '../../core/layout.dart';
+import '../../core/milego_colors.dart';
+import '../../core/milego_dialog.dart';
+import '../../core/milego_icons.dart';
 import '../../core/money.dart';
+import '../../core/motion.dart';
+import '../../core/navigation.dart';
 import '../../core/saving.dart';
+import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../core/undo.dart';
 import '../../data/names.dart';
@@ -17,7 +24,7 @@ import '../entry/overspend.dart';
 import '../project/project_view.dart';
 
 /// Pops with the id of the recorded operation.
-class MoveMoneyScreen extends ConsumerStatefulWidget {
+class MoveMoneyScreen extends ConsumerStatefulWidget implements Rises {
   const MoveMoneyScreen({this.from, this.to, this.amount, super.key});
 
   final Pocket? from;
@@ -48,9 +55,8 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
   /// Null when the user goes back instead of answering.
   Future<bool?> _askRepayment(int withdrawn) => showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
-      scrollable: true,
-      title: const Text('Est-ce un remboursement ?'),
+    builder: (context) => MilegoDialog(
+      title: 'Est-ce un remboursement ?',
       content: Text(
         'Tu as pris ${formatFrancs(withdrawn)} dans ton projet. Un '
         'remboursement ne compte pas comme une nouvelle cotisation.',
@@ -107,6 +113,7 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
         () => repository.record(movements),
       );
       if (!saved || !mounted) return;
+      Touch.saved();
       showUndo(
         context,
         '${formatFrancs(_amount)} : ${pocketName(s, from)} → '
@@ -145,8 +152,12 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
     itemHeight: null,
     decoration: InputDecoration(
       labelText: label,
-      border: const OutlineInputBorder(),
+      fillColor: context.colors.ground,
     ),
+    icon: const Icon(MilegoIcons.chevronDown, size: 20),
+    borderRadius: BorderRadius.circular(Radii.choice),
+    dropdownColor: context.colors.surface,
+    style: context.text.titleMedium,
     items: [
       for (final p in pockets)
         DropdownMenuItem(
@@ -194,56 +205,111 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
     final canMove =
         from != null && to != null && _amount > 0 && !tooMuch && !_saving;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text("Déplacer de l'argent")),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (sources.isEmpty)
-              const Text("Aucune poche n'a d'argent pour l'instant.")
-            else ...[
-              _picker(s, 'Depuis', sources, from, (p) => _from = p),
-              const SizedBox(height: 16),
-              _picker(s, 'Vers', targets, to, (p) => _to = p),
-              const SizedBox(height: 16),
-              AmountField(
-                label: 'Montant',
-                initial: _amount,
-                error: tooMuch
-                    ? 'Il y a ${formatFrancs(held)} dans ${pocketName(s, from)}'
-                    : null,
-                onChanged: (v) => setState(() => _amount = v),
-              ),
-              if (later case final text? when !tooMuch) ...[
-                const SizedBox(height: 12),
-                Text(text, style: Theme.of(context).textTheme.bodyLarge),
-              ],
-              if (gain != null && !tooMuch) ...[
-                const SizedBox(height: 12),
-                Text(
-                  projectGainText(gain),
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-              ],
-              if (from?.kind == PocketKind.project &&
-                  _amount > 0 &&
-                  !tooMuch) ...[
-                const SizedBox(height: 12),
-                Text(
-                  projectDelayText(projectDelay(s, from!, _amount, today)),
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-              ],
-            ],
-          ],
-        ),
-      ),
-      bottomNavigationBar: BottomAction(
+    return MilegoPage(
+      title: "Déplacer de l'argent",
+      isClosing: true,
+      bottom: BottomAction(
         label: 'Déplacer',
         onPressed: canMove ? () => _move(s, from, to) : null,
       ),
+      children: [
+        if (sources.isEmpty)
+          const Text("Aucune poche n'a d'argent pour l'instant.")
+        else ...[
+          Panel(
+            padding: const EdgeInsets.fromLTRB(0, 10, 10, 10),
+            child: Row(
+              children: [
+                const SizedBox(width: 28, child: _Stitches()),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _picker(s, 'Depuis', sources, from, (p) => _from = p),
+                      const SizedBox(height: 8),
+                      _picker(s, 'Vers', targets, to, (p) => _to = p),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          AmountField(
+            label: 'Montant',
+            large: true,
+            initial: _amount,
+            error: tooMuch
+                ? 'Il y a ${formatFrancs(held)} dans ${pocketName(s, from)}'
+                : null,
+            onChanged: (v) => setState(() => _amount = v),
+          ),
+          if (later case final text? when !tooMuch) ...[
+            const SizedBox(height: 12),
+            Text(text, style: context.text.bodyLarge),
+          ],
+          if (gain != null && !tooMuch) ...[
+            const SizedBox(height: 12),
+            _ProjectLine(projectGainText(gain)),
+          ],
+          if (from?.kind == PocketKind.project && _amount > 0 && !tooMuch) ...[
+            const SizedBox(height: 12),
+            _ProjectLine(
+              projectDelayText(projectDelay(s, from!, _amount, today)),
+            ),
+          ],
+        ],
+      ],
     );
   }
+}
+
+/// Three stitches from one pocket to the other.
+class _Stitches extends StatelessWidget {
+  const _Stitches();
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 7,
+      children: [
+        for (var i = 0; i < 3; i++)
+          SizedBox(
+            width: 4,
+            height: 11,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: context.colors.action,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// What it changes for the project.
+class _ProjectLine extends StatelessWidget {
+  const _ProjectLine(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      SizedBox.square(
+        dimension: 12,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: context.colors.clasp,
+            shape: BoxShape.circle,
+          ),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(child: Text(text, style: context.text.bodyLarge)),
+    ],
+  );
 }

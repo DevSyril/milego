@@ -3,14 +3,19 @@ import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/art.dart';
+import '../../core/layout.dart';
+import '../../core/milego_icons.dart';
 import '../../core/money.dart';
 import '../../core/navigation.dart';
+import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
 import '../entry/overspend.dart';
 import '../entry/overspend_sheet.dart';
 import 'archive_pocket.dart';
 import 'envelope_form.dart';
+import 'large_envelope.dart';
 import 'move_money_screen.dart';
 
 class EnvelopeScreen extends ConsumerWidget {
@@ -55,70 +60,79 @@ class EnvelopeScreen extends ConsumerWidget {
     final spent = s.journal.spent(e.pocket, e.periodOf(today, startDay));
     final balance = s.journal.balance(e.pocket);
     final weekly = e.period == EnvelopePeriod.week;
-    final text = Theme.of(context).textTheme;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(e.name)),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    final add = MoveMoneyScreen(to: e.pocket);
+    return MilegoPage(
+      title: e.name,
+      children: [
+        LargeEnvelope(
+          art: artOf(e.name),
+          isEmpty: available == 0,
+          label: available < 0
+              ? ErrorLine(
+                  style: context.text.bodyMedium,
+                  child: const Text('Il manque'),
+                )
+              : Text(
+                  weekly ? 'Disponible cette semaine' : 'Disponible ce mois-ci',
+                ),
+          amount: formatFrancs(available.abs()),
           children: [
-            Text(
-              available < 0
-                  ? 'Il manque'
-                  : weekly
-                  ? 'Disponible cette semaine'
-                  : 'Disponible ce mois-ci',
-              style: text.bodyLarge,
-            ),
-            Text(formatFrancs(available.abs()), style: text.displaySmall),
-            const SizedBox(height: 8),
-            if (pace > 0)
-              Text('${formatFrancs(pace)} par jour', style: text.bodyLarge),
+            if (pace > 0) Text('${formatFrancs(pace)} par jour'),
             Text(
               '${formatFrancs(spent)} dépensés '
               '${weekly ? 'cette semaine' : 'ce mois-ci'}',
-              style: text.bodyLarge,
             ),
             if (available >= 0 && balance > available)
               Text(
                 "${formatFrancs(balance)} dans l'enveloppe, en comptant la suite",
-                style: text.bodyLarge,
               ),
-            const SizedBox(height: 24),
-            if (available < 0) ...[
-              FilledButton(
-                onPressed: () => showOverspendSheet(context, e),
-                child: const Text('Couvrir le manque'),
-              ),
-              const SizedBox(height: 12),
-            ],
-            FilledButton.tonal(
-              onPressed: () =>
-                  openScreen(context, MoveMoneyScreen(to: e.pocket)),
-              child: const Text("Ajouter de l'argent"),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (available < 0)
+          FilledButton(
+            onPressed: () => showOverspendSheet(context, e),
+            child: const Text('Couvrir le manque', textAlign: TextAlign.center),
+          )
+        else
+          FilledButton(
+            onPressed: () => openScreen(context, add),
+            child: const Text(
+              "Ajouter de l'argent",
+              textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: balance > 0
+          ),
+        const SizedBox(height: 16),
+        ListCard(
+          children: [
+            if (available < 0)
+              ListRow.action(
+                icon: MilegoIcons.plus,
+                label: "Ajouter de l'argent",
+                onTap: () => openScreen(context, add),
+              ),
+            ListRow.action(
+              icon: MilegoIcons.arrowLeftRight,
+              label: "Déplacer de l'argent",
+              onTap: balance > 0
                   ? () => openScreen(context, MoveMoneyScreen(from: e.pocket))
                   : null,
-              child: const Text("Déplacer de l'argent"),
             ),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: () => openScreen(context, EnvelopeForm(editing: e)),
-              child: const Text('Modifier'),
+            ListRow.action(
+              icon: MilegoIcons.pencil,
+              label: 'Modifier',
+              onTap: () => openScreen(context, EnvelopeForm(editing: e)),
             ),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: () => _archive(context, ref, e),
-              child: const Text('Archiver'),
+            ListRow.action(
+              icon: MilegoIcons.archive,
+              label: 'Archiver',
+              isDanger: true,
+              onTap: () => _archive(context, ref, e),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 }

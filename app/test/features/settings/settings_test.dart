@@ -45,6 +45,7 @@ void main() {
     final s = await app.load();
     expect(s.envelopes, isEmpty);
     expect(s.journal.movements, isEmpty);
-    expect(find.text("Combien d'argent as-tu aujourd'hui ?"), findsOneWidget);
+    await app.begin();
+    expect(find.textContaining("Combien d'argent as-"), findsOneWidget);
   });
 }

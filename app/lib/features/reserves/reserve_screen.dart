@@ -3,12 +3,19 @@ import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/art.dart';
 import '../../core/dates.dart';
+import '../../core/layout.dart';
+import '../../core/milego_colors.dart';
+import '../../core/milego_icons.dart';
 import '../../core/money.dart';
 import '../../core/navigation.dart';
+import '../../core/progress_line.dart';
+import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
 import '../envelopes/archive_pocket.dart';
+import '../envelopes/large_envelope.dart';
 import '../envelopes/move_money_screen.dart';
 import 'pay_reserve_screen.dart';
 import 'reserve_form.dart';
@@ -50,71 +57,87 @@ class ReserveScreen extends ConsumerWidget {
     final r = s.reserves.where((r) => r.id == reserveId).firstOrNull;
     if (r == null) return const Scaffold();
     final line = reserveLineOf(s, r, today);
-    final text = Theme.of(context).textTheme;
-    const gap = SizedBox(height: 12);
 
-    return Scaffold(
-      appBar: AppBar(title: Text(r.name)),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return MilegoPage(
+      title: r.name,
+      children: [
+        LargeEnvelope(
+          art: Art.reserve,
+          isEmpty: line.saved == 0,
+          label: line.saved < 0
+              ? ErrorLine(
+                  style: context.text.bodyMedium,
+                  child: const Text('Il manque'),
+                )
+              : const Text('Mis de côté'),
+          amount: formatFrancs(line.saved.abs()),
           children: [
-            Text(
-              line.saved < 0 ? 'Il manque' : 'Mis de côté',
-              style: text.bodyLarge,
-            ),
-            Text(formatFrancs(line.saved.abs()), style: text.displaySmall),
-            Text('sur ${formatFrancs(r.target)}', style: text.bodyLarge),
-            const SizedBox(height: 8),
+            Text('sur ${formatFrancs(r.target)}'),
+            const SizedBox(height: 10),
+            ProgressLine(line.saved / r.target),
+            const SizedBox(height: 10),
             Text(
               line.isPast
                   ? 'Échéance passée : ${formatDate(r.due, today: today)}'
                   : 'Échéance : ${formatDate(r.due, today: today)}',
-              style: text.bodyLarge,
             ),
             if (line.isComplete)
-              Text('Prête', style: text.titleMedium)
-            else if (line.due > 0)
-              Text(
-                'Encore ${formatFrancs(line.due)} à mettre ce mois-ci',
-                style: text.bodyLarge,
+              Row(
+                children: [
+                  Icon(
+                    MilegoIcons.circleCheck,
+                    size: 20,
+                    color: context.colors.action,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text('Prête', style: context.text.titleMedium),
+                  ),
+                ],
               )
+            else if (line.due > 0)
+              Text('Encore ${formatFrancs(line.due)} à mettre ce mois-ci')
             else
-              Text('La part de ce mois-ci y est', style: text.bodyLarge),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: line.saved > 0 ? () => _pay(context, r) : null,
-              child: const Text('Payer'),
-            ),
-            gap,
-            FilledButton.tonal(
-              onPressed: () => openScreen(
+              const Text('La part de ce mois-ci y est'),
+          ],
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: line.saved > 0 ? () => _pay(context, r) : null,
+          child: const Text('Payer'),
+        ),
+        const SizedBox(height: 16),
+        ListCard(
+          children: [
+            ListRow.action(
+              icon: MilegoIcons.plus,
+              label: "Ajouter de l'argent",
+              onTap: () => openScreen(
                 context,
                 MoveMoneyScreen(to: r.pocket, amount: line.due),
               ),
-              child: const Text("Ajouter de l'argent"),
             ),
-            gap,
-            OutlinedButton(
-              onPressed: line.saved > 0
+            ListRow.action(
+              icon: MilegoIcons.arrowLeftRight,
+              label: "Déplacer de l'argent",
+              onTap: line.saved > 0
                   ? () => openScreen(context, MoveMoneyScreen(from: r.pocket))
                   : null,
-              child: const Text("Déplacer de l'argent"),
             ),
-            gap,
-            OutlinedButton(
-              onPressed: () => openScreen(context, ReserveForm(editing: r)),
-              child: const Text('Modifier'),
+            ListRow.action(
+              icon: MilegoIcons.pencil,
+              label: 'Modifier',
+              onTap: () => openScreen(context, ReserveForm(editing: r)),
             ),
-            gap,
-            TextButton(
-              onPressed: () => _remove(context, ref, r),
-              child: const Text('Supprimer'),
+            ListRow.action(
+              icon: MilegoIcons.trash2,
+              label: 'Supprimer',
+              isDanger: true,
+              onTap: () => _remove(context, ref, r),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 }

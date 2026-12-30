@@ -66,7 +66,9 @@ void main() {
     }
 
     await openApp();
-    await until(find.text("Combien d'argent as-tu aujourd'hui ?"));
+    await until(find.text('Créer mon budget'));
+    await tap(find.text('Créer mon budget'));
+    await until(find.textContaining("Combien d'argent as-"));
     await fill('Argent disponible', '60000');
     await tap(find.text('Continuer'));
     await tap(find.text('Loyer'));

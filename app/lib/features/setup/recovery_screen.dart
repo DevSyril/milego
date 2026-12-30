@@ -1,6 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/mark.dart';
+import '../../core/milego_dialog.dart';
 import '../../core/navigation.dart';
 import '../../core/today.dart';
 import '../../data/launcher.dart';
@@ -27,9 +30,8 @@ class RecoveryScreen extends ConsumerWidget {
   Future<void> _startOver(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: const Text('Repartir de zéro ?'),
+      builder: (context) => MilegoDialog(
+        title: 'Repartir de zéro ?',
         content: const Text(
           "Tu recommences un budget vide. L'ancien fichier reste sur ce "
           "téléphone, mais l'appli ne peut pas le lire.",
@@ -60,50 +62,64 @@ class RecoveryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
+    final cause = switch (problem) {
+      OpeningProblem.unreadable =>
+        'Le fichier est abîmé, ou sa clé a disparu de ce téléphone.',
+      OpeningProblem.vault =>
+        'Le coffre de ton téléphone ne répond pas. Redémarre-le, puis '
+            'réessaie.',
+      OpeningProblem.storage =>
+        "Vérifie qu'il reste de la place sur ton téléphone, puis réessaie.",
+    };
     return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            const SizedBox(height: 48),
-            Icon(
-              Icons.lock_outline,
-              size: 48,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(height: 24),
-            Text("Ton budget ne s'ouvre pas", style: text.headlineSmall),
-            const SizedBox(height: 12),
-            Text(switch (problem) {
-              OpeningProblem.unreadable =>
-                'Le fichier est abîmé, ou sa clé a disparu de ce '
-                    "téléphone. Rien n'a été effacé.",
-              OpeningProblem.vault =>
-                'Le coffre de ton téléphone ne répond pas. Redémarre-le, '
-                    "puis réessaie. Rien n'a été effacé.",
-              OpeningProblem.storage =>
-                "Vérifie qu'il reste de la place sur ton téléphone, puis "
-                    "réessaie. Rien n'a été effacé.",
-            }, style: text.bodyLarge),
-            const SizedBox(height: 32),
-            FilledButton(
-              onPressed: () => ref.invalidate(launchProvider),
-              child: const Text('Réessayer'),
-            ),
-            if (problem != OpeningProblem.storage) ...[
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: () =>
-                    openScreen(context, const ImportScreen(isRecovering: true)),
-                child: const Text('Importer une sauvegarde'),
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: Theme.of(context).appBarTheme.systemOverlayStyle!,
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              const SizedBox(height: 40),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: MilegoMark(size: 56, loosened: 12),
               ),
+              const SizedBox(height: 36),
+              Text("Ton budget ne s'ouvre pas", style: text.headlineMedium),
               const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: () => _startOver(context, ref),
-                child: const Text('Repartir de zéro'),
+              Text.rich(
+                TextSpan(
+                  text: '$cause ',
+                  children: const [
+                    TextSpan(
+                      text: "Rien n'a été effacé.",
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+                style: text.bodyLarge,
               ),
+              const SizedBox(height: 32),
+              FilledButton(
+                onPressed: () => ref.invalidate(launchProvider),
+                child: const Text('Réessayer'),
+              ),
+              if (problem != OpeningProblem.storage) ...[
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: () => openScreen(
+                    context,
+                    const ImportScreen(isRecovering: true),
+                  ),
+                  child: const Text('Importer une sauvegarde'),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: () => _startOver(context, ref),
+                  child: const Text('Repartir de zéro'),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

@@ -27,6 +27,7 @@ dependencies:
   path_provider: ^2.1.7
   timezone: ^0.11.2
   uuid: ^4.7.0
+  vector_graphics: ^1.3.2
 
 dev_dependencies:
   drift: ^2.36.0
@@ -35,6 +36,23 @@ dev_dependencies:
     sdk: flutter
   integration_test:
     sdk: flutter
+  vector_graphics_compiler: ^1.3.10
 
 flutter:
+  # Also for the icons Flutter's own date picker draws.
   uses-material-design: true
+  assets:
+    - assets/licenses/
+    - path: assets/art/
+      transformers:
+        - package: vector_graphics_compiler
+  fonts:
+    - family: Outfit
+      fonts:
+        - { asset: assets/fonts/Outfit-Regular.ttf, weight: 400 }
+        - { asset: assets/fonts/Outfit-Medium.ttf, weight: 500 }
+        - { asset: assets/fonts/Outfit-SemiBold.ttf, weight: 600 }
+        - { asset: assets/fonts/Outfit-Bold.ttf, weight: 700 }
+    - family: MilegoIcons
+      fonts:
+        - { asset: assets/fonts/MilegoIcons.ttf }

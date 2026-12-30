@@ -2,6 +2,7 @@ import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:milego/core/milego_icons.dart';
 import 'package:milego/features/home/home_view.dart';
 
 import '../../support.dart';
@@ -102,7 +103,7 @@ void main() {
       ),
     ]);
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.error_outline), findsOneWidget);
+    expect(find.byIcon(MilegoIcons.circleAlert), findsOneWidget);
     await app.tapText('il manque 2${nb}000${nb}F');
     expect(find.text('Il manque 2${nb}000${nb}F dans Loisirs'), findsOneWidget);
   });

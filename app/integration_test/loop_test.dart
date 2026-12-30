@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:milego/app.dart';
+import 'package:milego/core/milego_icons.dart';
 import 'package:milego/core/today.dart';
 import 'package:milego/data/key_store.dart';
 import 'package:milego/data/launcher.dart';
@@ -158,7 +159,7 @@ void main() {
     await tap(find.text("J'accepte"));
     await until(find.textContaining('12 avril'));
 
-    await tap(find.byIcon(Icons.mail_outline));
+    await tap(find.byIcon(MilegoIcons.mail));
     await tap(find.text('Nouvelle réserve'));
     await fill('Nom', 'Fête');
     await fill('Montant à prévoir', '6000');
@@ -195,7 +196,7 @@ void main() {
     await until(find.textContaining('ton projet recule'));
     await tap(find.text("Enregistrer l'achat"));
 
-    await tap(find.byIcon(Icons.savings_outlined));
+    await tap(find.byIcon(MilegoIcons.flag));
     await until(find.text('Cotiser'));
     await tap(find.text('Terminer le projet'));
     await fill('Prix payé', '40000');

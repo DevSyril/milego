@@ -33,6 +33,7 @@ class CheckupCard extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     return CoachPanel(
+      isReminder: true,
       title: 'Faire le point',
       text:
           "Compte l'argent que tu as vraiment. Les oublis se rattrapent "
@@ -42,7 +43,7 @@ class CheckupCard extends ConsumerWidget {
           onPressed: () => ref.read(_skippedOnProvider.notifier).skip(today),
           child: const Text('Demain'),
         ),
-        FilledButton.tonal(
+        OutlinedButton(
           onPressed: () => openScreen(context, const CheckupScreen()),
           child: const Text('Compter'),
         ),

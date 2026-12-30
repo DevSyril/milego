@@ -2,6 +2,7 @@ import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:milego/core/milego_icons.dart';
 import 'package:milego/features/checkup/checkup_view.dart';
 
 import '../../support.dart';
@@ -80,7 +81,7 @@ void main() {
     final s = await app.load();
     expect(s.journal.balance(Pocket.unallocated), 11000);
     expect(s.journal.balance(fun.pocket), 42000);
-    await app.tap(find.byIcon(Icons.receipt_long_outlined));
+    await app.tap(find.byIcon(MilegoIcons.receiptText));
     expect(find.text('Argent retrouvé'), findsOneWidget);
   });
 
@@ -97,7 +98,7 @@ void main() {
     final j = (await app.load()).journal;
     expect(j.balance(Pocket.unallocated), 0);
     expect(j.balance(fun.pocket), 40000);
-    await app.tap(find.byIcon(Icons.receipt_long_outlined));
+    await app.tap(find.byIcon(MilegoIcons.receiptText));
     expect(find.text('Dépenses non notées'), findsOneWidget);
   });
 

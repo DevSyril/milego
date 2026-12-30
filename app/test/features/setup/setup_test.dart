@@ -17,6 +17,7 @@ void main() {
 
   Future<TestApp> toStep2(WidgetTester tester, String available) async {
     final app = await pumpApp(tester);
+    await app.begin();
     await fill(app, 'Argent disponible', available);
     await app.tapText('Continuer');
     return app;
@@ -102,6 +103,7 @@ void main() {
 
   testWidgets('texte à 200 %', (tester) async {
     final app = await pumpApp(tester, textScale: 2);
+    await app.begin();
     await fill(app, 'Argent disponible', '100000');
     await app.tapText('Continuer');
     await choose(app, 'Communication', '999999');

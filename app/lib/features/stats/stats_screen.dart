@@ -2,6 +2,10 @@ import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/layout.dart';
+import '../../core/milego_colors.dart';
+import '../../core/progress_line.dart';
+import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
 import 'stats_view.dart';
@@ -18,18 +22,20 @@ class StatsScreen extends ConsumerWidget {
     final stats = statsOf(s, ref.watch(todayProvider));
     final weeks = stats.entriesPerWeek;
     final first = weeks.length > _shownWeeks ? weeks.length - _shownWeeks : 0;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Mes statistiques')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    final shown = weeks.skip(first);
+    final most = shown.fold(1, (int max, w) => w > max ? w : max);
+    final text = context.text;
+    return MilegoPage(
+      title: 'Mes statistiques',
+      children: [
+        Text(
+          "Ces chiffres restent sur ton téléphone, et aucun montant n'y "
+          'figure.',
+          style: text.bodyLarge!.copyWith(color: context.colors.softInk),
+        ),
+        const SizedBox(height: 20),
+        ListCard(
           children: [
-            const Text(
-              "Ces chiffres restent sur ton téléphone, et aucun montant n'y "
-              'figure.',
-            ),
-            const SizedBox(height: 16),
             _Line(
               'Noter une dépense, le plus souvent',
               switch (stats.medianEntryMillis) {
@@ -39,38 +45,39 @@ class StatsScreen extends ConsumerWidget {
             ),
             _Line("« Je peux me l'offrir ? »", '${stats.affordCount} fois'),
             _Line('Cotisations au projet', '${stats.contributionCount} fois'),
-            const SizedBox(height: 16),
-            Text(
-              'Dépenses notées',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            for (var i = first; i < weeks.length; i++)
-              _Line('Semaine ${i + 1}', '${weeks[i]}'),
           ],
         ),
-      ),
+        const SectionTitle('Dépenses notées'),
+        ListCard(
+          children: [
+            for (var i = first; i < weeks.length; i++)
+              _Line('Semaine ${i + 1}', '${weeks[i]}', share: weeks[i] / most),
+          ],
+        ),
+      ],
     );
   }
 }
 
 class _Line extends StatelessWidget {
-  const _Line(this.label, this.value);
+  const _Line(this.label, this.value, {this.share});
 
   final String label;
   final String value;
 
+  /// Compared with the best week.
+  final double? share;
+
   @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        spacing: 16,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.bodyLarge),
-          Text(value, style: Theme.of(context).textTheme.titleMedium),
-        ],
+  Widget build(BuildContext context) => ListRow(
+    title: Text(label),
+    value: Text(value),
+    subtitle: switch (share) {
+      null => null,
+      final share => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: ProgressLine(share),
       ),
-    ),
+    },
   );
 }

@@ -4,16 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/amount_field.dart';
+import '../../core/art.dart';
 import '../../core/bottom_action.dart';
+import '../../core/choice.dart';
 import '../../core/dates.dart';
+import '../../core/layout.dart';
+import '../../core/milego_icons.dart';
 import '../../core/money.dart';
+import '../../core/motion.dart';
+import '../../core/navigation.dart';
 import '../../core/saving.dart';
+import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
 import 'reserve_view.dart';
 
 /// Creates a reserve, or changes [editing].
-class ReserveForm extends ConsumerStatefulWidget {
+class ReserveForm extends ConsumerStatefulWidget implements Rises {
   const ReserveForm({this.editing, super.key});
 
   final Reserve? editing;
@@ -68,6 +75,7 @@ class _ReserveFormState extends ConsumerState<ReserveForm> {
       final saved = await trySaving(context, () => repository.saveReserve(r));
       if (!mounted) return;
       if (saved) {
+        Touch.saved();
         Navigator.pop(context);
       } else {
         setState(() => _saving = false);
@@ -82,87 +90,103 @@ class _ReserveFormState extends ConsumerState<ReserveForm> {
   Widget build(BuildContext context) {
     final s = ref.watch(snapshotProvider).value ?? BudgetSnapshot.empty;
     final today = ref.watch(todayProvider);
-    final text = Theme.of(context).textTheme;
+    final text = context.text;
     final due = _due;
     final built = _built();
     final line = built == null ? null : reserveLineOf(s, built, today);
     final dueIsValid =
         due != null && (due >= today || due == widget.editing?.due);
-    const gap = SizedBox(height: 16);
+    const gap = SizedBox(height: 12);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.editing == null ? 'Nouvelle réserve' : 'Modifier la réserve',
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextFormField(
-              initialValue: _name,
-              maxLength: 40,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Nom',
-                hintText: 'Rentrée, fête, assurance…',
-                border: OutlineInputBorder(),
-              ),
-              onChanged: (v) => setState(() => _name = v),
-            ),
-            const SizedBox(height: 8),
-            AmountField(
-              label: 'Montant à prévoir',
-              initial: _target,
-              onChanged: (v) => setState(() => _target = v),
-            ),
-            gap,
-            OutlinedButton.icon(
-              onPressed: () => _pickDue(today),
-              icon: const Icon(Icons.event),
-              label: Text(
-                due == null
-                    ? "Choisir l'échéance"
-                    : 'Échéance : ${formatDate(due, today: today)}',
-              ),
-            ),
-            gap,
-            Text('Elle revient', style: text.titleMedium),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final (value, label) in const [
-                  (Repeat.none, 'Une seule fois'),
-                  (Repeat.quarterly, 'Tous les 3 mois'),
-                  (Repeat.yearly, 'Tous les ans'),
-                ])
-                  ChoiceChip(
-                    label: Text(label),
-                    selected: value == _repeat,
-                    onSelected: (_) => setState(() => _repeat = value),
-                  ),
-              ],
-            ),
-            if (line != null && !line.isComplete && !line.isPast) ...[
-              gap,
-              Text(
-                '${formatFrancs(line.share)} par mois',
-                style: text.titleLarge,
-              ),
-              const Text('À mettre de côté pour être prêt à temps.'),
-            ],
-          ],
-        ),
-      ),
-      bottomNavigationBar: BottomAction(
+    return MilegoPage(
+      title: widget.editing == null
+          ? 'Nouvelle réserve'
+          : 'Modifier la réserve',
+      isClosing: true,
+      bottom: BottomAction(
         label: 'Enregistrer',
         onPressed:
             built != null && dueIsValid && _name.trim().isNotEmpty && !_saving
             ? () => _save(built)
             : null,
       ),
+      children: [
+        TextFormField(
+          initialValue: _name,
+          maxLength: 40,
+          buildCounter: quietCounter,
+          style: text.titleMedium,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            labelText: 'Nom',
+            hintText: 'Rentrée, fête, assurance…',
+          ),
+          onChanged: (v) => setState(() => _name = v),
+        ),
+        gap,
+        AmountField(
+          label: 'Montant à prévoir',
+          initial: _target,
+          onChanged: (v) => setState(() => _target = v),
+        ),
+        gap,
+        OutlinedButton.icon(
+          onPressed: () => _pickDue(today),
+          icon: const Icon(MilegoIcons.calendar, size: 20),
+          label: Text(
+            due == null
+                ? "Choisir l'échéance"
+                : 'Échéance : ${formatDate(due, today: today)}',
+          ),
+        ),
+        const SizedBox(height: 24),
+        Text('Elle revient', style: text.titleMedium),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (value, label) in const [
+              (Repeat.none, 'Une seule fois'),
+              (Repeat.quarterly, 'Tous les 3 mois'),
+              (Repeat.yearly, 'Tous les ans'),
+            ])
+              Choice(
+                label,
+                isSelected: value == _repeat,
+                onTap: () => setState(() => _repeat = value),
+              ),
+          ],
+        ),
+        if (line != null && !line.isComplete && !line.isPast) ...[
+          const SizedBox(height: 24),
+          Panel(
+            child: Row(
+              children: [
+                if (!isLargeText(context)) ...[
+                  const ArtImage(Art.reserve, size: 56),
+                  const SizedBox(width: 14),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${formatFrancs(line.share)} par mois',
+                        style: text.titleLarge,
+                      ),
+                      Text(
+                        'À mettre de côté pour être prêt à temps.',
+                        style: text.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

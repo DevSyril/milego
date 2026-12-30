@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/bottom_action.dart';
+import '../../core/layout.dart';
+import '../../core/milego_colors.dart';
+import '../../core/motion.dart';
+import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../data/backup_files.dart';
 import '../../data/providers.dart';
@@ -52,6 +56,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
         // The file is safe: the reminder will only come back too early.
       }
       if (!mounted) return;
+      Touch.saved();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Ton budget est sauvegardé.')),
       );
@@ -68,61 +73,66 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     final differs = _repeated.isNotEmpty && _repeated != _password;
     final isReady =
         _missing <= 0 && _repeated == _password && _understood && !_working;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Sauvegarder mon budget')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Tout ton budget va dans un fichier chiffré. Garde-le ailleurs '
-              'que sur ce téléphone : tu le retrouveras si tu le perds.',
-            ),
-            const SizedBox(height: 16),
-            PasswordField(
-              label: 'Mot de passe',
-              error: _password.isNotEmpty && _missing > 0
-                  ? 'Encore $_missing ${_missing > 1 ? 'caractères' : 'caractère'}'
-                  : null,
-              onChanged: (v) => setState(() => _password = v),
-            ),
-            const SizedBox(height: 16),
-            PasswordField(
-              label: 'Le même, encore une fois',
-              error: differs ? 'Les deux sont différents' : null,
-              onChanged: (v) => setState(() => _repeated = v),
-            ),
-            const SizedBox(height: 8),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _understood,
-              onChanged: (v) => setState(() => _understood = v ?? false),
-              title: const Text(
-                "J'ai compris que personne ne peut retrouver ce mot de passe.",
-              ),
-            ),
-            if (_working) ...[
-              const SizedBox(height: 16),
-              const LinearProgressIndicator(
-                semanticsLabel: 'Sauvegarde en cours',
-              ),
-            ],
-            if (_failed) ...[
-              const SizedBox(height: 16),
-              Text(
-                "La sauvegarde n'est pas enregistrée. Réessaie.",
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
-          ],
-        ),
-      ),
-      bottomNavigationBar: BottomAction(
+    return MilegoPage(
+      title: 'Sauvegarder mon budget',
+      bottom: BottomAction(
         label: 'Créer la sauvegarde',
         onPressed: isReady ? _export : null,
       ),
+      children: [
+        Text(
+          'Tout ton budget va dans un fichier chiffré. Garde-le ailleurs '
+          'que sur ce téléphone : tu le retrouveras si tu le perds.',
+          style: context.text.bodyLarge!.copyWith(
+            color: context.colors.softInk,
+          ),
+        ),
+        const SizedBox(height: 12),
+        PasswordField(
+          label: 'Mot de passe',
+          error: _password.isNotEmpty && _missing > 0
+              ? 'Encore $_missing ${_missing > 1 ? 'caractères' : 'caractère'}'
+              : null,
+          onChanged: (v) => setState(() => _password = v),
+        ),
+        const SizedBox(height: 12),
+        PasswordField(
+          label: 'Le même, encore une fois',
+          error: differs ? 'Les deux sont différents' : null,
+          onChanged: (v) => setState(() => _repeated = v),
+        ),
+        const SizedBox(height: 12),
+        Material(
+          color: context.colors.surface,
+          borderRadius: BorderRadius.circular(Radii.card),
+          clipBehavior: Clip.antiAlias,
+          child: CheckboxListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 6,
+            ),
+            controlAffinity: ListTileControlAffinity.leading,
+            checkboxScaleFactor: checkboxScale,
+            value: _understood,
+            onChanged: (v) => setState(() => _understood = v ?? false),
+            title: const Text(
+              "J'ai compris que personne ne peut retrouver ce mot de passe.",
+            ),
+          ),
+        ),
+        if (_working) ...[
+          const SizedBox(height: 12),
+          const LinearProgressIndicator(semanticsLabel: 'Sauvegarde en cours'),
+        ],
+        if (_failed) ...[
+          const SizedBox(height: 12),
+          Panel(
+            child: ErrorLine(
+              child: Text("La sauvegarde n'est pas enregistrée. Réessaie."),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

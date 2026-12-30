@@ -2,8 +2,14 @@ import 'package:budget_engine/budget_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/layout.dart';
+import '../../core/milego_colors.dart';
+import '../../core/milego_icons.dart';
 import '../../core/money.dart';
+import '../../core/motion.dart';
+import '../../core/pocket_icon.dart';
 import '../../core/saving.dart';
+import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
 import 'overspend.dart';
@@ -20,6 +26,14 @@ Future<List<String>> showOverspendSheet(
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
+    sheetAnimationStyle: Motion.isReduced(context)
+        ? AnimationStyle.noAnimation
+        : const AnimationStyle(
+            duration: Motion.medium,
+            reverseDuration: Motion.lower,
+            curve: Motion.arrive,
+            reverseCurve: Motion.leave,
+          ),
     builder: (_) => _OverspendSheet(envelope.id, covers),
   );
   return covers;
@@ -61,6 +75,7 @@ class _OverspendSheetState extends ConsumerState<_OverspendSheet> {
         if (mounted) Navigator.pop(context);
         return;
       }
+      Touch.saved();
       widget.covers.add(movements.first.operationId);
       // An older undo would ignore this transfer.
       messenger.removeCurrentSnackBar();
@@ -85,43 +100,80 @@ class _OverspendSheetState extends ConsumerState<_OverspendSheet> {
     final missing = missingIn(s, envelope, today);
     if (missing == 0) return const SizedBox(height: 120);
     final sources = coverSources(s, envelope, today);
-    final text = Theme.of(context).textTheme;
+    final c = context.colors;
+    final text = context.text;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        0,
+        24,
+        16 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Il manque ${formatFrancs(missing)} dans ${envelope.name}',
-            style: text.titleLarge,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Icon(MilegoIcons.circleAlert, size: 26, color: c.error),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: LimitedTextScale(
+                  child: Text(
+                    'Il manque ${formatFrancs(missing)} dans ${envelope.name}',
+                    style: text.headlineSmall,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text(
             sources.isEmpty
                 ? "Aucune autre poche n'a d'argent pour l'instant."
                 : "D'où vient cet argent ?",
             style: text.bodyLarge,
           ),
-          const SizedBox(height: 12),
-          for (final c in sources)
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-              enabled: !_saving,
-              title: Text(c.name),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          if (sources.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Panel(
+              color: c.ground,
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Prendre ${formatFrancs(c.amount)}'),
-                  if (c.pocket.kind == PocketKind.project)
-                    Text(projectDelayText(c.projectDelayDays)),
-                  if (reducesLaterWeeks(s, c.pocket, today))
-                    const Text(laterWeeksText),
+                  for (final source in sources)
+                    ListRow(
+                      leading: PocketIcon(source.pocket, name: source.name),
+                      title: Text(source.name),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Prendre ${formatFrancs(source.amount)}'),
+                          if (source.pocket.kind == PocketKind.project)
+                            Text(
+                              projectDelayText(source.projectDelayDays),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: c.ink,
+                              ),
+                            ),
+                          if (reducesLaterWeeks(s, source.pocket, today))
+                            const Text(laterWeeksText),
+                        ],
+                      ),
+                      trailing: const RowArrow(),
+                      isDisabled: _saving,
+                      onTap: _saving ? null : () => _cover(envelope, source),
+                    ),
                 ],
               ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _cover(envelope, c),
             ),
+          ],
           const SizedBox(height: 8),
           TextButton(
             onPressed: () => Navigator.pop(context),

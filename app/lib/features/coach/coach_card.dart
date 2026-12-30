@@ -6,10 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
+import '../../core/layout.dart';
 import '../../core/masking.dart';
+import '../../core/milego_colors.dart';
+import '../../core/milego_dialog.dart';
 import '../../core/money.dart';
 import '../../core/navigation.dart';
+import '../../core/progress_line.dart';
 import '../../core/saving.dart';
+import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
 import '../envelopes/envelope_screen.dart';
@@ -82,9 +87,8 @@ class _CoachCardState extends ConsumerState<CoachCard> {
     if (c == null) return;
     final accepted = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text('Un défi en ${envelope.name}'),
+      builder: (context) => MilegoDialog(
+        title: 'Un défi en ${envelope.name}',
         content: Text(
           'Du ${formatDate(c.week.start, today: today)} au '
           '${formatDate(c.week.end, today: today)}, dépenser '
@@ -140,7 +144,7 @@ class _CoachCardState extends ConsumerState<CoachCard> {
                 openScreen(context, ProjectForm(editing: s.activeProject)),
             child: const Text('Ajuster'),
           ),
-        FilledButton.tonal(
+        OutlinedButton(
           onPressed: () => _act(s, advice, today),
           child: AmountText(view.actionLabel),
         ),
@@ -155,6 +159,8 @@ class CoachPanel extends StatelessWidget {
     required this.title,
     required this.text,
     this.note,
+    this.progress,
+    this.isReminder = false,
     this.actions = const [],
     super.key,
   });
@@ -162,28 +168,70 @@ class CoachPanel extends StatelessWidget {
   final String title;
   final String text;
   final String? note;
+
+  /// How much of a challenge is used, from 0 to 1. The text says the same.
+  final double? progress;
+
+  /// Something to do for the budget, rather than advice.
+  final bool isReminder;
   final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
-    final styles = Theme.of(context).textTheme;
-    return Card.outlined(
-      margin: const EdgeInsets.only(top: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AmountText(title, style: styles.titleMedium),
-            const SizedBox(height: 4),
-            AmountText(text, style: styles.bodyLarge),
-            if (note case final note?)
-              AmountText(note, style: styles.bodyLarge),
-            if (actions.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(alignment: WrapAlignment.end, spacing: 8, children: actions),
-            ],
+    final c = context.colors;
+    final styles = context.text;
+    final panel = Panel(
+      color: isReminder ? c.surface : c.lilac,
+      padding: const EdgeInsets.fromLTRB(20, 18, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AmountText(title, style: styles.titleSmall),
+          const SizedBox(height: 4),
+          AmountText(text, style: styles.bodyLarge),
+          if (progress case final progress?) ...[
+            const SizedBox(height: 12),
+            ProgressLine(progress, color: c.tintInk),
+            const SizedBox(height: 8),
           ],
+          if (note case final note?) AmountText(note, style: styles.bodyLarge),
+          if (actions.isEmpty)
+            const SizedBox(height: 4)
+          else ...[
+            const SizedBox(height: 12),
+            Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 4,
+              runSpacing: 4,
+              children: actions,
+            ),
+          ],
+        ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      // Two answers side by side need every bit of room.
+      child: TextButtonTheme(
+        data: TextButtonThemeData(
+          style: Theme.of(context).textButtonTheme.style!.copyWith(
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 10),
+            ),
+          ),
+        ),
+        child: OutlinedButtonTheme(
+          data: OutlinedButtonThemeData(
+            style: buttonStyle(
+              c,
+              face: isReminder ? c.mint : c.surface,
+              on: isReminder ? c.onMint : c.action,
+              minHeight: 52,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            ),
+          ),
+          child: panel,
         ),
       ),
     );

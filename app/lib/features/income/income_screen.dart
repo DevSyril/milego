@@ -5,9 +5,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/amount_field.dart';
 import '../../core/bottom_action.dart';
+import '../../core/choice.dart';
 import '../../core/dates.dart';
+import '../../core/layout.dart';
 import '../../core/money.dart';
+import '../../core/motion.dart';
+import '../../core/navigation.dart';
+import '../../core/pocket_icon.dart';
 import '../../core/saving.dart';
+import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../core/undo.dart';
 import '../../data/names.dart';
@@ -15,7 +21,7 @@ import '../../data/providers.dart';
 import 'income_draft.dart';
 
 /// The amount received, then where it goes.
-class IncomeScreen extends ConsumerStatefulWidget {
+class IncomeScreen extends ConsumerStatefulWidget implements Rises {
   const IncomeScreen({super.key});
 
   @override
@@ -72,6 +78,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
         setState(() => _saving = false);
         return;
       }
+      Touch.saved();
       showUndo(
         context,
         '${formatFrancs(draft.income)} reçus et répartis.',
@@ -94,26 +101,11 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) setState(() => _draft = null);
       },
-      child: Scaffold(
-        appBar: AppBar(title: Text(draft == null ? 'Argent reçu' : 'Répartir')),
-        body: SingleChildScrollView(
-          key: ValueKey(draft == null),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: draft == null
-                ? [
-                    AmountField(
-                      label: 'Montant reçu',
-                      autofocus: true,
-                      initial: _income,
-                      onChanged: (v) => setState(() => _income = v),
-                    ),
-                  ]
-                : _shares(s, draft),
-          ),
-        ),
-        bottomNavigationBar: draft == null
+      child: MilegoPage(
+        key: ValueKey(draft == null),
+        title: draft == null ? 'Argent reçu' : 'Répartir',
+        isClosing: draft == null,
+        bottom: draft == null
             ? BottomAction(
                 label: 'Continuer',
                 onPressed: _income > 0
@@ -121,17 +113,28 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
                     : null,
               )
             : BottomAction(
+                above: _Left(draft),
                 label: 'Confirmer',
                 onPressed: draft.excess == 0 && !_saving
                     ? () => _confirm(s, draft)
                     : null,
               ),
+        children: draft == null
+            ? [
+                AmountField(
+                  label: 'Montant reçu',
+                  large: true,
+                  autofocus: true,
+                  initial: _income,
+                  onChanged: (v) => setState(() => _income = v),
+                ),
+              ]
+            : _shares(s, draft),
       ),
     );
   }
 
   List<Widget> _shares(BudgetSnapshot s, IncomeDraft draft) {
-    final theme = Theme.of(context);
     final startDay = s.settings.startDay;
     final pockets = [
       for (final r in s.reserves) r.pocket,
@@ -142,65 +145,91 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
       if (canFundNextMonth(_on, startDay)) ...[
         Text(
           'Cet argent est pour quel mois ?',
-          style: theme.textTheme.titleMedium,
+          style: context.text.titleMedium,
         ),
+        const SizedBox(height: 10),
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
             for (final (next, month) in [
               (false, budgetMonthOf(_on, startDay)),
               (true, nextBudgetMonth(_on, startDay)),
             ])
-              ChoiceChip(
-                label: Text(_nameOf(month)),
-                selected: next == _forNextMonth,
-                onSelected: (_) => _propose(s, forNextMonth: next),
+              Choice(
+                _nameOf(month),
+                isSelected: next == _forNextMonth,
+                onTap: () => _propose(s, forNextMonth: next),
               ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
       ],
-      for (final p in pockets)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: AmountField(
-            key: ValueKey((_proposal, p)),
-            label: pocketName(s, p),
-            initial: draft.amounts[p] ?? 0,
-            onChanged: (v) => setState(() => _draft = _draft!.withAmount(p, v)),
-          ),
-        ),
-      if (draft.excess > 0)
-        Row(
+      Panel(
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+        child: Column(
+          spacing: 8,
           children: [
-            Icon(Icons.error_outline, color: theme.colorScheme.error),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                '${formatFrancs(draft.excess)} en trop',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
+            for (final p in pockets)
+              Row(
+                children: [
+                  if (!isLargeText(context)) ...[
+                    PocketIcon(p, name: pocketName(s, p)),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: AmountField(
+                      key: ValueKey((_proposal, p)),
+                      label: pocketName(s, p),
+                      isInset: true,
+                      initial: draft.amounts[p] ?? 0,
+                      onChanged: (v) =>
+                          setState(() => _draft = _draft!.withAmount(p, v)),
+                    ),
+                  ),
+                ],
               ),
-            ),
           ],
-        )
-      else ...[
+        ),
+      ),
+    ];
+  }
+}
+
+/// What is left to share, always in sight: it changes with each digit.
+class _Left extends StatelessWidget {
+  const _Left(this.draft);
+
+  final IncomeDraft draft;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = context.text;
+    if (draft.excess > 0) {
+      return ErrorLine(
+        style: text.titleMedium,
+        child: Text('${formatFrancs(draft.excess)} en trop'),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         Wrap(
           alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 12,
           children: [
-            Text('À répartir', style: theme.textTheme.titleMedium),
-            Text(
-              formatFrancs(draft.unallocatedAfter),
-              style: theme.textTheme.titleLarge,
-            ),
+            Text('À répartir', style: text.titleMedium),
+            Text(formatFrancs(draft.unallocatedAfter), style: text.titleLarge),
           ],
         ),
         if (draft.unallocatedAfter < 0)
-          const Text('Ce revenu réduit le manque, sans le combler.'),
+          Text(
+            'Ce revenu réduit le manque, sans le combler.',
+            style: text.bodyMedium,
+          ),
       ],
-    ];
+    );
   }
 }
 

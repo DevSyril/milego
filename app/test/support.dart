@@ -219,6 +219,9 @@ final class TestApp {
     await tester.pumpAndSettle();
   }
 
+  /// From the welcome to the first question.
+  Future<void> begin() => tapText('Créer mon budget');
+
   Future<void> back() => tap(find.byType(BackButton));
 
   Future<void> tapText(String text) => tap(find.text(text));

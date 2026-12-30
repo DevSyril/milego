@@ -6,9 +6,11 @@ import 'core/theme.dart';
 import 'data/launcher.dart';
 import 'data/period_keeper.dart';
 import 'data/providers.dart';
+import 'features/opening/curtain.dart';
+import 'features/opening/flood.dart';
 import 'features/shell.dart';
 import 'features/setup/recovery_screen.dart';
-import 'features/setup/setup_screen.dart';
+import 'features/welcome/first_run.dart';
 import 'lock/lock_gate.dart';
 import 'reminders/reminder_keeper.dart';
 
@@ -26,7 +28,7 @@ class MilegoApp extends StatelessWidget {
       locale: const Locale('fr'),
       supportedLocales: const [Locale('fr')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      builder: (_, app) => LockGate(child: app!),
+      builder: (_, app) => Curtain(child: LockGate(child: app!)),
       home: home,
     ),
   );
@@ -43,16 +45,16 @@ class LaunchGate extends ConsumerWidget {
         AsyncValue(value: LaunchReady()) => const ReminderKeeper(
           child: BudgetGate(),
         ),
-        AsyncValue(value: LaunchUnreadable()) => const RecoveryScreen(
+        AsyncValue(value: LaunchUnreadable()) => const _Problem(
           OpeningProblem.unreadable,
         ),
-        AsyncValue(value: LaunchVaultFailure()) => const RecoveryScreen(
+        AsyncValue(value: LaunchVaultFailure()) => const _Problem(
           OpeningProblem.vault,
         ),
-        AsyncValue(error: StorageException()) => const RecoveryScreen(
+        AsyncValue(error: StorageException()) => const _Problem(
           OpeningProblem.storage,
         ),
-        _ => const RecoveryScreen(OpeningProblem.vault),
+        _ => const _Problem(OpeningProblem.vault),
       };
 }
 
@@ -61,22 +63,41 @@ class BudgetGate extends ConsumerWidget {
   const BudgetGate({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(
-    snapshotProvider,
-  )) {
-    AsyncValue(:final value?) =>
-      isEmptyBudget(value)
-          ? const SetupScreen()
-          : const PeriodKeeper(child: Shell()),
-    AsyncValue(hasError: true) => const RecoveryScreen(OpeningProblem.storage),
-    _ => const _Opening(),
-  };
+  Widget build(BuildContext context, WidgetRef ref) =>
+      switch (ref.watch(snapshotProvider)) {
+        AsyncValue(:final value?) =>
+          isEmptyBudget(value)
+              // Two keys: the curtain must hear of the second scene too.
+              ? const OpensCurtain(
+                  Scene.welcome,
+                  key: ValueKey(Scene.welcome),
+                  child: FirstRun(),
+                )
+              : const OpensCurtain(
+                  Scene.home,
+                  key: ValueKey(Scene.home),
+                  child: PeriodKeeper(child: Shell()),
+                ),
+        AsyncValue(hasError: true) => const _Problem(OpeningProblem.storage),
+        _ => const _Opening(),
+      };
 }
 
+class _Problem extends StatelessWidget {
+  const _Problem(this.problem);
+
+  final OpeningProblem problem;
+
+  @override
+  Widget build(BuildContext context) =>
+      OpensCurtain(Scene.problem, child: RecoveryScreen(problem));
+}
+
+/// Behind the curtain at launch, alone when the budget is opened again.
 class _Opening extends StatelessWidget {
   const _Opening();
 
   @override
   Widget build(BuildContext context) =>
-      const Scaffold(body: Center(child: CircularProgressIndicator()));
+      Semantics(label: 'Ouverture', child: const Flood());
 }

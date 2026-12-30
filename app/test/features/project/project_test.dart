@@ -2,6 +2,7 @@ import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:milego/core/milego_icons.dart';
 import 'package:milego/features/history/history_view.dart';
 import 'package:milego/features/project/project_view.dart';
 
@@ -38,7 +39,7 @@ void main() {
       today: today,
       size: textScale > 1 ? const Size(360, 640) : const Size(360, 1100),
     );
-    await app.tap(find.byIcon(Icons.savings_outlined));
+    await app.tap(find.byIcon(MilegoIcons.flag));
     return app;
   }
 

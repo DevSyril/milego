@@ -5,8 +5,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/amount_field.dart';
 import '../../core/bottom_action.dart';
+import '../../core/layout.dart';
+import '../../core/milego_colors.dart';
 import '../../core/money.dart';
+import '../../core/motion.dart';
 import '../../core/saving.dart';
+import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../core/undo.dart';
 import '../../data/names.dart';
@@ -78,6 +82,7 @@ class _CheckupScreenState extends ConsumerState<CheckupScreen> {
           () => repository.undoOperation(movements.first.operationId),
         );
       }
+      Touch.saved();
       Navigator.pop(context);
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -88,31 +93,29 @@ class _CheckupScreenState extends ConsumerState<CheckupScreen> {
   Widget build(BuildContext context) {
     final draft = _draft;
     if (draft == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Faire le point')),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Compte tes espèces, ton Mobile Money et ta banque, avec '
-                "l'argent de ton projet et de tes réserves.",
-              ),
-              const SizedBox(height: 16),
-              AmountField(
-                label: 'Argent que tu as vraiment',
-                autofocus: true,
-                initial: _actual ?? 0,
-                onChanged: (v) => setState(() => _actual = v),
-              ),
-            ],
-          ),
-        ),
-        bottomNavigationBar: BottomAction(
+      return MilegoPage(
+        title: 'Faire le point',
+        bottom: BottomAction(
           label: 'Continuer',
           onPressed: _actual == null ? null : _compare,
         ),
+        children: [
+          Text(
+            'Compte tes espèces, ton Mobile Money et ta banque, avec '
+            "l'argent de ton projet et de tes réserves.",
+            style: context.text.bodyLarge!.copyWith(
+              color: context.colors.softInk,
+            ),
+          ),
+          const SizedBox(height: 28),
+          AmountField(
+            label: 'Argent que tu as vraiment',
+            large: true,
+            autofocus: true,
+            initial: _actual ?? 0,
+            onChanged: (v) => setState(() => _actual = v),
+          ),
+        ],
       );
     }
 
@@ -122,26 +125,10 @@ class _CheckupScreenState extends ConsumerState<CheckupScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) setState(() => _draft = null);
       },
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Faire le point')),
-        body: SingleChildScrollView(
-          key: const ValueKey('result'),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (_hasChanged) ...[
-                const Text(
-                  'Ton budget a changé entre-temps. Vérifie avant de '
-                  'continuer.',
-                ),
-                const SizedBox(height: 16),
-              ],
-              ..._result(draft),
-            ],
-          ),
-        ),
-        bottomNavigationBar: BottomAction(
+      child: MilegoPage(
+        key: const ValueKey('result'),
+        title: 'Faire le point',
+        bottom: BottomAction(
           label: draft.gap == 0 ? 'Terminer' : 'Confirmer',
           onPressed: draft.isValid && !needsMore && !_saving
               ? () => _record(draft)
@@ -149,12 +136,24 @@ class _CheckupScreenState extends ConsumerState<CheckupScreen> {
           secondaryLabel: needsMore ? 'Couvrir plus tard' : null,
           onSecondary: draft.isValid && !_saving ? () => _record(draft) : null,
         ),
+        children: [
+          if (_hasChanged) ...[
+            ErrorLine(
+              child: Text(
+                'Ton budget a changé entre-temps. Vérifie avant de '
+                'continuer.',
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+          ..._result(draft),
+        ],
       ),
     );
   }
 
   List<Widget> _result(CheckupDraft draft) {
-    final text = Theme.of(context).textTheme;
+    final text = context.text;
     final s = ref.watch(snapshotProvider).value ?? BudgetSnapshot.empty;
     final today = ref.watch(todayProvider);
     final expected = Text(
@@ -196,18 +195,16 @@ class _CheckupScreenState extends ConsumerState<CheckupScreen> {
           style: text.titleMedium,
         ),
       if (draft.excess > 0)
-        Text(
-          '${formatFrancs(draft.excess)} en trop',
-          style: text.titleMedium?.copyWith(
-            color: Theme.of(context).colorScheme.error,
-          ),
+        ErrorLine(
+          style: text.titleMedium,
+          child: Text('${formatFrancs(draft.excess)} en trop'),
         ),
       if (draft.available.isNotEmpty)
         // Stays open while the user types, even once nothing is missing.
         if (_choosesPockets || needsMore || draft.draws.isNotEmpty)
           for (final MapEntry(key: pocket, value: held)
               in draft.available.entries) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             AmountField(
               key: ValueKey((pocket, _hasChanged)),
               label: pocketName(s, pocket),
@@ -223,7 +220,13 @@ class _CheckupScreenState extends ConsumerState<CheckupScreen> {
             if (draft.draws[pocket] case final amount?
                 when pocket.kind == PocketKind.project &&
                     !draft.isTooMuch(pocket))
-              Text(projectDelayText(projectDelay(s, pocket, amount, today))),
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  projectDelayText(projectDelay(s, pocket, amount, today)),
+                  style: text.bodyMedium,
+                ),
+              ),
           ]
         else
           Align(

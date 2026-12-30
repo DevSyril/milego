@@ -3,9 +3,18 @@ import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/art.dart';
 import '../../core/dates.dart';
+import '../../core/dock.dart';
+import '../../core/envelope_paper.dart';
+import '../../core/layout.dart';
+import '../../core/milego_colors.dart';
+import '../../core/milego_dialog.dart';
+import '../../core/milego_icons.dart';
 import '../../core/money.dart';
+import '../../core/pocket_icon.dart';
 import '../../core/saving.dart';
+import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../core/undo.dart';
 import '../../data/providers.dart';
@@ -24,11 +33,8 @@ class HistoryScreen extends ConsumerWidget {
   Future<bool?> _askDueDate(BuildContext context, Day due, Day today) =>
       showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          scrollable: true,
-          title: Text(
-            "Remettre l'échéance au ${formatDate(due, today: today)} ?",
-          ),
+        builder: (context) => MilegoDialog(
+          title: "Remettre l'échéance au ${formatDate(due, today: today)} ?",
           content: const Text(
             "L'argent revient dans la réserve. Si la dépense reste à faire, "
             "son ancienne échéance est la bonne.",
@@ -104,85 +110,205 @@ class HistoryScreen extends ConsumerWidget {
     final s = ref.watch(snapshotProvider).value ?? BudgetSnapshot.empty;
     final today = ref.watch(todayProvider);
     final entries = historyOf(s);
-    final text = Theme.of(context).textTheme;
+    final margin = pageMargin(context);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Historique')),
-      body: entries.isEmpty
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(32),
-                child: Text(
-                  'Tes dépenses et tes revenus apparaîtront ici.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 4, 4, 96),
-              itemCount: entries.length,
-              itemBuilder: (context, i) {
-                final e = entries[i];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 12,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(e.title, style: text.bodyLarge),
-                                Text(
-                                  [
-                                    formatDay(e.date, today: today),
-                                    ?e.note,
-                                  ].join(' · '),
-                                  style: text.bodyMedium,
-                                ),
-                              ],
-                            ),
-                            Text(
-                              formatFrancs(e.amount),
-                              style: text.titleMedium,
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (e.removable)
-                        PopupMenuButton<_Action>(
-                          tooltip: 'Actions',
-                          onSelected: (action) => switch (action) {
-                            _Action.edit => enterExpense(
-                              context,
-                              editing: e.editable,
-                            ),
-                            _Action.remove => _remove(context, ref, e),
-                          },
-                          itemBuilder: (_) => [
-                            if (e.editable != null)
-                              const PopupMenuItem(
-                                value: _Action.edit,
-                                child: Text('Modifier'),
-                              ),
-                            const PopupMenuItem(
-                              value: _Action.remove,
-                              child: Text('Supprimer'),
-                            ),
-                          ],
-                        )
-                      else
-                        const SizedBox(width: 48),
-                    ],
-                  ),
-                );
-              },
+    return PlainBars(
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: ListView.builder(
+            padding: EdgeInsets.fromLTRB(
+              margin,
+              16,
+              margin,
+              DockScope.clearanceOf(context),
             ),
+            itemCount: entries.isEmpty ? 2 : entries.length + 1,
+            itemBuilder: (context, i) {
+              if (i == 0) return const PageTitle('Historique');
+              if (entries.isEmpty) return const _Empty();
+              final e = entries[i - 1];
+              // One row each, however long the history is.
+              final isFirst = i == 1 || entries[i - 2].date != e.date;
+              final isLast = i == entries.length || entries[i].date != e.date;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (isFirst) SectionTitle(_dayOf(e.date, today), top: 24),
+                  _EntryRow(
+                    e,
+                    isFirst: isFirst,
+                    isLast: isLast,
+                    onEdit: e.editable == null
+                        ? null
+                        : () => enterExpense(context, editing: e.editable),
+                    onRemove: e.removable
+                        ? () => _remove(context, ref, e)
+                        : null,
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
+
+  static String _dayOf(Day date, Day today) {
+    final day = formatDay(date, today: today);
+    return day[0].toUpperCase() + day.substring(1);
+  }
+}
+
+class _EntryRow extends StatelessWidget {
+  const _EntryRow(
+    this.entry, {
+    required this.isFirst,
+    required this.isLast,
+    required this.onEdit,
+    required this.onRemove,
+  });
+
+  final HistoryEntry entry;
+
+  /// Of its day.
+  final bool isFirst;
+  final bool isLast;
+  final VoidCallback? onEdit;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final isIncome =
+        entry.kind == MovementKind.income ||
+        entry.kind == MovementKind.adjustment && entry.amount > 0;
+    const corner = Radius.circular(Radii.card);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.vertical(
+          top: isFirst ? corner : Radius.zero,
+          bottom: isLast ? corner : Radius.zero,
+        ),
+      ),
+      child: Padding(
+        padding: EdgeInsets.only(top: isFirst ? 6 : 0, bottom: isLast ? 6 : 0),
+        child: Row(
+          children: [
+            Expanded(
+              child: ListRow(
+                end: 4,
+                leading: isLargeText(context) ? null : _icon(),
+                title: Text(entry.title),
+                subtitle: switch (entry.note) {
+                  null => null,
+                  final note => Text(note),
+                },
+                value: Text(
+                  formatFrancs(entry.amount),
+                  style: isIncome ? TextStyle(color: c.action) : null,
+                ),
+              ),
+            ),
+            if (onRemove != null)
+              PopupMenuButton<_Action>(
+                tooltip: 'Actions',
+                icon: Icon(
+                  MilegoIcons.ellipsisVertical,
+                  size: 20,
+                  color: c.softInk,
+                ),
+                onSelected: (action) => switch (action) {
+                  _Action.edit => onEdit!(),
+                  _Action.remove => onRemove!(),
+                },
+                itemBuilder: (_) => [
+                  if (onEdit != null)
+                    const PopupMenuItem(
+                      value: _Action.edit,
+                      child: Text('Modifier'),
+                    ),
+                  const PopupMenuItem(
+                    value: _Action.remove,
+                    child: Text('Supprimer'),
+                  ),
+                ],
+              )
+            else
+              const SizedBox(width: 48),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _icon() {
+    final pocket = entry.pocket;
+    if (pocket != null &&
+        entry.kind == MovementKind.expense &&
+        pocket.kind != PocketKind.unallocated) {
+      return PocketIcon(pocket, name: entry.title);
+    }
+    return _MoveIcon(switch (entry.kind) {
+      MovementKind.opening || MovementKind.income => MilegoIcons.arrowDownLeft,
+      MovementKind.adjustment when entry.amount > 0 =>
+        MilegoIcons.arrowDownLeft,
+      MovementKind.adjustment || MovementKind.expense => MilegoIcons.minus,
+      MovementKind.allocation ||
+      MovementKind.transfer ||
+      MovementKind.closing => MilegoIcons.arrowLeftRight,
+    });
+  }
+}
+
+class _MoveIcon extends StatelessWidget {
+  const _MoveIcon(this.icon);
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 40,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.colors.mint,
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, size: 20, color: context.colors.onMint),
+    ),
+  );
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 72),
+    child: Column(
+      children: [
+        SizedBox(
+          width: 120,
+          child: EnvelopePaper(
+            art: null,
+            lining: Art.other.lining(isDark: context.colors.isDark),
+            width: 120,
+            top: 34,
+            minHeight: 96,
+            child: const SizedBox.shrink(),
+          ),
+        ),
+        const SizedBox(height: 24),
+        Text(
+          'Tes dépenses et tes revenus apparaîtront ici.',
+          style: context.text.bodyLarge!.copyWith(
+            color: context.colors.softInk,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    ),
+  );
 }

@@ -13,6 +13,7 @@ final class ProjectCard {
     required this.percent,
     required this.saved,
     required this.target,
+    this.stops = const [],
   });
 
   final String name;
@@ -29,6 +30,12 @@ final class ProjectCard {
   final int percent;
   final int saved;
   final int target;
+
+  /// The milestones, from 0 to 1.
+  final List<double> stops;
+
+  /// From 0 to 1.
+  double get progress => (saved / target).clamp(0, 1);
 }
 
 final class MilestoneLine {
@@ -104,6 +111,7 @@ ProjectView? projectViewOf(BudgetSnapshot s, Day today) {
       percent: (saved * 100 ~/ p.target).clamp(0, 100),
       saved: saved,
       target: p.target,
+      stops: [for (final m in p.milestones) m.amount / p.target],
     ),
     remaining: forecast.remaining,
     rateText: rate == null

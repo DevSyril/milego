@@ -2,6 +2,7 @@ import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:milego/core/milego_icons.dart';
 import 'package:milego/features/reserves/reserve_view.dart';
 
 import '../../support.dart';
@@ -40,7 +41,7 @@ void main() {
         ),
       ),
     );
-    await app.tap(find.byIcon(Icons.mail_outline));
+    await app.tap(find.byIcon(MilegoIcons.mail));
     return app;
   }
 
@@ -86,7 +87,7 @@ void main() {
     final r = (await app.load()).reserves.single;
     expect((r.name, r.target, r.due), ('Rentrée', 90000, Day(2027, 9, 15)));
 
-    await app.tap(find.byIcon(Icons.home_outlined));
+    await app.tap(find.byIcon(MilegoIcons.house));
     await app.tapText('Argent reçu');
     await fill(app, 'Montant reçu', '100000');
     await app.tapText('Continuer');
@@ -129,7 +130,7 @@ void main() {
         on: testDay,
         newId: () => 'pay',
       );
-      await app.tap(find.byIcon(Icons.receipt_long_outlined));
+      await app.tap(find.byIcon(MilegoIcons.receiptText));
       await app.tap(find.byTooltip('Actions').first);
       await app.tapText('Supprimer');
       expect(find.text("Remettre l'échéance au 30 juin ?"), findsOneWidget);

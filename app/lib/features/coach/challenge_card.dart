@@ -92,6 +92,7 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
       text:
           "${formatFrancs(spent)} sur ${formatFrancs(c.target)}, jusqu'à "
           'dimanche.',
+      progress: c.target == 0 ? 1 : (spent / c.target).clamp(0, 1),
       note: spent <= c.target
           ? 'Encore ${formatFrancs(c.target - spent)} possibles.'
           : spent < c.reference
@@ -153,7 +154,7 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
                 onPressed: settle(transfer: false),
                 child: const Text('Garder'),
               ),
-              FilledButton.tonal(
+              OutlinedButton(
                 onPressed: settle(transfer: true),
                 child: AmountText('Verser ${formatFrancs(share)} au projet'),
               ),

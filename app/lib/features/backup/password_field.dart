@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/amount_field.dart';
+import '../../core/milego_icons.dart';
+import '../../core/theme.dart';
+
 class PasswordField extends StatefulWidget {
   const PasswordField({
     required this.label,
@@ -24,14 +28,13 @@ class _PasswordFieldState extends State<PasswordField> {
     obscureText: !_isVisible,
     autocorrect: false,
     enableSuggestions: false,
+    style: context.text.titleMedium,
     decoration: InputDecoration(
       labelText: widget.label,
-      errorText: widget.error,
-      errorMaxLines: 3,
-      border: const OutlineInputBorder(),
+      error: fieldError(widget.error),
       suffixIcon: IconButton(
         tooltip: _isVisible ? 'Cacher' : 'Afficher',
-        icon: Icon(_isVisible ? Icons.visibility_off : Icons.visibility),
+        icon: Icon(_isVisible ? MilegoIcons.eyeOff : MilegoIcons.eye, size: 22),
         onPressed: () => setState(() => _isVisible = !_isVisible),
       ),
     ),

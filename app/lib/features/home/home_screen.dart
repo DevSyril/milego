@@ -3,10 +3,17 @@ import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/counted_amount.dart';
+import '../../core/dock.dart';
+import '../../core/layout.dart';
+import '../../core/mark.dart';
 import '../../core/masking.dart';
-import '../../core/money.dart';
+import '../../core/milego_colors.dart';
+import '../../core/milego_icons.dart';
 import '../../core/navigation.dart';
+import '../../core/pressable.dart';
 import '../../core/saving.dart';
+import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
 import '../afford/afford_view.dart';
@@ -19,9 +26,11 @@ import '../entry/overspend_sheet.dart';
 import '../envelopes/envelope_screen.dart';
 import '../envelopes/move_money_screen.dart';
 import '../income/income_screen.dart';
+import '../opening/curtain.dart';
 import '../project/project_form.dart';
 import '../project/project_tile.dart';
 import '../settings/settings_screen.dart';
+import 'envelope_tile.dart';
 import 'home_view.dart';
 
 /// Project first, then the money without a use, then each envelope.
@@ -38,73 +47,123 @@ class HomeScreen extends ConsumerWidget {
     final view = homeViewOf(s, today);
     final project = view.project;
     final isMasked = s.settings.hidesAmounts;
+    final margin = pageMargin(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Milego'),
-        actions: [
-          IconButton(
-            tooltip: isMasked
-                ? 'Afficher les montants'
-                : 'Masquer les montants',
-            onPressed: () {
-              final repository = ref.read(repositoryProvider);
-              trySaving(context, () => repository.setHidesAmounts(!isMasked));
-            },
-            icon: Icon(
-              isMasked
-                  ? Icons.visibility_off_outlined
-                  : Icons.visibility_outlined,
+    return PlainBars(
+      child: Scaffold(
+        body: Stack(
+          children: [
+            SafeArea(
+              bottom: false,
+              child: AmountMask(
+                isOn: isMasked,
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    margin,
+                    4,
+                    margin,
+                    DockScope.clearanceOf(context),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Header(isMasked: isMasked),
+                      const SizedBox(height: 12),
+                      for (final p in duePurchases(s, today)) PostponedCard(p),
+                      CurtainTarget(
+                        child: project != null
+                            ? ProjectTile(project, today, onTap: onProject)
+                            : NoProjectTile(
+                                onCreate: () =>
+                                    openScreen(context, const ProjectForm()),
+                              ),
+                      ),
+                      const SizedBox(height: 12),
+                      _UnallocatedTile(view.unallocated),
+                      if (view.envelopes.isNotEmpty) ...[
+                        const SectionTitle('Enveloppes'),
+                        EnvelopeGrid(
+                          view.envelopes,
+                          onTap: (line) => line.flag == EnvelopeFlag.overspent
+                              ? showOverspendSheet(context, line.envelope)
+                              : openScreen(
+                                  context,
+                                  EnvelopeScreen(line.envelope.id),
+                                ),
+                        ),
+                      ],
+                      const ChallengeCard(),
+                      const CoachCard(),
+                      const CheckupCard(),
+                      const BackupCard(),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          ),
-          IconButton(
-            tooltip: 'Réglages',
-            onPressed: () => openScreen(context, const SettingsScreen()),
-            icon: const Icon(Icons.settings_outlined),
-          ),
-        ],
+            const _BottomFade(),
+          ],
+        ),
       ),
-      body: AmountMask(
-        isOn: isMasked,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 140),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final p in duePurchases(s, today)) PostponedCard(p),
-              if (project != null)
-                ProjectTile(project, today, onTap: onProject)
-              else
-                OutlinedButton.icon(
-                  onPressed: () => openScreen(context, const ProjectForm()),
-                  icon: const Icon(Icons.flag_outlined),
-                  label: const Text('Créer un projet'),
-                ),
-              const SizedBox(height: 12),
-              _UnallocatedTile(view.unallocated),
-              const SizedBox(height: 12),
-              FilledButton.tonalIcon(
-                onPressed: () => openScreen(context, const IncomeScreen()),
-                icon: const Icon(Icons.south_west),
-                label: const Text('Argent reçu'),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Enveloppes',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              for (final line in view.envelopes)
-                EnvelopeTile(
-                  line,
-                  onTap: () => line.flag == EnvelopeFlag.overspent
-                      ? showOverspendSheet(context, line.envelope)
-                      : openScreen(context, EnvelopeScreen(line.envelope.id)),
-                ),
-              const ChallengeCard(),
-              const CoachCard(),
-              const CheckupCard(),
-              const BackupCard(),
-            ],
+    );
+  }
+}
+
+class _Header extends ConsumerWidget {
+  const _Header({required this.isMasked});
+
+  final bool isMasked;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Row(
+    children: [
+      const Expanded(
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Logotype(),
+        ),
+      ),
+      RoundIconButton(
+        tooltip: isMasked ? 'Afficher les montants' : 'Masquer les montants',
+        onPressed: () {
+          final repository = ref.read(repositoryProvider);
+          trySaving(context, () => repository.setHidesAmounts(!isMasked));
+        },
+        icon: isMasked ? MilegoIcons.eyeOff : MilegoIcons.eye,
+      ),
+      const SizedBox(width: 8),
+      RoundIconButton(
+        tooltip: 'Réglages',
+        onPressed: () => openScreen(context, const SettingsScreen()),
+        icon: MilegoIcons.settings,
+      ),
+    ],
+  );
+}
+
+/// What scrolls behind the floating buttons goes away softly.
+class _BottomFade extends StatelessWidget {
+  const _BottomFade();
+
+  @override
+  Widget build(BuildContext context) {
+    final ground = context.colors.ground;
+    // Nothing shows between the buttons and the bar.
+    final solid = MediaQuery.paddingOf(context).bottom + dockGap + 12;
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: solid + 64,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [ground.withValues(alpha: 0), ground, ground],
+              stops: [0, 64 / (solid + 64), 1],
+            ),
           ),
         ),
       ),
@@ -119,111 +178,75 @@ class _UnallocatedTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Card.outlined(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => openScreen(
-          context,
-          amount > 0
-              ? const MoveMoneyScreen(from: Pocket.unallocated)
-              : const IncomeScreen(),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                children: [
-                  Text('À répartir', style: text.titleMedium),
-                  AmountText(formatFrancs(amount), style: text.titleLarge),
-                ],
-              ),
-              if (amount < 0)
-                const Text('Ton prochain revenu comblera ce manque.'),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// An envelope with what it allows today.
-class EnvelopeTile extends StatelessWidget {
-  const EnvelopeTile(this.line, {required this.onTap, super.key});
-
-  final EnvelopeLine line;
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final text = theme.textTheme;
-    final overspent = line.flag == EnvelopeFlag.overspent;
-    final pace = line.pace ?? 0;
-
-    Widget note(IconData icon, String label, Color color) => Row(
+    final c = context.colors;
+    final text = context.text;
+    final isShort = amount < 0;
+    final value = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 18, color: color),
-        const SizedBox(width: 6),
-        Flexible(
-          child: AmountText(
-            label,
-            style: text.bodyMedium?.copyWith(color: color),
+        Text('À répartir', style: text.bodyMedium),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isShort) ...[
+                Icon(MilegoIcons.circleAlert, size: 22, color: c.error),
+                const SizedBox(width: 6),
+              ],
+              CountedAmount(
+                amount,
+                style: context.moreText.amountM.copyWith(
+                  color: isShort ? c.error : null,
+                ),
+              ),
+            ],
           ),
         ),
       ],
     );
+    final income = OutlinedButton.icon(
+      onPressed: () => openScreen(context, const IncomeScreen()),
+      icon: const Icon(MilegoIcons.arrowDownLeft),
+      label: const Text('Argent reçu'),
+    );
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 16,
-            runSpacing: 2,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+    return Pressable(
+      onTap: () => openScreen(
+        context,
+        amount > 0
+            ? const MoveMoneyScreen(from: Pocket.unallocated)
+            : const IncomeScreen(),
+      ),
+      radius: Radii.card,
+      holdsButtons: true,
+      child: Panel(
+        padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (isLargeText(context)) ...[
+              value,
+              const SizedBox(height: 8),
+              income,
+            ] else
+              Row(
                 children: [
-                  Text(line.envelope.name, style: text.bodyLarge),
-                  if (line.flag == EnvelopeFlag.fast)
-                    note(
-                      Icons.trending_up,
-                      'part vite',
-                      theme.colorScheme.onSurfaceVariant,
-                    ),
+                  Expanded(child: value),
+                  const SizedBox(width: 12),
+                  income,
                 ],
               ),
-              if (overspent)
-                note(
-                  Icons.error_outline,
-                  'il manque ${formatFrancs(-line.available)}',
-                  theme.colorScheme.error,
-                )
-              else
-                AmountText(
-                  pace > 0
-                      ? '${formatFrancs(pace)}/jour'
-                      : formatFrancs(line.available),
-                  style: text.titleMedium,
-                ),
+            if (isShort) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Ton prochain revenu comblera ce manque.',
+                style: text.bodyMedium,
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );

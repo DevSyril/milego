@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/amount_field.dart';
+import '../../core/theme.dart';
 import 'setup_plan.dart';
 
 /// Name, target and planned contribution of a project.
@@ -21,11 +22,12 @@ class ProjectFields extends StatelessWidget {
       TextFormField(
         initialValue: draft.name,
         maxLength: 40,
+        buildCounter: quietCounter,
+        style: context.text.titleMedium,
         textCapitalization: TextCapitalization.sentences,
         decoration: const InputDecoration(
           labelText: 'Ton projet',
           hintText: 'Moto, terrain, études…',
-          border: OutlineInputBorder(),
         ),
         onChanged: (v) => onChanged(
           ProjectDraft(name: v, target: draft.target, monthly: draft.monthly),
@@ -39,7 +41,7 @@ class ProjectFields extends StatelessWidget {
           ProjectDraft(name: draft.name, target: v, monthly: draft.monthly),
         ),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: 12),
       AmountField(
         label: 'Cotisation par mois',
         initial: draft.monthly,

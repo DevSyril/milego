@@ -8,7 +8,9 @@ final class HistoryEntry {
   const HistoryEntry({
     required this.operationId,
     required this.date,
+    required this.kind,
     required this.title,
+    required this.pocket,
     required this.note,
     required this.amount,
     required this.editable,
@@ -17,7 +19,11 @@ final class HistoryEntry {
 
   final String operationId;
   final Day date;
+  final MovementKind kind;
   final String title;
+
+  /// Where the money of an expense came from.
+  final Pocket? pocket;
   final String? note;
 
   /// Negative for an expense.
@@ -62,6 +68,8 @@ HistoryEntry _entryOf(BudgetSnapshot s, List<Movement> movements) {
   return HistoryEntry(
     operationId: main.operationId,
     date: main.date,
+    kind: main.kind,
+    pocket: isExpense ? main.from : null,
     title: switch (main.kind) {
       MovementKind.opening => 'Argent de départ',
       MovementKind.income => 'Argent reçu',

@@ -4,8 +4,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/amount_field.dart';
 import '../../core/bottom_action.dart';
+import '../../core/layout.dart';
+import '../../core/milego_colors.dart';
+import '../../core/milego_icons.dart';
 import '../../core/money.dart';
+import '../../core/motion.dart';
+import '../../core/navigation.dart';
 import '../../core/saving.dart';
+import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
 import '../setup/project_fields.dart';
@@ -25,7 +31,7 @@ final class _MilestoneDraft {
 }
 
 /// Creates a project, or changes [editing].
-class ProjectForm extends ConsumerStatefulWidget {
+class ProjectForm extends ConsumerStatefulWidget implements Rises {
   const ProjectForm({this.editing, super.key});
 
   final Project? editing;
@@ -92,6 +98,7 @@ class _ProjectFormState extends ConsumerState<ProjectForm> {
       );
       if (!mounted) return;
       if (saved) {
+        Touch.saved();
         Navigator.pop(context);
       } else {
         setState(() => _saving = false);
@@ -108,78 +115,83 @@ class _ProjectFormState extends ConsumerState<ProjectForm> {
     final milestonesAreValid = _milestones.every(
       (m) => m.isBlank || m.isComplete && _errorOf(m) == null,
     );
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(creating ? 'Nouveau projet' : 'Ajuster le projet'),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ProjectFields(
-              draft: _draft,
-              onChanged: (v) => setState(() => _draft = v),
-            ),
-            const SizedBox(height: 20),
-            Text('Paliers', style: Theme.of(context).textTheme.titleMedium),
-            const Text('Des étapes sur le chemin, si tu veux.'),
-            for (final m in _milestones)
-              Padding(
-                key: m.key,
-                padding: const EdgeInsets.only(top: 16),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        children: [
-                          TextFormField(
-                            initialValue: m.name,
-                            maxLength: 40,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: const InputDecoration(
-                              labelText: 'Nom du palier',
-                              border: OutlineInputBorder(),
-                            ),
-                            onChanged: (v) => setState(() => m.name = v),
-                          ),
-                          AmountField(
-                            label: 'Montant du palier',
-                            initial: m.amount,
-                            error: _errorOf(m),
-                            onChanged: (v) => setState(() => m.amount = v),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Retirer ce palier',
-                      onPressed: () => setState(() => _milestones.remove(m)),
-                      icon: const Icon(Icons.close),
-                    ),
-                  ],
-                ),
-              ),
-            if (_milestones.length < _maxMilestones)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () =>
-                      setState(() => _milestones.add(_MilestoneDraft())),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Ajouter un palier'),
-                ),
-              ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: BottomAction(
+    return MilegoPage(
+      title: creating ? 'Nouveau projet' : 'Ajuster le projet',
+      isClosing: true,
+      bottom: BottomAction(
         label: creating ? 'Créer le projet' : 'Enregistrer',
         onPressed: _draft.isComplete && milestonesAreValid && !_saving
             ? _save
             : null,
       ),
+      children: [
+        ProjectFields(
+          draft: _draft,
+          onChanged: (v) => setState(() => _draft = v),
+        ),
+        const SizedBox(height: 28),
+        Text('Paliers', style: context.text.titleLarge),
+        const SizedBox(height: 4),
+        Text(
+          'Des étapes sur le chemin, si tu veux.',
+          style: context.text.bodyMedium,
+        ),
+        for (final m in _milestones)
+          Padding(
+            key: m.key,
+            padding: const EdgeInsets.only(top: 12),
+            child: Panel(
+              padding: const EdgeInsets.fromLTRB(10, 10, 4, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextFormField(
+                          initialValue: m.name,
+                          maxLength: 40,
+                          buildCounter: quietCounter,
+                          style: context.text.titleMedium,
+                          textCapitalization: TextCapitalization.sentences,
+                          decoration: InputDecoration(
+                            labelText: 'Nom du palier',
+                            fillColor: context.colors.ground,
+                          ),
+                          onChanged: (v) => setState(() => m.name = v),
+                        ),
+                        const SizedBox(height: 8),
+                        AmountField(
+                          label: 'Montant du palier',
+                          initial: m.amount,
+                          isInset: true,
+                          error: _errorOf(m),
+                          onChanged: (v) => setState(() => m.amount = v),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Retirer ce palier',
+                    onPressed: () => setState(() => _milestones.remove(m)),
+                    icon: const Icon(MilegoIcons.x, size: 20),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        if (_milestones.length < _maxMilestones)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () =>
+                  setState(() => _milestones.add(_MilestoneDraft())),
+              icon: const Icon(MilegoIcons.plus, size: 20),
+              label: const Text('Ajouter un palier'),
+            ),
+          ),
+      ],
     );
   }
 }

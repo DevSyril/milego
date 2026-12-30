@@ -87,10 +87,12 @@ void main() {
     expect(isSuspiciousJump(closed, closed.addDays(63)), isTrue);
   });
 
+  /// The database works in its own isolate, in real time: two seconds of it,
+  /// however fast the images between are.
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 80; i++) {
       await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 8)),
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
       );
       await tester.pump(const Duration(milliseconds: 20));
     }
@@ -116,7 +118,7 @@ void main() {
     expect(file.existsSync(), isTrue);
     await tester.tap(find.text('Mettre de côté et repartir'));
     await settle(tester);
-    expect(find.text("Combien d'argent as-tu aujourd'hui ?"), findsOneWidget);
+    expect(find.text('Créer mon budget'), findsOneWidget);
     expect(
       File('${dir.path}/budget-2027-04-10.unreadable.db').existsSync(),
       isTrue,

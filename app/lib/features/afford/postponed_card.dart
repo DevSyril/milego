@@ -2,9 +2,12 @@ import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/art.dart';
+import '../../core/layout.dart';
 import '../../core/masking.dart';
 import '../../core/navigation.dart';
 import '../../core/saving.dart';
+import '../../core/theme.dart';
 import '../../core/undo.dart';
 import '../../data/providers.dart';
 import 'afford_screen.dart';
@@ -31,35 +34,52 @@ class PostponedCard extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Card.outlined(
-    margin: const EdgeInsets.only(bottom: 12),
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AmountText(
-            wishText(purchase),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          OverflowBar(
-            alignment: MainAxisAlignment.end,
-            spacing: 8,
-            children: [
-              TextButton(
-                onPressed: () => _drop(context, ref),
-                child: const Text('Laisser tomber'),
-              ),
-              FilledButton.tonal(
-                onPressed: () =>
-                    openScreen(context, AffordScreen(postponed: purchase)),
-                child: const Text('Voir'),
-              ),
-            ],
-          ),
-        ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final envelope = ref
+        .watch(snapshotProvider)
+        .value
+        ?.envelopes
+        .where((e) => e.id == purchase.envelopeId)
+        .firstOrNull;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Panel(
+        padding: const EdgeInsets.fromLTRB(20, 16, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                ArtImage(artOf(envelope?.name ?? ''), size: 46),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: AmountText(
+                    wishText(purchase),
+                    style: context.text.titleSmall,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            OverflowBar(
+              alignment: MainAxisAlignment.end,
+              overflowAlignment: OverflowBarAlignment.end,
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: () => _drop(context, ref),
+                  child: const Text('Laisser tomber'),
+                ),
+                OutlinedButton(
+                  onPressed: () =>
+                      openScreen(context, AffordScreen(postponed: purchase)),
+                  child: const Text('Voir'),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

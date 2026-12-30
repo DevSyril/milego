@@ -1,0 +1,24 @@
+<!-- The mark, exactly where the first image of Flutter draws it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group
+        android:scaleX="1.5"
+        android:scaleY="1.5"
+        android:translateX="72"
+        android:translateY="77.4">
+        <path
+            android:pathData="M34,24v-2a14,14 0,0 1,28 0v2"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="7.5"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M30,23h36a20,20 0,0 1,20 20v35a6.5,6.5 0,0 1,-13 0V52a9.25,9.25 0,0 0,-18.5 0v8a6.5,6.5 0,0 1,-13 0v-8a9.25,9.25 0,0 0,-18.5 0v26a6.5,6.5 0,0 1,-13 0V43a20,20 0,0 1,20 -20z" />
+        <path
+            android:fillColor="#FFFF7A2F"
+            android:pathData="M48,77.5m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0" />
+    </group>
+</vector>

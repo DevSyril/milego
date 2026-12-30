@@ -2,6 +2,7 @@ import 'package:budget_engine/budget_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/milego_dialog.dart';
 import '../../core/money.dart';
 import '../../core/navigation.dart';
 import '../../core/saving.dart';
@@ -45,9 +46,8 @@ Future<bool> archivePocket(
 
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
-      scrollable: true,
-      title: Text(title),
+    builder: (context) => MilegoDialog(
+      title: title,
       content: Text(
         left > 0
             ? "Il y reste ${formatFrancs(left)}. Choisis d'abord où va cet "

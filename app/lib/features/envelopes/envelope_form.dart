@@ -6,7 +6,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/amount_field.dart';
 import '../../core/bottom_action.dart';
+import '../../core/choice.dart';
+import '../../core/layout.dart';
+import '../../core/milego_colors.dart';
+import '../../core/milego_icons.dart';
+import '../../core/motion.dart';
+import '../../core/navigation.dart';
 import '../../core/saving.dart';
+import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
 
@@ -21,7 +28,7 @@ int percentLeft(BudgetSnapshot s, {String? except}) {
 }
 
 /// Creates an envelope, or changes [editing].
-class EnvelopeForm extends ConsumerStatefulWidget {
+class EnvelopeForm extends ConsumerStatefulWidget implements Rises {
   const EnvelopeForm({this.editing, super.key});
 
   final Envelope? editing;
@@ -83,6 +90,7 @@ class _EnvelopeFormState extends ConsumerState<EnvelopeForm> {
       );
       if (!mounted) return;
       if (saved) {
+        Touch.saved();
         Navigator.pop(context);
       } else {
         setState(() => _saving = false);
@@ -109,12 +117,13 @@ class _EnvelopeFormState extends ConsumerState<EnvelopeForm> {
     ValueChanged<T> onChanged,
   ) => Wrap(
     spacing: 8,
+    runSpacing: 8,
     children: [
       for (final MapEntry(key: v, value: label) in labels.entries)
-        ChoiceChip(
-          label: Text(label),
-          selected: v == value,
-          onSelected: (_) => setState(() => onChanged(v)),
+        Choice(
+          label,
+          isSelected: v == value,
+          onTap: () => setState(() => onChanged(v)),
         ),
     ],
   );
@@ -129,89 +138,108 @@ class _EnvelopeFormState extends ConsumerState<EnvelopeForm> {
         _name.trim().isNotEmpty &&
         (!_usesPercent || percentIsValid) &&
         !_saving;
-    final text = Theme.of(context).textTheme;
-    const gap = SizedBox(height: 16);
+    const gap = SizedBox(height: 24);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.editing == null
-              ? 'Nouvelle enveloppe'
-              : "Modifier l'enveloppe",
-        ),
+    return MilegoPage(
+      title: widget.editing == null
+          ? 'Nouvelle enveloppe'
+          : "Modifier l'enveloppe",
+      isClosing: true,
+      bottom: BottomAction(
+        label: 'Enregistrer',
+        onPressed: canSave ? () => _save(s) : null,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextFormField(
-              initialValue: _name,
-              maxLength: 40,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Nom',
-                border: OutlineInputBorder(),
+      children: [
+        TextFormField(
+          initialValue: _name,
+          maxLength: 40,
+          buildCounter: quietCounter,
+          style: context.text.titleMedium,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(labelText: 'Nom'),
+          onChanged: (v) => setState(() => _name = v),
+        ),
+        const SizedBox(height: 20),
+        _Question('Usage'),
+        _choices(
+          const {
+            EnvelopeType.daily: 'Au fil des jours',
+            EnvelopeType.singlePayment: 'Paiement unique',
+          },
+          _type,
+          (v) => _change(() => _type = v),
+        ),
+        gap,
+        if (!_usesPercent)
+          AmountField(
+            key: ValueKey(weekly),
+            label: weekly ? 'Montant par semaine' : 'Montant par mois',
+            initial: _amount,
+            onChanged: (v) => _amount = v,
+          )
+        else
+          TextFormField(
+            key: const ValueKey('percent'),
+            initialValue: _percent == 0 ? '' : '$_percent',
+            style: context.text.titleMedium,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(3),
+            ],
+            decoration: InputDecoration(
+              labelText: 'Pourcentage',
+              suffixText: '%',
+              error: fieldError(
+                _percent > left ? 'Il reste $left % à attribuer' : null,
               ),
-              onChanged: (v) => setState(() => _name = v),
             ),
-            Text('Usage', style: text.titleMedium),
-            _choices(
-              const {
-                EnvelopeType.daily: 'Au fil des jours',
-                EnvelopeType.singlePayment: 'Paiement unique',
-              },
-              _type,
-              (v) => _change(() => _type = v),
-            ),
-            gap,
-            if (!_usesPercent)
-              AmountField(
-                key: ValueKey(weekly),
-                label: weekly ? 'Montant par semaine' : 'Montant par mois',
-                initial: _amount,
-                onChanged: (v) => _amount = v,
-              )
-            else
-              TextFormField(
-                key: const ValueKey('percent'),
-                initialValue: _percent == 0 ? '' : '$_percent',
-                keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(3),
-                ],
-                decoration: InputDecoration(
-                  labelText: 'Pourcentage',
-                  suffixText: '%',
-                  border: const OutlineInputBorder(),
-                  errorMaxLines: 3,
-                  errorText: _percent > left
-                      ? 'Il reste $left % à attribuer'
-                      : null,
+            onChanged: (v) => setState(() => _percent = int.tryParse(v) ?? 0),
+          ),
+        const SizedBox(height: 12),
+        Unfold(
+          child: _showOptions
+              ? _options()
+              : Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => setState(() => _showOptions = true),
+                    iconAlignment: IconAlignment.end,
+                    icon: const Icon(MilegoIcons.chevronDown, size: 18),
+                    label: const Text("Plus d'options"),
+                  ),
                 ),
-                onChanged: (v) =>
-                    setState(() => _percent = int.tryParse(v) ?? 0),
-              ),
-            const SizedBox(height: 8),
-            if (!_showOptions)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: () => setState(() => _showOptions = true),
-                  child: const Text("Plus d'options"),
-                ),
-              )
-            else ...[
+        ),
+      ],
+    );
+  }
+
+  Widget _options() {
+    const gap = SizedBox(height: 24);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Material(
+          color: context.colors.surface,
+          borderRadius: BorderRadius.circular(Radii.card),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
               SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 4,
+                ),
                 title: const Text('En pourcentage du revenu'),
                 subtitle: const Text('Après les réserves et montants fixes'),
                 value: _usesPercent,
                 onChanged: (v) => setState(() => _usesPercent = v),
               ),
               SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 4,
+                ),
                 title: const Text('Essentielle'),
                 subtitle: const Text(
                   'Servie en premier, jamais proposée à la baisse',
@@ -219,37 +247,45 @@ class _EnvelopeFormState extends ConsumerState<EnvelopeForm> {
                 value: _essential,
                 onChanged: (v) => setState(() => _essential = v),
               ),
-              if (_type == EnvelopeType.daily) ...[
-                gap,
-                Text('Période', style: text.titleMedium),
-                _choices(
-                  const {
-                    EnvelopePeriod.month: 'Par mois',
-                    EnvelopePeriod.week: 'Par semaine',
-                  },
-                  _period,
-                  (v) => _change(() => _period = v),
-                ),
-              ],
-              gap,
-              Text('En fin de période, ce qui reste', style: text.titleMedium),
-              _choices(
-                const {
-                  Leftover.carryOver: "Reste dans l'enveloppe",
-                  Leftover.toProject: 'Va au projet',
-                  Leftover.toUnallocated: 'Revient à répartir',
-                },
-                _leftover,
-                (v) => _leftover = v,
-              ),
             ],
-          ],
+          ),
         ),
-      ),
-      bottomNavigationBar: BottomAction(
-        label: 'Enregistrer',
-        onPressed: canSave ? () => _save(s) : null,
-      ),
+        if (_type == EnvelopeType.daily) ...[
+          gap,
+          _Question('Période'),
+          _choices(
+            const {
+              EnvelopePeriod.month: 'Par mois',
+              EnvelopePeriod.week: 'Par semaine',
+            },
+            _period,
+            (v) => _change(() => _period = v),
+          ),
+        ],
+        gap,
+        _Question('En fin de période, ce qui reste'),
+        _choices(
+          const {
+            Leftover.carryOver: "Reste dans l'enveloppe",
+            Leftover.toProject: 'Va au projet',
+            Leftover.toUnallocated: 'Revient à répartir',
+          },
+          _leftover,
+          (v) => _leftover = v,
+        ),
+      ],
     );
   }
+}
+
+class _Question extends StatelessWidget {
+  const _Question(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Text(text, style: context.text.titleMedium),
+  );
 }
