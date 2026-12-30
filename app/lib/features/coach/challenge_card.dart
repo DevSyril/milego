@@ -57,7 +57,10 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
       showUndo(
         context,
         '${formatFrancs(movements.single.amount)} versés à ton projet.',
-        () => repository.undoOperation(movements.single.operationId),
+        () => repository.revert(
+          undo: [movements.single.operationId],
+          challenge: c,
+        ),
       );
     } finally {
       if (mounted) setState(() => _saving = false);

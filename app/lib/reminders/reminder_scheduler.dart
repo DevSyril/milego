@@ -2,6 +2,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../core/today.dart';
 import 'reminder_plan.dart';
 
 abstract interface class ReminderScheduler {
@@ -12,10 +13,13 @@ abstract interface class ReminderScheduler {
 }
 
 final reminderSchedulerProvider = Provider<ReminderScheduler>(
-  (_) => AndroidReminderScheduler(),
+  (ref) => AndroidReminderScheduler(ref.watch(clockProvider)),
 );
 
 final class AndroidReminderScheduler implements ReminderScheduler {
+  AndroidReminderScheduler(this._now);
+
+  final DateTime Function() _now;
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _isReady = false;
 
@@ -43,10 +47,17 @@ final class AndroidReminderScheduler implements ReminderScheduler {
   Future<void> replaceAll(List<Reminder> reminders) async {
     await _prepare();
     // Without anything to recall, what is still displayed is out of date too.
-    await (reminders.isEmpty
-        ? _plugin.cancelAll()
-        : _plugin.cancelAllPendingNotifications());
-    for (final r in reminders) {
+    if (reminders.isEmpty) return _plugin.cancelAll();
+    final pending = await _plugin.pendingNotificationRequests();
+    final changes = planChanges(
+      reminders,
+      pending: {for (final p in pending) p.id},
+      now: _now(),
+    );
+    for (final id in changes.cancel) {
+      await _plugin.cancel(id: id);
+    }
+    for (final r in changes.schedule) {
       await _plugin.zonedSchedule(
         id: r.id,
         title: r.title,

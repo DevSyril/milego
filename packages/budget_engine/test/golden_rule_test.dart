@@ -166,7 +166,7 @@ void main() {
           done = name;
         }
 
-        switch (random.nextInt(10)) {
+        switch (random.nextInt(11)) {
           case 0:
             add(
                 'income',
@@ -275,6 +275,28 @@ void main() {
               expected += m.amount - amount;
               done = 'edit';
             }
+          case 10:
+            // Leave something, close the period, then remember an expense.
+            if (j.balance(fun.pocket) > 0) {
+              final closing = Movement(
+                  id: newId(),
+                  kind: MovementKind.closing,
+                  date: today,
+                  amount: j.balance(fun.pocket),
+                  from: fun.pocket,
+                  to: random.nextBool() ? project.pocket : Pocket.unallocated);
+              j = j.adding([closing]);
+              final late = spend(
+                      from: fun.pocket, amount: amount, on: today, newId: newId)
+                  .single;
+              for (final c in correctClosings(late, j)) {
+                final after = c.after;
+                j = after == null
+                    ? j.removing(c.before.id)
+                    : j.replacing(after);
+              }
+              add('late', [late], -amount);
+            }
           case 9:
             final m = j.movements[random.nextInt(j.movements.length)];
             for (final r
@@ -296,7 +318,7 @@ void main() {
     }
     expect(performed, {
       'income', 'spend', 'move', 'repay', 'reserve', 'finish', //
-      'challenge', 'reconcile', 'edit', 'remove',
+      'challenge', 'reconcile', 'edit', 'remove', 'late',
     });
   });
 }

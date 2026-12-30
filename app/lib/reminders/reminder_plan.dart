@@ -34,7 +34,10 @@ final class Reminder {
   int get hashCode => Object.hash(id, at, title, body);
 }
 
-/// Everything to recall after [now].
+/// Android may show a reminder late: until then it must not be forgotten.
+const _lateBy = Duration(hours: 1);
+
+/// Everything to recall after [now], or that may be about to show.
 List<Reminder> remindersOf(BudgetSnapshot s, DateTime now) {
   final all = [
     for (final r in s.reserves)
@@ -55,11 +58,29 @@ List<Reminder> remindersOf(BudgetSnapshot s, DateTime now) {
         "Regarde si tu peux te l'offrir.",
       ),
   ];
-  var id = 0;
   return [
-    for (final (at, title, body) in all)
-      if (at.isAfter(now)) Reminder(id: id++, at: at, title: title, body: body),
+    // Numbered before the past ones are left out, so a number keeps its
+    // meaning as time goes by.
+    for (final (id, (at, title, body)) in all.indexed)
+      if (at.add(_lateBy).isAfter(now))
+        Reminder(id: id, at: at, title: title, body: body),
   ];
 }
+
+typedef ReminderChanges = ({Set<int> cancel, List<Reminder> schedule});
+
+/// What to tell the phone, which still has the [pending] numbers to show. A
+/// late reminder is left as it is: it cannot be planned in the past.
+ReminderChanges planChanges(
+  List<Reminder> reminders, {
+  required Set<int> pending,
+  required DateTime now,
+}) => (
+  cancel: pending.difference({for (final r in reminders) r.id}),
+  schedule: [
+    for (final r in reminders)
+      if (r.at.isAfter(now)) r,
+  ],
+);
 
 DateTime _at(Day day, int hour) => DateTime(day.year, day.month, day.day, hour);

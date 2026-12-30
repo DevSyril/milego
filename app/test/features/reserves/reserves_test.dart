@@ -211,4 +211,49 @@ void main() {
     await app.back();
     expect(find.text('Payer'), findsOneWidget);
   });
+
+  testWidgets('tout juste payée, elle ne demande pas 0 F par mois', (
+    tester,
+  ) async {
+    final r = school(due: Day(2027, 5, 31), repeat: Repeat.yearly);
+    final s = BudgetSnapshot(
+      reserves: [r.next()!],
+      journal: Journal([
+        movement(
+          MovementKind.opening,
+          90000,
+          to: r.pocket,
+          on: Day(2027, 3, 1),
+        ),
+        movement(MovementKind.expense, 90000, from: r.pocket, on: testDay),
+      ]),
+    );
+    expect(
+      reserveLineOf(s, s.reserves.single, testDay).summary,
+      '0${nb}F sur 90${nb}000${nb}F · Prochaine part le mois prochain',
+    );
+  });
+
+  testWidgets('double appui, un seul paiement', (tester) async {
+    final r = school(repeat: Repeat.yearly, target: 40000);
+    final app = await open(tester, reserve: r, saved: 90000);
+    await app.tapText('Rentrée');
+    await app.tapText('Payer');
+    await tester.tap(find.text('Enregistrer le paiement'));
+    await tester.tap(find.text('Enregistrer le paiement'));
+    await tester.pumpAndSettle();
+    expect((await app.load()).journal.total, 50000);
+  });
+
+  test('annuler un ancien paiement ne change pas l\'échéance', () {
+    final r = school(due: Day(2027, 6, 30), repeat: Repeat.quarterly);
+    final old = movement(MovementKind.expense, 100, from: r.pocket, id: 'old');
+    final last = movement(MovementKind.expense, 100, from: r.pocket, id: 'new');
+    final s = BudgetSnapshot(
+      reserves: [r],
+      journal: journalWith(held: {r.pocket: 1000}, then: [old, last]),
+    );
+    expect(reserveBefore(s, [old]), isNull);
+    expect(reserveBefore(s, [last])!.due, Day(2027, 3, 30));
+  });
 }

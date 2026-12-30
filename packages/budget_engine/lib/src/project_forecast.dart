@@ -6,6 +6,12 @@ import 'models.dart';
 
 const _plannedRateDays = 30;
 const _stalledDays = 35;
+
+/// A project too new to be stalled, which only lacks a planned contribution.
+bool needsPlan(Project p, Journal j, Day today) =>
+    p.plannedMonthly == 0 &&
+    today.daysSince(p.activeSince) < _stalledDays &&
+    forecastProject(p, j, today).status == ForecastStatus.stalled;
 const _windowMonths = 3;
 
 /// An exact saving pace: [amount] francs every [days] days.

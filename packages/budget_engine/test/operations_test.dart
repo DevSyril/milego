@@ -54,6 +54,18 @@ List<Movement> close(Journal j, Envelope e, Day on,
         startDay: 1);
 
 void main() {
+  test('un revenu ne répartit que l\'argent disponible', () {
+    List<Movement> receive(int shared, {int unallocated = 0}) => receiveIncome(
+        income: 10000,
+        unallocated: unallocated,
+        amounts: {const Pocket.envelope('fun'): shared},
+        on: Day(2027, 4, 1),
+        newId: () => 'i$shared${_receive++}');
+    expect(receive(10000), hasLength(2));
+    expect(() => receive(10001), throwsArgumentError);
+    expect(receive(12000, unallocated: 2000), hasLength(2));
+    expect(() => receive(9000, unallocated: -2000), throwsArgumentError);
+  });
   test('revenu réparti', () {
     final j = Journal(receiveIncome(
         income: 10000,
@@ -381,3 +393,5 @@ void main() {
     expect(() => repay(4001), throwsArgumentError);
   });
 }
+
+int _receive = 0;

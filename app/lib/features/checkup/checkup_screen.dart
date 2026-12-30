@@ -27,6 +27,9 @@ class _CheckupScreenState extends ConsumerState<CheckupScreen> {
   int? _actual;
   CheckupDraft? _draft;
   bool _choosesPockets = false;
+
+  /// Whether the budget changed while the user was reading.
+  bool _hasChanged = false;
   bool _saving = false;
 
   Future<void> _compare() async {
@@ -34,6 +37,7 @@ class _CheckupScreenState extends ConsumerState<CheckupScreen> {
     if (!mounted) return;
     setState(() {
       _choosesPockets = false;
+      _hasChanged = false;
       _draft = CheckupDraft.of(s, _actual!, ref.read(todayProvider));
     });
   }
@@ -44,14 +48,24 @@ class _CheckupScreenState extends ConsumerState<CheckupScreen> {
     final repository = ref.read(repositoryProvider);
     final today = ref.read(todayProvider);
     try {
+      final s = await repository.load();
+      if (!mounted) return;
+      final current = CheckupDraft.of(s, draft.actual, today);
+      if (draft.isOutdatedBy(current)) {
+        setState(() {
+          _draft = current.withDrawsOf(draft);
+          _choosesPockets = false;
+          _hasChanged = true;
+        });
+        return;
+      }
       final movements = reconcile(
         actual: draft.actual,
-        journal: (await repository.load()).journal,
+        journal: s.journal,
         draws: draft.draws,
         on: today,
         newId: ref.read(newIdProvider),
       );
-      if (!mounted) return;
       final saved = await trySaving(
         context,
         () => repository.reconcileBudget(movements, today),
@@ -115,7 +129,16 @@ class _CheckupScreenState extends ConsumerState<CheckupScreen> {
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: _result(draft),
+            children: [
+              if (_hasChanged) ...[
+                const Text(
+                  'Ton budget a changé entre-temps. Vérifie avant de '
+                  'continuer.',
+                ),
+                const SizedBox(height: 16),
+              ],
+              ..._result(draft),
+            ],
           ),
         ),
         bottomNavigationBar: BottomAction(
@@ -186,7 +209,7 @@ class _CheckupScreenState extends ConsumerState<CheckupScreen> {
               in draft.available.entries) ...[
             const SizedBox(height: 16),
             AmountField(
-              key: ValueKey(pocket),
+              key: ValueKey((pocket, _hasChanged)),
               label: pocketName(s, pocket),
               initial: draft.draws[pocket] ?? 0,
               error: draft.isTooMuch(pocket)

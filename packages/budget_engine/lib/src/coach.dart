@@ -81,7 +81,8 @@ List<Advice> evaluateRules({
                 startDay)!),
     if (project != null &&
         forecastProject(project, journal, today).status ==
-            ForecastStatus.stalled)
+            ForecastStatus.stalled &&
+        !needsPlan(project, journal, today))
       Advice(AdviceRule.stalledProject, project.id, 0),
     for (final e in challengeable)
       if (_unusualRise(e, journal, today) case final rise?)

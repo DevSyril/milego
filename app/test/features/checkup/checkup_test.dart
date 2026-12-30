@@ -181,4 +181,83 @@ void main() {
     await app.tapText('Couvrir plus tard');
     expect((await app.load()).journal.total, 100);
   });
+
+  testWidgets('budget changé avant de confirmer : nouvel écart', (
+    tester,
+  ) async {
+    final app = await open(tester, budget(), actual: '45000');
+    await app.repository.record([
+      movement(MovementKind.expense, 1000, from: fun.pocket, on: testDay),
+    ]);
+    await tester.tap(find.text('Confirmer'));
+    await tester.pumpAndSettle();
+    expect((await app.load()).journal.total, 49000);
+    expect(find.textContaining('a changé'), findsOneWidget);
+    expect(find.text('4${nb}000${nb}F de dépenses non notées'), findsOneWidget);
+    await app.tapText('Confirmer');
+    expect((await app.load()).journal.total, 45000);
+  });
+
+  testWidgets('la fin du mois vide une enveloppe choisie', (tester) async {
+    final swept = envelope(
+      'fun',
+      name: 'Loisirs',
+      leftover: Leftover.toUnallocated,
+    );
+    final app = await pumpApp(
+      tester,
+      today: Day(2027, 4, 30),
+      size: const Size(360, 1000),
+      snapshot: BudgetSnapshot(
+        envelopes: [swept],
+        journal: journalWith(held: {swept.pocket: 9000}),
+        settings: BudgetSettings(closedThrough: Day(2027, 4, 29)),
+      ),
+    );
+    await app.tapText('Compter');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Argent que tu as vraiment'),
+      '7000',
+    );
+    await tester.pumpAndSettle();
+    await app.tapText('Continuer');
+    await tester.enterText(find.widgetWithText(TextField, 'Loisirs'), '2000');
+    await tester.pumpAndSettle();
+    await app.goTo(Day(2027, 5, 1));
+    await app.tapText('Confirmer');
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('a changé'), findsOneWidget);
+    await app.tapText('Confirmer');
+    expect((await app.load()).journal.balance(Pocket.unallocated), 7000);
+  });
+
+  test('l\'argent du mois suivant ne se prend pas', () {
+    final s = BudgetSnapshot(
+      envelopes: [fun],
+      journal: journalWith(
+        unallocated: 5000,
+        then: [
+          Movement(
+            id: 'early',
+            kind: MovementKind.allocation,
+            date: Day(2027, 4, 28),
+            fundsFrom: Day(2027, 5, 1),
+            amount: 4000,
+            from: Pocket.unallocated,
+            to: fun.pocket,
+          ),
+        ],
+      ),
+    );
+    final draft = CheckupDraft.of(s, 1000, Day(2027, 4, 29));
+    expect(draft.available, isEmpty);
+  });
+
+  testWidgets('double appui, un seul écart', (tester) async {
+    final app = await open(tester, budget(), actual: '45000');
+    await tester.tap(find.text('Confirmer'));
+    await tester.tap(find.text('Confirmer'));
+    await tester.pumpAndSettle();
+    expect((await app.load()).journal.total, 45000);
+  });
 }

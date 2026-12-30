@@ -1,5 +1,6 @@
 import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
+import 'package:drift/native.dart';
 import 'package:test/test.dart';
 
 import 'fixtures.dart';
@@ -9,6 +10,52 @@ const fun = Pocket.envelope('fun');
 const moto = Pocket.project('moto');
 
 void main() {
+  test(
+    'dépense oubliée : la clôture rend l\'argent, puis annulation',
+    () async {
+      final db = BudgetDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final repo = BudgetRepository(db);
+      const fun = Pocket.envelope('fun');
+      final april30 = Day(2027, 4, 30);
+      await repo.record([
+        Movement(
+          id: 'o',
+          kind: MovementKind.opening,
+          date: Day(2027, 4, 1),
+          amount: 3000,
+          to: fun,
+        ),
+        Movement(
+          id: 'c',
+          kind: MovementKind.closing,
+          date: april30,
+          amount: 3000,
+          from: fun,
+          to: Pocket.unallocated,
+        ),
+      ]);
+      final corrections = await repo.recordExpense(
+        Movement(
+          id: 'e',
+          kind: MovementKind.expense,
+          date: april30,
+          amount: 3000,
+          from: fun,
+        ),
+      );
+      var j = (await repo.load()).journal;
+      expect(j.movements.map((m) => m.id), ['o', 'e']);
+      expect((j.balance(fun), j.balance(Pocket.unallocated)), (0, 0));
+      await repo.revert(
+        undo: ['e'],
+        closings: [for (final c in corrections) c.before],
+      );
+      j = (await repo.load()).journal;
+      expect((j.balance(fun), j.balance(Pocket.unallocated)), (0, 3000));
+    },
+  );
+
   late BudgetRepository repo;
   setUp(() async => repo = await newRepository());
 

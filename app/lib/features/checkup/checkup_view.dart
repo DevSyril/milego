@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
+import 'package:flutter/foundation.dart';
 
 import '../entry/overspend.dart';
 
@@ -64,6 +65,21 @@ final class CheckupDraft {
 
   int get unallocatedAfter =>
       unallocated + (gap > 0 ? gap : min(0, _drawn - _missing));
+
+  /// Whether the user read other figures than the ones of [other].
+  bool isOutdatedBy(CheckupDraft other) =>
+      gap != other.gap ||
+      unallocated != other.unallocated ||
+      !mapEquals(available, other.available);
+
+  /// The choices already made, unless they no longer fit.
+  CheckupDraft withDrawsOf(CheckupDraft other) {
+    final kept = other.draws.entries.fold(
+      this,
+      (draft, d) => draft.withDraw(d.key, d.value),
+    );
+    return kept.isValid ? kept : this;
+  }
 
   bool isTooMuch(Pocket pocket) =>
       (draws[pocket] ?? 0) > (available[pocket] ?? 0);

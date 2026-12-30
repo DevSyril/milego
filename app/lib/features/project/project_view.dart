@@ -3,9 +3,6 @@ import 'package:budget_storage/budget_storage.dart';
 
 import '../../core/money.dart';
 
-/// Days during which a project without a plan is new, rather than stalled.
-const _newDays = 35;
-
 final class ProjectCard {
   const ProjectCard({
     required this.name,
@@ -103,10 +100,7 @@ ProjectView? projectViewOf(BudgetSnapshot s, Day today) {
       status: forecast.status,
       arrival: forecast.arrival,
       usesPlannedRate: forecast.rate?.isPlanned ?? false,
-      needsPlan:
-          forecast.status == ForecastStatus.stalled &&
-          p.plannedMonthly == 0 &&
-          today.daysSince(p.activeSince) < _newDays,
+      needsPlan: needsPlan(p, s.journal, today),
       percent: (saved * 100 ~/ p.target).clamp(0, 100),
       saved: saved,
       target: p.target,

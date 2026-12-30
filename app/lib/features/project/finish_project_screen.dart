@@ -8,10 +8,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/amount_field.dart';
 import '../../core/bottom_action.dart';
 import '../../core/money.dart';
+import '../../core/navigation.dart';
 import '../../core/saving.dart';
 import '../../core/today.dart';
 import '../../core/undo.dart';
 import '../../data/providers.dart';
+import '../envelopes/move_money_screen.dart';
 
 /// Asks what the project really cost, then closes it.
 class FinishProjectScreen extends ConsumerStatefulWidget {
@@ -93,6 +95,16 @@ class _FinishProjectScreenState extends ConsumerState<FinishProjectScreen> {
                   : null,
               onChanged: (v) => setState(() => _paid = v),
             ),
+            if (left < 0 && s.activeProject?.id == widget.project.id) ...[
+              const SizedBox(height: 16),
+              FilledButton.tonal(
+                onPressed: () => openScreen(
+                  context,
+                  MoveMoneyScreen(to: _pocket, amount: -left),
+                ),
+                child: const Text('Compléter le projet'),
+              ),
+            ],
             if (left > 0) ...[
               const SizedBox(height: 16),
               Text(

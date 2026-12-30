@@ -67,8 +67,18 @@ final class TestApp {
 
   Future<BudgetSnapshot> load() => repository.load();
 
-  /// As if the phone was full.
-  Future<void> failWrites() => _db.customStatement('PRAGMA query_only = ON');
+  /// As if the phone was full: reading still works.
+  Future<void> failWrites() async {
+    for (final table in _db.allTables) {
+      for (final write in ['INSERT', 'UPDATE', 'DELETE']) {
+        final name = table.actualTableName;
+        await _db.customStatement(
+          'CREATE TEMP TRIGGER fail_${name}_$write BEFORE $write ON "$name" '
+          "BEGIN SELECT RAISE(ABORT, 'full'); END",
+        );
+      }
+    }
+  }
 
   /// As if the phone was used again on [day].
   Future<void> goTo(Day day) async {

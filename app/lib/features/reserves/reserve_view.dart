@@ -35,6 +35,9 @@ final class ReserveLine {
     if (isComplete) return 'Prête · ${formatFrancs(saved)}';
     final progress =
         '${formatFrancs(saved)} sur ${formatFrancs(reserve.target)}';
+    if (!isPast && share == 0) {
+      return '$progress · Prochaine part le mois prochain';
+    }
     return isPast
         ? '$progress · Échéance passée'
         : '$progress · ${formatFrancs(share)} par mois';

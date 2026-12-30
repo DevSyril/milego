@@ -55,6 +55,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
       final repository = ref.read(repositoryProvider);
       final movements = receiveIncome(
         income: draft.income,
+        unallocated: s.journal.balance(Pocket.unallocated),
         amounts: draft.amounts,
         on: _on,
         fundsFrom: _forNextMonth

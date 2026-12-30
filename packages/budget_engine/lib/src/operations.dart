@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'affordability.dart';
 import 'challenge.dart';
 import 'day.dart';
@@ -33,13 +35,21 @@ List<Movement> openBudget({
 
 /// Records [income], then sends each of [amounts] to its pocket. Set
 /// [fundsFrom] when the money is meant for a budget month not started yet.
+///
+/// [unallocated] is what the unallocated pocket holds before the income: a
+/// debt has to be filled first.
 List<Movement> receiveIncome({
   required int income,
+  int unallocated = 0,
   required Map<Pocket, int> amounts,
   required Day on,
   Day? fundsFrom,
   required NewId newId,
 }) {
+  if (amounts.values.fold(0, (sum, a) => sum + a) >
+      max(0, income + unallocated)) {
+    throw ArgumentError('More is shared out than what is available');
+  }
   final id = newId();
   return [
     Movement(
@@ -341,6 +351,56 @@ List<Movement> closePeriods({
     current = current.adding([closing]);
   }
   return closings;
+}
+
+/// A closing to rewrite because an expense of its period was forgotten.
+final class ClosingCorrection {
+  const ClosingCorrection(this.before, this.after);
+
+  final Movement before;
+
+  /// Null when the closing has nothing left to move.
+  final Movement? after;
+
+  int get returned => before.amount - (after?.amount ?? 0);
+}
+
+/// What the closings of a period would have been with [expense], which is not
+/// in [journal] yet. The money comes back from where the closing had sent it,
+/// as long as it is still there.
+List<ClosingCorrection> correctClosings(Movement expense, Journal journal) {
+  final closings = journal.movements
+      .where((m) =>
+          m.kind == MovementKind.closing &&
+          m.from == expense.from &&
+          m.date >= expense.date)
+      .toList()
+    ..sort((a, b) => a.date.compareTo(b.date));
+
+  final corrections = <ClosingCorrection>[];
+  final held = <Pocket, int>{};
+  var missing = expense.amount;
+  for (final m in closings) {
+    final to = m.to!;
+    final there = held[to] ??= max(0, journal.balance(to));
+    final returned = min(missing, min(m.amount, there));
+    if (returned == 0) continue;
+    held[to] = there - returned;
+    missing -= returned;
+    corrections.add(ClosingCorrection(
+        m,
+        returned == m.amount
+            ? null
+            : Movement(
+                id: m.id,
+                kind: m.kind,
+                date: m.date,
+                amount: m.amount - returned,
+                from: m.from,
+                to: m.to,
+                operationId: m.operationId)));
+  }
+  return corrections;
 }
 
 Movement _transfer(String id, Pocket from, Pocket to, int amount, Day on,

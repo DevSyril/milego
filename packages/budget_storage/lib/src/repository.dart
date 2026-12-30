@@ -100,6 +100,25 @@ final class BudgetRepository {
     ),
   );
 
+  /// Records an expense, and takes back from the closings of its period what
+  /// they should not have moved.
+  Future<List<ClosingCorrection>> recordExpense(Movement expense) =>
+      _transaction(() async {
+        final corrections = correctClosings(expense, (await load()).journal);
+        for (final c in corrections) {
+          final after = c.after;
+          if (after != null) {
+            await replaceMovement(after);
+          } else {
+            await (_db.delete(
+              _db.movements,
+            )..where((t) => t.id.equals(c.before.id))).go();
+          }
+        }
+        await record([expense]);
+        return corrections;
+      });
+
   /// Creates a whole new budget at once.
   Future<void> startBudget({
     required List<Movement> movements,
@@ -135,7 +154,8 @@ final class BudgetRepository {
 
   /// Takes back a whole user action at once: removes the operations of
   /// [undo], then puts back [restore] and the previous state of [replace],
-  /// [reserve], [project] and [postponed].
+  /// [reserve], [project] and [postponed], the active [challenge], and the
+  /// [closings] an expense had corrected.
   Future<void> revert({
     List<String> undo = const [],
     List<Movement> restore = const [],
@@ -143,15 +163,24 @@ final class BudgetRepository {
     Reserve? reserve,
     Project? project,
     PostponedPurchase? postponed,
+    Challenge? challenge,
+    List<Movement> closings = const [],
   }) => _transaction(() async {
     for (final id in undo) {
       await undoOperation(id);
     }
+    for (final m in closings) {
+      await (_db.delete(_db.movements)..where((t) => t.id.equals(m.id))).go();
+    }
+    await record(closings);
     await record(restore);
     if (replace != null) await replaceMovement(replace);
     if (reserve != null) await saveReserve(reserve);
     if (project != null) await saveProject(project);
     if (postponed != null) await postpone(postponed);
+    if (challenge != null) {
+      await saveChallenge(challenge, ChallengeState.active);
+    }
   });
 
   /// Creates or replaces an active envelope.

@@ -24,24 +24,27 @@ class _ReminderKeeperState extends ConsumerState<ReminderKeeper> {
 
   /// Whether the budget had anything to recall. Null when it just opened.
   bool? _hadReminders;
+
+  /// Whether the permission is still to be asked.
+  bool _mustAsk = false;
   Future<void> _last = Future.value();
 
   void _sync() {
     final s = ref.read(snapshotProvider).value;
     if (s == null) return;
     final reminders = remindersOf(s, ref.read(clockProvider)());
-    final isFirst = _hadReminders == false && reminders.isNotEmpty;
+    if (_hadReminders == false && reminders.isNotEmpty) _mustAsk = true;
+    if (reminders.isEmpty) _mustAsk = false;
     _hadReminders = reminders.isNotEmpty;
     final scheduler = ref.read(reminderSchedulerProvider);
     // One at a time, or an old list could land after a new one.
-    _last = _last.then((_) => _send(scheduler, reminders, ask: isFirst));
+    _last = _last.then((_) => _send(scheduler, reminders));
   }
 
   Future<void> _send(
     ReminderScheduler scheduler,
-    List<Reminder> reminders, {
-    required bool ask,
-  }) async {
+    List<Reminder> reminders,
+  ) async {
     // The budget matters more than its reminders, which the app shows too.
     try {
       if (!listEquals(reminders, _planned)) {
@@ -49,7 +52,10 @@ class _ReminderKeeperState extends ConsumerState<ReminderKeeper> {
         await scheduler.replaceAll(reminders);
         _planned = reminders;
       }
-      if (ask) await scheduler.askPermission();
+      if (_mustAsk) {
+        await scheduler.askPermission();
+        _mustAsk = false;
+      }
     } on Object {
       return;
     }

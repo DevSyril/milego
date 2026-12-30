@@ -39,7 +39,10 @@ AffordAnswer affordAnswerOf(
     today: today,
     startDay: startDay,
   );
-  final int overWeek = max(0, plan.fromEnvelope - max(0, availableIn(s, e, today)));
+  final int overWeek = max(
+    0,
+    plan.fromEnvelope - max(0, availableIn(s, e, today)),
+  );
   final fromProject = formatFrancs(plan.fromProject);
   final sources = [
     if (plan.fromUnallocated > 0)

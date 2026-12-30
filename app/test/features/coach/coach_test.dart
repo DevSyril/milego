@@ -242,6 +242,17 @@ void main() {
       expect(find.textContaining('économisés'), findsNothing);
     });
 
+    testWidgets('annuler le versement rend aussi le bilan', (tester) async {
+      final p = project(createdOn: Day(2027, 4, 1));
+      final app = await open(tester, over(3500, project: p), today: monday);
+      await app.tapText('Verser 1${nb}500${nb}F au projet');
+      await app.tapText('Annuler');
+      final s = await app.load();
+      expect(s.journal.balance(p.pocket), 0);
+      expect(s.activeChallenge, isNotNull);
+      expect(find.text('1${nb}500${nb}F économisés'), findsOneWidget);
+    });
+
     testWidgets('trois semaines plus tard, enveloppe presque vide', (
       tester,
     ) async {

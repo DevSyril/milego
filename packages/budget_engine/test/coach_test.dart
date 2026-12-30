@@ -279,4 +279,17 @@ void main() {
     final advice = on(Day(2027, 4, 27), late).single;
     expect((advice.rule, advice.amount), (AdviceRule.likelyLeftover, 2000));
   });
+
+  test('projet neuf sans cotisation prévue : le coach se tait 35 jours', () {
+    final p = Project(
+        id: 'p',
+        name: 'p',
+        target: 100000,
+        plannedMonthly: 0,
+        createdOn: Day(2027, 4, 1));
+    expect(evaluate([], Day(2027, 4, 1), project: p), isEmpty);
+    expect(evaluate([], Day(2027, 5, 5), project: p), isEmpty);
+    expect(rules(evaluate([], Day(2027, 5, 6), project: p)),
+        [AdviceRule.stalledProject]);
+  });
 }

@@ -263,4 +263,40 @@ void main() {
     await app.tapText('il manque 2\u202F000\u202FF');
     expect(find.text('Les semaines suivantes seront réduites'), findsOneWidget);
   });
+
+  testWidgets('dépense oubliée du mois dernier', (tester) async {
+    final swept = envelope(
+      'fun',
+      name: 'Loisirs',
+      leftover: Leftover.toUnallocated,
+    );
+    final app = await pumpApp(
+      tester,
+      today: Day(2027, 5, 1),
+      size: const Size(360, 1000),
+      snapshot: BudgetSnapshot(
+        envelopes: [swept],
+        journal: journalWith(held: {swept.pocket: 5000}),
+        settings: BudgetSettings(closedThrough: Day(2027, 4, 29)),
+      ),
+    );
+    expect((await app.load()).journal.balance(Pocket.unallocated), 5000);
+    await openEntry(app);
+    await app.type('3000');
+    await app.tapText('Détails');
+    await app.tapText('Hier');
+    await app.tapText('Loisirs');
+    expect(find.textContaining("D'où vient"), findsNothing);
+    expect(
+      find.textContaining('3\u202F000\u202FF sont revenus de À répartir.'),
+      findsOneWidget,
+    );
+    var j = (await app.load()).journal;
+    expect(j.balance(swept.pocket), 0);
+    expect(j.balance(Pocket.unallocated), 2000);
+    await app.tapText('Annuler');
+    j = (await app.load()).journal;
+    expect(j.balance(swept.pocket), 0);
+    expect(j.balance(Pocket.unallocated), 5000);
+  });
 }

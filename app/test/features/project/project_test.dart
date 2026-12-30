@@ -293,4 +293,33 @@ void main() {
     await app.back();
     expect(find.text('Cotiser'), findsOneWidget);
   });
+
+  testWidgets('terminer un projet plus cher que prévu', (tester) async {
+    final p = project(target: 60000);
+    final app = await open(tester, budget(p, saved: 60000, unallocated: 15000));
+    await app.tapText('Terminer le projet');
+    await fill(app, 'Prix payé', '70000');
+    await app.tapText('Compléter le projet');
+    expect(find.text('10${nb}000'), findsOneWidget);
+    await app.tapText('Déplacer');
+    await app.tapText('Terminer');
+    final s = await app.load();
+    expect(s.journal.total, 5000);
+    expect(s.projects.single.status, ProjectStatus.completed);
+  });
+
+  testWidgets('double appui sur Terminer', (tester) async {
+    final app = await open(tester, budget(project(), saved: 60000));
+    await app.tapText('Terminer le projet');
+    await tester.tap(find.text('Terminer'));
+    await tester.tap(find.text('Terminer'));
+    await tester.pumpAndSettle();
+    expect((await app.load()).journal.total, 0);
+  });
+
+  testWidgets('sans cotisation prévue, le coach se tait', (tester) async {
+    final p = project(monthly: 0, createdOn: testDay);
+    await pumpApp(tester, snapshot: budget(p));
+    expect(find.textContaining('attend ta prochaine'), findsNothing);
+  });
 }

@@ -165,4 +165,49 @@ void main() {
     await app.goTo(testDay.addDays(1));
     expect(app.reminders.calls.last, hasLength(2));
   });
+
+  test('un rappel qui vient de passer est gardé une heure', () {
+    final s = budget(reserves: [reserve(Day(2027, 4, 11))]);
+    bool kept(int hour, int minute) =>
+        remindersOf(s, DateTime(2027, 4, 10, hour, minute)).isNotEmpty;
+    expect(kept(9, 2), isTrue);
+    expect(kept(10, 0), isFalse);
+  });
+
+  test('un numéro reste le même quand les autres rappels passent', () {
+    final s = budget(reserves: [reserve(Day(2027, 4, 20))]);
+    final all = remindersOf(s, now);
+    final later = remindersOf(s, DateTime(2027, 4, 15));
+    expect(later.single.id, all.last.id);
+  });
+
+  test('programmer : garde ce qui est en retard, oublie le reste', () {
+    Reminder at(int id, int hour) => Reminder(
+      id: id,
+      at: DateTime(2027, 4, 10, hour),
+      title: '$id',
+      body: '',
+    );
+    final changes = planChanges(
+      [at(1, 9), at(2, 18)],
+      pending: {1, 7},
+      now: DateTime(2027, 4, 10, 9, 2),
+    );
+    expect(changes.cancel, {7});
+    expect(changes.schedule.map((r) => r.id), [2]);
+  });
+
+  testWidgets('permission demandée après une première panne', (tester) async {
+    final app = await pumpApp(tester, snapshot: budget());
+    app.reminders.fails = true;
+    await app.repository.saveReserve(reserve(Day(2027, 4, 20)));
+    await tester.pumpAndSettle();
+    app.reminders
+      ..fails = false
+      ..asked = 0;
+    await app.goTo(testDay.addDays(1));
+    expect(app.reminders.asked, 1);
+    await app.goTo(testDay.addDays(2));
+    expect(app.reminders.asked, 1);
+  });
 }

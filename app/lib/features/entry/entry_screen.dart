@@ -10,19 +10,27 @@ import '../../core/navigation.dart';
 import '../../core/saving.dart';
 import '../../core/today.dart';
 import '../../core/undo.dart';
+import '../../data/names.dart';
 import '../../data/providers.dart';
 import 'entry_order.dart';
 import 'overspend.dart';
 import 'overspend_sheet.dart';
 
+/// What the entry screen saved.
+typedef SavedExpense = ({
+  Movement expense,
+  List<ClosingCorrection> corrections,
+});
+
 /// Opens the entry screen, then shows what the expense changed.
 Future<void> enterExpense(BuildContext context, {Movement? editing}) async {
   final container = ProviderScope.containerOf(context, listen: false);
-  final saved = await openScreen<Movement>(
+  final result = await openScreen<SavedExpense>(
     context,
     EntryScreen(editing: editing),
   );
-  if (saved == null || !context.mounted) return;
+  if (result == null || !context.mounted) return;
+  final (expense: saved, :corrections) = result;
 
   final repository = container.read(repositoryProvider);
   final today = container.read(todayProvider);
@@ -37,12 +45,23 @@ Future<void> enterExpense(BuildContext context, {Movement? editing}) async {
   }
   showUndo(
     context,
-    expenseEffect(s, envelope, today),
+    [
+      if (corrections.isNotEmpty) returnedText(s, corrections),
+      expenseEffect(s, envelope, today),
+    ].join(' '),
     () => repository.revert(
       undo: [...covers, if (editing == null) saved.operationId],
       replace: editing,
+      closings: [for (final c in corrections) c.before],
     ),
   );
+}
+
+/// Where the money of an expense forgotten in an ended period came from.
+String returnedText(BudgetSnapshot s, List<ClosingCorrection> corrections) {
+  final total = corrections.fold(0, (sum, c) => sum + c.returned);
+  final sources = {for (final c in corrections) pocketName(s, c.before.to!)};
+  return '${formatFrancs(total)} sont revenus de ${sources.join(' et ')}.';
 }
 
 /// What is left after an expense, in one sentence.
@@ -109,16 +128,18 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
         );
       }
       if (!mounted) return;
-      final saved = await trySaving(
-        context,
-        () => editing == null
-            ? repository.record([movement])
-            : repository.replaceMovement(movement),
-      );
+      var corrections = const <ClosingCorrection>[];
+      final saved = await trySaving(context, () async {
+        if (editing == null) {
+          corrections = await repository.recordExpense(movement);
+        } else {
+          await repository.replaceMovement(movement);
+        }
+      });
       if (!mounted) return;
       if (saved) {
         // Stays blocked: the screen is closing.
-        Navigator.pop(context, movement);
+        Navigator.pop(context, (expense: movement, corrections: corrections));
       } else {
         setState(() => _saving = false);
       }
