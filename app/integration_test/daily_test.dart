@@ -58,6 +58,13 @@ void main() {
       ),
     );
 
+    Future<void> close() async {
+      // Periods are closed behind the screen: let that end first.
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    }
+
     await openApp();
     await until(find.text("Combien d'argent as-tu aujourd'hui ?"));
     await fill('Argent disponible', '60000');
@@ -88,13 +95,11 @@ void main() {
     await tap(find.text('Confirmer'));
     await until(find.text('Arrivée estimée'));
 
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 1));
+    await close();
     await openApp();
     await until(find.text('Arrivée estimée'));
 
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 1));
+    await close();
     final ready = await launch(file: file, keys: keys) as LaunchReady;
     final s = await ready.repository.load();
     expect(s.journal.total, 60000 - 5000 + 20000);
