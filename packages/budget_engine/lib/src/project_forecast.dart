@@ -10,9 +10,12 @@ const _windowMonths = 3;
 
 /// An exact saving pace: [amount] francs every [days] days.
 final class Rate {
-  const Rate(this.amount, this.days);
+  const Rate(this.amount, this.days, {this.isPlanned = false});
   final int amount;
   final int days;
+
+  /// Based on the planned contribution instead of real ones.
+  final bool isPlanned;
 
   /// Days needed to save [target], rounded up.
   int daysFor(int target) => (target * days + amount - 1) ~/ amount;
@@ -83,8 +86,9 @@ Rate? _rateOf(Project p, Journal j, Day today) {
   final saved = contributions
       .where((m) => m.date > start)
       .fold(0, (sum, m) => sum + m.amount);
-  final planned =
-      p.plannedMonthly > 0 ? Rate(p.plannedMonthly, _plannedRateDays) : null;
+  final planned = p.plannedMonthly > 0
+      ? Rate(p.plannedMonthly, _plannedRateDays, isPlanned: true)
+      : null;
 
   // Too few contributions to measure a steady pace before three months.
   final isRecent = p.createdOn > windowStart;
