@@ -1,7 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Made by hand, never in Git: see docs/testeurs.md.
+val keyFile = rootProject.file("key.properties")
+val keyProperties = Properties().apply {
+    if (keyFile.exists()) keyFile.inputStream().use { load(it) }
 }
 
 android {
@@ -31,6 +39,17 @@ android {
         manifestPlaceholders["appName"] = "Milego"
     }
 
+    signingConfigs {
+        if (keyFile.exists()) {
+            create("release") {
+                storeFile = file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         // Lives next to the real app: tests uninstall what they run.
         debug {
@@ -44,9 +63,11 @@ android {
                 applicationIdSuffix = ".dev"
                 manifestPlaceholders["appName"] = "Milego dev"
             }
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // The key of this PC keeps `flutter run --release` working, but its
+            // version name says that it is not for the testers.
+            signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug")
+            if (!keyFile.exists()) versionNameSuffix = "-essai"
         }
     }
 }
