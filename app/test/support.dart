@@ -92,7 +92,10 @@ Future<TestApp> pumpApp(
   addTearDown(tester.platformDispatcher.clearAllTestValues);
 
   final db = BudgetDatabase(
-    DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true),
+    DatabaseConnection(
+      NativeDatabase.memory(),
+      closeStreamsSynchronously: true,
+    ),
   );
   addTearDown(db.close);
   final repository = BudgetRepository(db);

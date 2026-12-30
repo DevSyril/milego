@@ -6,18 +6,29 @@ import 'models.dart';
 
 typedef NewId = String Function();
 
-/// The money available on the first day.
-List<Movement> openBudget(
-        {required int available, required Day on, required NewId newId}) =>
-    [
-      if (available != 0)
-        Movement(
-            id: newId(),
-            kind: MovementKind.opening,
-            date: on,
-            amount: available,
-            to: Pocket.unallocated),
-    ];
+/// The money available on the first day, with [amounts] shared out like an
+/// income.
+List<Movement> openBudget({
+  required int available,
+  Map<Pocket, int> amounts = const {},
+  required Day on,
+  required NewId newId,
+}) {
+  if (amounts.values.fold(0, (sum, a) => sum + a) > available) {
+    throw ArgumentError('More is shared out than what is available');
+  }
+  if (available == 0) return [];
+  final id = newId();
+  return [
+    Movement(
+        id: id,
+        kind: MovementKind.opening,
+        date: on,
+        amount: available,
+        to: Pocket.unallocated),
+    ..._allocate(amounts, on, null, id, newId),
+  ];
+}
 
 /// Records [income], then sends each of [amounts] to its pocket. Set
 /// [fundsFrom] when the money is meant for a budget month not started yet.
@@ -36,19 +47,25 @@ List<Movement> receiveIncome({
         date: on,
         amount: income,
         to: Pocket.unallocated),
-    for (final MapEntry(key: pocket, value: amount) in amounts.entries)
-      if (amount != 0)
-        Movement(
-            id: newId(),
-            kind: MovementKind.allocation,
-            date: on,
-            fundsFrom: fundsFrom,
-            amount: amount,
-            from: Pocket.unallocated,
-            to: pocket,
-            operationId: id),
+    ..._allocate(amounts, on, fundsFrom, id, newId),
   ];
 }
+
+Iterable<Movement> _allocate(Map<Pocket, int> amounts, Day on, Day? fundsFrom,
+        String operationId, NewId newId) =>
+    [
+      for (final MapEntry(key: pocket, value: amount) in amounts.entries)
+        if (amount != 0)
+          Movement(
+              id: newId(),
+              kind: MovementKind.allocation,
+              date: on,
+              fundsFrom: fundsFrom,
+              amount: amount,
+              from: Pocket.unallocated,
+              to: pocket,
+              operationId: operationId),
+    ];
 
 /// Records an expense. The pocket may become negative until it is covered.
 List<Movement> spend({

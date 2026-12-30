@@ -315,4 +315,31 @@ void main() {
       expect(() => pay(90001), throwsArgumentError);
     });
   });
+
+  group('openBudget avec répartition', () {
+    var n = 0;
+    String newId() => 'o${n++}';
+    final rent = Pocket.envelope('rent');
+    test('une ouverture et ses versements forment une opération', () {
+      final j = Journal(openBudget(
+          available: 100000,
+          amounts: {rent: 40000},
+          on: Day(2027, 4, 1),
+          newId: newId));
+      expect(j.movements.map((m) => m.kind),
+          [MovementKind.opening, MovementKind.allocation]);
+      expect(j.movements.map((m) => m.operationId).toSet(), hasLength(1));
+      expect(j.balance(Pocket.unallocated), 60000);
+      expect(j.balance(rent), 40000);
+    });
+    test('refuse de répartir plus que le disponible', () {
+      expect(
+          () => openBudget(
+              available: 100,
+              amounts: {rent: 101},
+              on: Day(2027, 4, 1),
+              newId: newId),
+          throwsArgumentError);
+    });
+  });
 }

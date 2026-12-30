@@ -92,6 +92,19 @@ final class BudgetRepository {
     ),
   );
 
+  /// Creates a whole new budget at once.
+  Future<void> startBudget({
+    required List<Movement> movements,
+    required List<Envelope> envelopes,
+    Project? project,
+  }) => _transaction(() async {
+    await _db.batch((b) {
+      b.insertAll(_db.movements, movements.map(movementRow));
+      b.insertAll(_db.envelopes, envelopes.map(envelopeRow));
+    });
+    if (project != null) await saveProject(project);
+  });
+
   Future<void> replaceMovement(Movement m) => _transaction(() async {
     final changed = await (_db.update(
       _db.movements,

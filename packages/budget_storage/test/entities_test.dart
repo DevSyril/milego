@@ -230,4 +230,27 @@ void main() {
     await expectLater(repo.setStartDay(0), throwsArgumentError);
     await expectLater(repo.setStartDay(32), throwsArgumentError);
   });
+
+  test('le démarrage s\'enregistre en entier ou pas du tout', () async {
+    final repo = await newRepository();
+    final day = Day(2027, 4, 1);
+    Envelope e(String id) =>
+        Envelope(id: id, name: id, position: 0, createdOn: day);
+    final opening = Movement(
+      id: 'start',
+      kind: MovementKind.opening,
+      date: day,
+      amount: 100,
+      to: Pocket.unallocated,
+    );
+    await expectLater(
+      repo.startBudget(movements: [opening], envelopes: [e('a'), e('a')]),
+      throwsA(isA<DatabaseException>()),
+    );
+    expect((await repo.load()).journal.movements, isEmpty);
+    await repo.startBudget(movements: [opening], envelopes: [e('a'), e('b')]);
+    final s = await repo.load();
+    expect(s.envelopes, hasLength(2));
+    expect(s.journal.total, 100);
+  });
 }

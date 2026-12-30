@@ -6,6 +6,7 @@ import 'core/theme.dart';
 import 'data/launcher.dart';
 import 'data/period_keeper.dart';
 import 'data/providers.dart';
+import 'features/home/home_screen.dart';
 import 'features/setup/recovery_screen.dart';
 import 'features/setup/setup_screen.dart';
 
@@ -57,7 +58,7 @@ class BudgetGate extends ConsumerWidget {
         AsyncValue(:final value?) =>
           _isEmpty(value)
               ? const SetupScreen()
-              : const PeriodKeeper(child: Scaffold()),
+              : const PeriodKeeper(child: HomeScreen()),
         AsyncValue(hasError: true) => const RecoveryScreen(canStartOver: false),
         _ => const _Opening(),
       };
