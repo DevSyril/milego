@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/navigation.dart';
+import '../../core/saving.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
 import '../home/home_screen.dart';
@@ -26,7 +27,8 @@ class EnvelopesScreen extends ConsumerWidget {
         onReorderItem: (from, to) {
           final ids = [for (final l in lines) l.envelope.id];
           ids.insert(to, ids.removeAt(from));
-          ref.read(repositoryProvider).reorderEnvelopes(ids);
+          final repository = ref.read(repositoryProvider);
+          trySaving(context, () => repository.reorderEnvelopes(ids));
         },
         itemBuilder: (context, i) => Row(
           key: ValueKey(lines[i].envelope.id),

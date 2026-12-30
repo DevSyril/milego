@@ -6,12 +6,16 @@ import 'models.dart';
 
 /// What the envelope holds, without the money allocated for a later month.
 /// Negative when it is overspent, even if later money is already there.
-int envelopeSpendable(Envelope e, Journal j, Day today, int startDay) {
-  final pocket = e.pocket;
-  final horizon = budgetMonthOf(_anchor(e, today), startDay).end;
+int envelopeSpendable(Envelope e, Journal j, Day today, int startDay) =>
+    _split(e.pocket, j, today, budgetMonthOf(_anchor(e, today), startDay).end)
+        .free;
+
+/// Splits what [pocket] holds on [day] between money usable until [horizon]
+/// and money allocated for later.
+({int free, int held}) _split(Pocket pocket, Journal j, Day day, Day horizon) {
   final movements = [
     for (final (i, m) in j.movements.indexed)
-      if ((m.from == pocket || m.to == pocket) && m.date <= today) (i, m),
+      if ((m.from == pocket || m.to == pocket) && m.date <= day) (i, m),
   ]..sort((a, b) {
       final byDate = a.$2.date.compareTo(b.$2.date);
       return byDate != 0 ? byDate : a.$1.compareTo(b.$1);
@@ -36,7 +40,7 @@ int envelopeSpendable(Envelope e, Journal j, Day today, int startDay) {
       free -= m.amount - fromHeld;
     }
   }
-  return free;
+  return (free: free, held: held);
 }
 
 /// What is left for the current period, negative when it is overspent.
@@ -68,13 +72,25 @@ int envelopeAvailable(Envelope e, Journal j, Day today, int startDay) {
 /// The amount is per month, or per week for a weekly envelope.
 int fixedFundingDue(
     Envelope e, int amount, Journal j, Day today, Period month) {
-  if (e.period == EnvelopePeriod.month) {
-    return max(0, amount - max(0, j.funded(e.pocket, month)));
-  }
-  final paid = j.received(e.pocket, month, const {MovementKind.allocation});
   final weeks = _weeksOf(e, month);
+  final lost = _lostEarlyFunding(e, j, month, weeks);
+  if (e.period == EnvelopePeriod.month) {
+    return max(0, amount - max(0, j.funded(e.pocket, month) - lost));
+  }
+  final paid =
+      j.received(e.pocket, month, const {MovementKind.allocation}) - lost;
   final remaining = weeks.where((w) => w.end >= today).length;
   return max(0, min(amount * weeks.length - paid, amount * remaining));
+}
+
+/// Money allocated in advance for [month], then moved elsewhere before the
+/// month started: it no longer funds anything.
+int _lostEarlyFunding(Envelope e, Journal j, Period month, List<Period> weeks) {
+  final isWeekly = e.period == EnvelopePeriod.week && weeks.isNotEmpty;
+  final eve = (isWeekly ? weeks.first.start : month.start).addDays(-1);
+  final horizon = month.start.addDays(-1);
+  final early = j.heldAfter(e.pocket, horizon, asOf: eve);
+  return early - _split(e.pocket, j, eve, horizon).held;
 }
 
 /// A week belongs to the month of its Monday, or of the creation day for the

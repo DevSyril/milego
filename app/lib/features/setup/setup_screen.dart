@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/amount_field.dart';
 import '../../core/bottom_action.dart';
+import '../../core/saving.dart';
 import '../../core/money.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
@@ -50,18 +51,21 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     final plan = _plan!;
     try {
       // Replaced by the home screen as soon as the budget exists.
-      await ref
-          .read(repositoryProvider)
-          .startBudget(
-            movements: openBudget(
-              available: plan.available,
-              amounts: plan.amounts,
-              on: ref.read(todayProvider),
-              newId: ref.read(newIdProvider),
+      await trySaving(
+        context,
+        () => ref
+            .read(repositoryProvider)
+            .startBudget(
+              movements: openBudget(
+                available: plan.available,
+                amounts: plan.amounts,
+                on: ref.read(todayProvider),
+                newId: ref.read(newIdProvider),
+              ),
+              envelopes: plan.envelopes,
+              project: plan.project,
             ),
-            envelopes: plan.envelopes,
-            project: plan.project,
-          );
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }

@@ -177,4 +177,45 @@ void main() {
     await app.tapText('Déplacer');
     expect((await app.load()).journal.balance(fun.pocket), 400);
   });
+
+  testWidgets('prendre l\'argent du mois suivant est signalé', (tester) async {
+    final app = await pumpApp(
+      tester,
+      today: Day(2027, 4, 30),
+      snapshot: BudgetSnapshot(
+        envelopes: [fun],
+        journal: Journal([
+          movement(MovementKind.opening, 40000, to: Pocket.unallocated),
+          Movement(
+            id: 'may',
+            kind: MovementKind.allocation,
+            date: Day(2027, 4, 29),
+            fundsFrom: Day(2027, 5, 1),
+            amount: 40000,
+            from: Pocket.unallocated,
+            to: fun.pocket,
+          ),
+        ]),
+      ),
+    );
+    await app.tapText('Loisirs');
+    await app.tapText("Déplacer de l'argent");
+    await fill(app, 'Montant', '15000');
+    expect(
+      find.text('Dont 15${nb}000${nb}F prévus pour le mois suivant'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('changer de période efface le montant', (tester) async {
+    final app = await open(tester);
+    await app.tapText('Nouvelle enveloppe');
+    await fill(app, 'Nom', 'Zem');
+    await fill(app, 'Montant par mois', '40000');
+    await app.tapText("Plus d'options");
+    await app.tapText('Par semaine');
+    expect(find.text('40${nb}000'), findsNothing);
+    await app.tapText('Enregistrer');
+    expect((await app.load()).envelopes.last.funding, isA<NoFunding>());
+  });
 }

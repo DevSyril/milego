@@ -122,6 +122,26 @@ void main() {
     expect(s.journal.total, 5000);
     expect(watch.elapsedMilliseconds, lessThan(500));
   });
+
+  test('revenir en arrière est tout ou rien', () async {
+    final repo = await newRepository();
+    Movement income(String id, int amount) => Movement(
+      id: id,
+      kind: MovementKind.income,
+      date: Day(2027, 4, 1),
+      amount: amount,
+      to: Pocket.unallocated,
+    );
+    await repo.record([income('a', 1), income('b', 2), income('c', 4)]);
+    await repo.revert(
+      undo: ['a'],
+      restore: [income('d', 8)],
+      replace: income('b', 16),
+    );
+    expect((await repo.load()).journal.total, 28);
+    await expectLater(repo.revert(undo: ['b', 'nope']), throwsArgumentError);
+    expect((await repo.load()).journal.total, 28);
+  });
 }
 
 Future<void> pumpUntil(bool Function() ready) async {

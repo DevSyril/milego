@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/amount_field.dart';
 import '../../core/bottom_action.dart';
 import '../../core/money.dart';
+import '../../core/saving.dart';
 import '../../core/today.dart';
 import '../../core/undo.dart';
 import '../../data/names.dart';
@@ -99,8 +100,11 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
               newId: newId,
             );
       final repository = ref.read(repositoryProvider);
-      await repository.record(movements);
-      if (!mounted) return;
+      final saved = await trySaving(
+        context,
+        () => repository.record(movements),
+      );
+      if (!saved || !mounted) return;
       showUndo(
         context,
         '${formatFrancs(_amount)} : ${pocketName(s, from)} → '
@@ -111,6 +115,18 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// Warns when the amount includes money meant for later.
+  String? _laterShare(BudgetSnapshot s, Pocket from, Day today) {
+    final e = s.envelopes.where((e) => e.pocket == from).firstOrNull;
+    if (e == null) return null;
+    final int share = _amount - max(0, availableIn(s, e, today));
+    if (share <= 0) return null;
+    final when = e.period == EnvelopePeriod.week
+        ? 'les semaines suivantes'
+        : 'le mois suivant';
+    return 'Dont ${formatFrancs(share)} prévus pour $when';
   }
 
   Widget _picker(
@@ -158,6 +174,7 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
     final to = _to == from ? null : _to;
     final held = from == null ? 0 : s.journal.balance(from);
     final tooMuch = from != null && _amount > held;
+    final later = from == null ? null : _laterShare(s, from, today);
     final canMove =
         from != null && to != null && _amount > 0 && !tooMuch && !_saving;
 
@@ -183,6 +200,10 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
                     : null,
                 onChanged: (v) => setState(() => _amount = v),
               ),
+              if (later case final text? when !tooMuch) ...[
+                const SizedBox(height: 12),
+                Text(text, style: Theme.of(context).textTheme.bodyLarge),
+              ],
               if (from?.kind == PocketKind.project &&
                   _amount > 0 &&
                   !tooMuch) ...[

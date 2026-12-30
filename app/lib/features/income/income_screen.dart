@@ -7,6 +7,7 @@ import '../../core/amount_field.dart';
 import '../../core/bottom_action.dart';
 import '../../core/dates.dart';
 import '../../core/money.dart';
+import '../../core/saving.dart';
 import '../../core/today.dart';
 import '../../core/undo.dart';
 import '../../data/names.dart';
@@ -61,8 +62,15 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
             : null,
         newId: ref.read(newIdProvider),
       );
-      await repository.record(movements);
+      final saved = await trySaving(
+        context,
+        () => repository.record(movements),
+      );
       if (!mounted) return;
+      if (!saved) {
+        setState(() => _saving = false);
+        return;
+      }
       showUndo(
         context,
         '${formatFrancs(draft.income)} reçus et répartis.',
@@ -176,7 +184,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
             ),
           ],
         )
-      else
+      else ...[
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           spacing: 12,
@@ -188,6 +196,9 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
             ),
           ],
         ),
+        if (draft.unallocatedAfter < 0)
+          const Text('Ce revenu réduit le manque, sans le combler.'),
+      ],
     ];
   }
 }

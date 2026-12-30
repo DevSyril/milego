@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/amount_field.dart';
 import '../../core/bottom_action.dart';
+import '../../core/saving.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
 
@@ -53,35 +54,53 @@ class _EnvelopeFormState extends ConsumerState<EnvelopeForm> {
     final editing = widget.editing;
     final positions = s.envelopes.map((e) => e.position);
     try {
-      await ref
-          .read(repositoryProvider)
-          .saveEnvelope(
-            Envelope(
-              id: editing?.id ?? ref.read(newIdProvider)(),
-              name: _name.trim(),
-              position:
-                  editing?.position ??
-                  positions.fold(-1, (int max, p) => p > max ? p : max) + 1,
-              createdOn: editing?.createdOn ?? ref.read(todayProvider),
-              essential: _essential,
-              type: _type,
-              // A single payment has no weekly pace.
-              period: _type == EnvelopeType.singlePayment
-                  ? EnvelopePeriod.month
-                  : _period,
-              leftover: _leftover,
-              funding: _usesPercent
-                  ? PercentFunding(_percent)
-                  : _amount > 0
-                  ? FixedFunding(_amount)
-                  : null,
+      final saved = await trySaving(
+        context,
+        () => ref
+            .read(repositoryProvider)
+            .saveEnvelope(
+              Envelope(
+                id: editing?.id ?? ref.read(newIdProvider)(),
+                name: _name.trim(),
+                position:
+                    editing?.position ??
+                    positions.fold(-1, (int max, p) => p > max ? p : max) + 1,
+                createdOn: editing?.createdOn ?? ref.read(todayProvider),
+                essential: _essential,
+                type: _type,
+                // A single payment has no weekly pace.
+                period: _type == EnvelopeType.singlePayment
+                    ? EnvelopePeriod.month
+                    : _period,
+                leftover: _leftover,
+                funding: _usesPercent
+                    ? PercentFunding(_percent)
+                    : _amount > 0
+                    ? FixedFunding(_amount)
+                    : null,
+              ),
             ),
-          );
-      if (mounted) Navigator.pop(context);
+      );
+      if (!mounted) return;
+      if (saved) {
+        Navigator.pop(context);
+      } else {
+        setState(() => _saving = false);
+      }
     } catch (_) {
       if (mounted) setState(() => _saving = false);
       rethrow;
     }
+  }
+
+  bool get _isWeekly =>
+      _type == EnvelopeType.daily && _period == EnvelopePeriod.week;
+
+  /// An amount per month means nothing per week: it has to be typed again.
+  void _change(VoidCallback change) {
+    final wasWeekly = _isWeekly;
+    change();
+    if (_isWeekly != wasWeekly) _amount = 0;
   }
 
   Widget _choices<T>(
@@ -105,8 +124,7 @@ class _EnvelopeFormState extends ConsumerState<EnvelopeForm> {
     final s = ref.watch(snapshotProvider).value ?? BudgetSnapshot.empty;
     final left = percentLeft(s, except: widget.editing?.id);
     final percentIsValid = _percent >= 1 && _percent <= left;
-    final weekly =
-        _type == EnvelopeType.daily && _period == EnvelopePeriod.week;
+    final weekly = _isWeekly;
     final canSave =
         _name.trim().isNotEmpty &&
         (!_usesPercent || percentIsValid) &&
@@ -144,12 +162,12 @@ class _EnvelopeFormState extends ConsumerState<EnvelopeForm> {
                 EnvelopeType.singlePayment: 'Paiement unique',
               },
               _type,
-              (v) => _type = v,
+              (v) => _change(() => _type = v),
             ),
             gap,
             if (!_usesPercent)
               AmountField(
-                key: const ValueKey('amount'),
+                key: ValueKey(weekly),
                 label: weekly ? 'Montant par semaine' : 'Montant par mois',
                 initial: _amount,
                 onChanged: (v) => _amount = v,
@@ -210,7 +228,7 @@ class _EnvelopeFormState extends ConsumerState<EnvelopeForm> {
                     EnvelopePeriod.week: 'Par semaine',
                   },
                   _period,
-                  (v) => _period = v,
+                  (v) => _change(() => _period = v),
                 ),
               ],
               gap,

@@ -1,7 +1,7 @@
 import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show TextField;
+import 'package:material_ui/material_ui.dart' show Size, TextField;
 import 'package:milego/features/entry/entry_order.dart';
 import 'package:milego/features/entry/entry_screen.dart';
 import 'package:milego/features/entry/overspend.dart';
@@ -148,5 +148,73 @@ void main() {
     await app.tapText('Loisirs');
     expect(find.textContaining('Il manque'), findsOneWidget);
     await app.tapText('Plus tard');
+  });
+
+  group('annuler défait aussi la couverture', () {
+    testWidgets('partielle', (tester) async {
+      final app = await pumpApp(tester, snapshot: budget(unallocated: 500));
+      await openEntry(app);
+      await app.type('5000');
+      await app.tapText('Loisirs');
+      await app.tapText('Prendre 500\u202FF');
+      await app.tapText('Plus tard');
+      await app.tapText('Annuler');
+      final j = (await app.load()).journal;
+      expect(j.balance(fun.pocket), 3000);
+      expect(j.balance(Pocket.unallocated), 500);
+    });
+
+    testWidgets('totale', (tester) async {
+      final app = await pumpApp(tester, snapshot: budget(unallocated: 9000));
+      await openEntry(app);
+      await app.type('5000');
+      await app.tapText('Loisirs');
+      await app.tap(find.text('Prendre 2\u202F000\u202FF').first);
+      expect(find.textContaining('Loisirs : il reste 0'), findsOneWidget);
+      await app.tapText('Annuler');
+      final j = (await app.load()).journal;
+      expect(j.balance(fun.pocket), 3000);
+      expect(j.balance(Pocket.unallocated), 9000);
+    });
+
+    testWidgets('plus tard, depuis l\'accueil : ancien message retiré', (
+      tester,
+    ) async {
+      final app = await pumpApp(
+        tester,
+        snapshot: budget(),
+        size: const Size(360, 900),
+      );
+      await openEntry(app);
+      await app.type('5000');
+      await app.tapText('Loisirs');
+      await app.tapText('Plus tard');
+      await app.tapText('il manque 2\u202F000\u202FF');
+      await app.tap(find.text('Prendre 2\u202F000\u202FF').first);
+      expect(find.text('Annuler'), findsNothing);
+    });
+  });
+
+  testWidgets('deux dépenses de suite à 200 %', (tester) async {
+    final app = await pumpApp(tester, snapshot: budget(), textScale: 2);
+    await openEntry(app);
+    await app.type('100');
+    await app.tapText('Alimentation');
+    expect(find.text('Annuler'), findsOneWidget);
+    await openEntry(app);
+    expect(find.text('Annuler'), findsNothing);
+    await app.type('200');
+    await app.tapText('Alimentation');
+    expect((await app.load()).journal.balance(food.pocket), 29700);
+  });
+
+  testWidgets('un échec est dit, sans fermer l\'écran', (tester) async {
+    final app = await pumpApp(tester, snapshot: budget());
+    await app.failWrites();
+    await openEntry(app);
+    await app.type('100');
+    await app.tapText('Transport');
+    expect(find.textContaining("Ce n'est pas enregistré"), findsOneWidget);
+    expect(find.byType(EntryScreen), findsOneWidget);
   });
 }

@@ -25,6 +25,9 @@ final class LaunchReady extends LaunchResult {
 /// The key is missing or wrong, or the file is damaged. Nothing was changed.
 final class LaunchUnreadable extends LaunchResult {}
 
+/// The phone vault did not give the key back. It may work again later.
+final class LaunchVaultFailure extends LaunchResult {}
+
 /// Opens the budget, or creates it on the first launch.
 Future<LaunchResult> launch({
   required File file,
@@ -32,7 +35,12 @@ Future<LaunchResult> launch({
 }) async {
   final String key;
   if (await file.exists()) {
-    final stored = await keys.read();
+    final String? stored;
+    try {
+      stored = await keys.read();
+    } catch (_) {
+      return LaunchVaultFailure();
+    }
     if (stored == null) return LaunchUnreadable();
     key = stored;
   } else {
@@ -62,7 +70,7 @@ Future<LaunchResult> launch({
 Future<String?> _readOrNull(DatabaseKeyStore keys) async {
   try {
     return await keys.read();
-  } on Exception {
+  } catch (_) {
     return null;
   }
 }
@@ -87,6 +95,19 @@ Future<void> setAsideDatabase(File file, Day today) async {
   for (final suffix in ['-wal', '-shm', '-journal', '']) {
     final part = File('${file.path}$suffix');
     if (await part.exists()) await part.rename('$target$suffix');
+  }
+}
+
+/// Deletes the files [setAsideDatabase] kept next to [file].
+void deleteSetAsideDatabases(File file) {
+  final dir = file.parent;
+  if (!dir.existsSync()) return;
+  final prefix = '${p.basenameWithoutExtension(file.path)}-';
+  for (final f in dir.listSync().whereType<File>()) {
+    final name = p.basename(f.path);
+    if (name.startsWith(prefix) && name.contains('.unreadable.db')) {
+      f.deleteSync();
+    }
   }
 }
 

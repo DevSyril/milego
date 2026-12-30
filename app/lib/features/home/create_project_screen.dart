@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/bottom_action.dart';
+import '../../core/saving.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
 import '../setup/project_fields.dart';
@@ -23,15 +24,23 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      await ref
-          .read(repositoryProvider)
-          .saveProject(
-            _draft.build(
-              today: ref.read(todayProvider),
-              newId: ref.read(newIdProvider),
+      final saved = await trySaving(
+        context,
+        () => ref
+            .read(repositoryProvider)
+            .saveProject(
+              _draft.build(
+                today: ref.read(todayProvider),
+                newId: ref.read(newIdProvider),
+              ),
             ),
-          );
-      if (mounted) Navigator.pop(context);
+      );
+      if (!mounted) return;
+      if (saved) {
+        Navigator.pop(context);
+      } else {
+        setState(() => _saving = false);
+      }
     } catch (_) {
       if (mounted) setState(() => _saving = false);
       rethrow;

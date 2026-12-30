@@ -562,4 +562,26 @@ void main() {
       ),
     );
   });
+
+  test('l\'argent de mai retiré en avril est redemandé en mai', () {
+    for (final (e, held) in [
+      (env('rent', funding: FixedFunding(40000)), 40000),
+      (taxi, 50000),
+    ]) {
+      final paid = earn(empty, 100000, Day(2027, 4, 29),
+          envelopes: [e], forNextMonth: true);
+      expect(paid.balance(e.pocket), held);
+      final j = paid.adding(move(
+          from: e.pocket,
+          to: Pocket.unallocated,
+          amount: held,
+          journal: paid,
+          on: Day(2027, 4, 30),
+          newId: newId));
+      expect(propose(j, 100000, Day(2027, 5, 1), envelopes: [e]).amounts,
+          {e.pocket: held});
+      expect(propose(paid, 100000, Day(2027, 5, 1), envelopes: [e]).amounts,
+          isEmpty);
+    }
+  });
 }

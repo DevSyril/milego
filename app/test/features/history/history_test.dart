@@ -143,4 +143,19 @@ void main() {
     ], textScale: 2);
     expect(find.text('Alimentation'), findsOneWidget);
   });
+
+  testWidgets('annuler rend le revenu et défait la couverture', (tester) async {
+    final app = await open(tester, [
+      movement(MovementKind.opening, 9000, to: Pocket.unallocated),
+      ...salary,
+      spent(food, 700),
+    ]);
+    await app.tap(find.byTooltip('Actions').last);
+    await app.tapText('Supprimer');
+    await app.tapText('Prendre 700${nb}F');
+    await app.tapText('Annuler');
+    final j = (await app.load()).journal;
+    expect(j.balance(food.pocket), 4300);
+    expect(j.balance(Pocket.unallocated), 10000);
+  });
 }

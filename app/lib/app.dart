@@ -37,9 +37,15 @@ class LaunchGate extends ConsumerWidget {
         AsyncValue(isLoading: true) => const _Opening(),
         AsyncValue(value: LaunchReady()) => const BudgetGate(),
         AsyncValue(value: LaunchUnreadable()) => const RecoveryScreen(
-          canStartOver: true,
+          OpeningProblem.unreadable,
         ),
-        _ => const RecoveryScreen(canStartOver: false),
+        AsyncValue(value: LaunchVaultFailure()) => const RecoveryScreen(
+          OpeningProblem.vault,
+        ),
+        AsyncValue(error: StorageException()) => const RecoveryScreen(
+          OpeningProblem.storage,
+        ),
+        _ => const RecoveryScreen(OpeningProblem.vault),
       };
 }
 
@@ -53,15 +59,16 @@ class BudgetGate extends ConsumerWidget {
       s.archivedEnvelopes.isEmpty;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      switch (ref.watch(snapshotProvider)) {
-        AsyncValue(:final value?) =>
-          _isEmpty(value)
-              ? const SetupScreen()
-              : const PeriodKeeper(child: Shell()),
-        AsyncValue(hasError: true) => const RecoveryScreen(canStartOver: false),
-        _ => const _Opening(),
-      };
+  Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(
+    snapshotProvider,
+  )) {
+    AsyncValue(:final value?) =>
+      _isEmpty(value)
+          ? const SetupScreen()
+          : const PeriodKeeper(child: Shell()),
+    AsyncValue(hasError: true) => const RecoveryScreen(OpeningProblem.storage),
+    _ => const _Opening(),
+  };
 }
 
 class _Opening extends StatelessWidget {

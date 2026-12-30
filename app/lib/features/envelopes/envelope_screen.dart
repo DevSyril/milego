@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
 import '../../core/navigation.dart';
+import '../../core/saving.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
 import '../entry/overspend.dart';
@@ -66,8 +67,12 @@ class EnvelopeScreen extends ConsumerWidget {
     }
     s = await repository.load();
     if (s.journal.balance(e.pocket) != 0) return;
-    await repository.archiveEnvelope(e.id);
-    if (context.mounted) Navigator.pop(context);
+    if (!context.mounted) return;
+    final saved = await trySaving(
+      context,
+      () => repository.archiveEnvelope(e.id),
+    );
+    if (saved && context.mounted) Navigator.pop(context);
   }
 
   @override

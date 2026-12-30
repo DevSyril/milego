@@ -33,11 +33,13 @@ final class IncomeDraft {
   final int _unallocatedBefore;
   final Map<Pocket, int> amounts;
 
-  int get unallocatedAfter =>
-      _unallocatedBefore + income - amounts.values.fold(0, (sum, a) => sum + a);
+  int get _shared => amounts.values.fold(0, (sum, a) => sum + a);
 
-  /// What is shared out beyond the money there is.
-  int get excess => max(0, -unallocatedAfter);
+  int get unallocatedAfter => _unallocatedBefore + income - _shared;
+
+  /// What is shared out beyond the money there is. A lack that existed before
+  /// this income is not an excess.
+  int get excess => max(0, _shared - max(0, _unallocatedBefore + income));
 
   IncomeDraft withAmount(Pocket pocket, int amount) =>
       IncomeDraft._(income, _unallocatedBefore, {...amounts, pocket: amount});

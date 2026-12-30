@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/amount_pad.dart';
 import '../../core/dates.dart';
 import '../../core/money.dart';
+import '../../core/navigation.dart';
+import '../../core/saving.dart';
 import '../../core/today.dart';
 import '../../core/undo.dart';
 import '../../data/providers.dart';
@@ -16,9 +18,9 @@ import 'overspend_sheet.dart';
 /// Opens the entry screen, then shows what the expense changed.
 Future<void> enterExpense(BuildContext context, {Movement? editing}) async {
   final container = ProviderScope.containerOf(context, listen: false);
-  final saved = await Navigator.push(
+  final saved = await openScreen<Movement>(
     context,
-    MaterialPageRoute<Movement>(builder: (_) => EntryScreen(editing: editing)),
+    EntryScreen(editing: editing),
   );
   if (saved == null || !context.mounted) return;
 
@@ -27,17 +29,19 @@ Future<void> enterExpense(BuildContext context, {Movement? editing}) async {
   BudgetSnapshot s = await repository.load();
   final envelope = s.envelopes.where((e) => e.pocket == saved.from).firstOrNull;
   if (envelope == null || !context.mounted) return;
+  var covers = const <String>[];
   if (missingIn(s, envelope, today) > 0) {
-    await showOverspendSheet(context, envelope);
+    covers = await showOverspendSheet(context, envelope);
     s = await repository.load();
-    if (!context.mounted || missingIn(s, envelope, today) == 0) return;
+    if (!context.mounted) return;
   }
   showUndo(
     context,
     expenseEffect(s, envelope, today),
-    () => editing == null
-        ? repository.undoOperation(saved.operationId)
-        : repository.replaceMovement(editing),
+    () => repository.revert(
+      undo: [...covers, if (editing == null) saved.operationId],
+      replace: editing,
+    ),
   );
 }
 
@@ -93,7 +97,6 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
           note: note,
           newId: ref.read(newIdProvider),
         ).single;
-        await repository.record([movement]);
       } else {
         movement = Movement(
           id: editing.id,
@@ -104,10 +107,21 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
           note: note,
           operationId: editing.operationId,
         );
-        await repository.replaceMovement(movement);
       }
-      // Stays blocked: the screen is closing.
-      if (mounted) Navigator.pop(context, movement);
+      if (!mounted) return;
+      final saved = await trySaving(
+        context,
+        () => editing == null
+            ? repository.record([movement])
+            : repository.replaceMovement(movement),
+      );
+      if (!mounted) return;
+      if (saved) {
+        // Stays blocked: the screen is closing.
+        Navigator.pop(context, movement);
+      } else {
+        setState(() => _saving = false);
+      }
     } catch (_) {
       if (mounted) setState(() => _saving = false);
       rethrow;

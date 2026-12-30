@@ -66,3 +66,13 @@ milego/
 - **Import :** refuser aussi deux défis actifs, des identifiants d'enveloppe en double et des mouvements vers une enveloppe absente.
 - **Achat hebdomadaire supérieur à la part de la semaine :** la réponse est « Oui », car l'enveloppe suffit. L'écran doit dire que les semaines suivantes seront réduites.
 - **Test à ajouter :** arrêt brutal de l'appli pendant une écriture. La relecture l'a vérifié à la main.
+
+## Constats de la relecture du lot 3
+
+- **Emprunter à une enveloppe hebdomadaire :** prendre toute la part de la semaine réduit aussi les semaines suivantes. La feuille de dépassement doit le dire.
+- **Projet sans cotisation prévue :** il affiche « Projet à l'arrêt » dès le premier jour. Inviter plutôt à indiquer une cotisation.
+- **Projet presque atteint :** la répartition propose toute la cotisation, même au-delà de l'objectif.
+- **Dépense datée d'avant le début du budget :** elle est acceptée, alors que l'argent de départ en tenait déjà compte. Limiter la date au premier jour du budget.
+- **Mode paysage :** la saisie y est trop étroite. Bloquer l'appli en portrait, ou placer le pavé à côté des enveloppes.
+- **Archivage :** une enveloppe à découvert est archivée sans confirmation une fois couverte. Si le montant déplacé est réduit, l'archivage s'arrête sans explication.
+- **Minuit pendant la question « Nous sommes bien le… » :** la clôture attend le jour suivant ou la prochaine ouverture.

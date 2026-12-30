@@ -127,4 +127,25 @@ void main() {
     await app.tapText('Confirmer');
     expect((await app.load()).journal.total, 150000);
   });
+
+  testWidgets('un petit revenu réduit un grand manque', (tester) async {
+    final app = await pumpApp(
+      tester,
+      snapshot: budget([
+        movement(MovementKind.adjustment, 10000, from: Pocket.unallocated),
+      ]),
+    );
+    await receive(app, '6000');
+    expect(find.textContaining('en trop'), findsNothing);
+    await app.tapText('Confirmer');
+    expect((await app.load()).journal.balance(Pocket.unallocated), -4000);
+  });
+
+  test('partager plus que rien reste un excès', () {
+    final s = budget([
+      movement(MovementKind.adjustment, 10000, from: Pocket.unallocated),
+    ]);
+    final d = IncomeDraft.propose(s, income: 6000, today: testDay);
+    expect(d.withAmount(rent.pocket, 500).excess, 500);
+  });
 }

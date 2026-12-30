@@ -41,6 +41,8 @@ void main() {
       final field = find.widgetWithText(TextField, label);
       await tester.ensureVisible(field);
       await tester.enterText(field, text);
+      // The real keyboard slides in without the test being told.
+      await tester.pump(const Duration(milliseconds: 800));
       await tester.pumpAndSettle();
     }
 

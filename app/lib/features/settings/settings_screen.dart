@@ -2,6 +2,8 @@ import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/saving.dart';
+import '../../data/launcher.dart';
 import '../../data/providers.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -13,8 +15,14 @@ class SettingsScreen extends ConsumerWidget {
       builder: (_) => const _DeleteDialog(),
     );
     if (confirmed != true) return;
-    await ref.read(repositoryProvider).deleteEverything();
-    if (context.mounted) {
+    final repository = ref.read(repositoryProvider);
+    final file = await ref.read(databaseFileProvider.future);
+    if (!context.mounted) return;
+    final deleted = await trySaving(context, () async {
+      deleteSetAsideDatabases(file);
+      await repository.deleteEverything();
+    });
+    if (deleted && context.mounted) {
       ScaffoldMessenger.of(context).clearSnackBars();
       Navigator.popUntil(context, (route) => route.isFirst);
     }
@@ -47,8 +55,10 @@ class SettingsScreen extends ConsumerWidget {
                     child: Text(day == 1 ? 'Le 1er' : 'Le $day'),
                   ),
               ],
-              onChanged: (day) =>
-                  ref.read(repositoryProvider).setStartDay(day!),
+              onChanged: (day) {
+                final repository = ref.read(repositoryProvider);
+                trySaving(context, () => repository.setStartDay(day!));
+              },
             ),
             const SizedBox(height: 32),
             const Text(

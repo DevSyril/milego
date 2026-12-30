@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui' show Tristate;
 
 import 'package:budget_engine/budget_engine.dart';
@@ -18,9 +19,13 @@ final class MemoryKeyStore implements DatabaseKeyStore {
   MemoryKeyStore([this.key]);
   String? key;
   bool failsToWrite = false;
+  bool failsToRead = false;
 
   @override
-  Future<String?> read() async => key;
+  Future<String?> read() async {
+    if (failsToRead) throw StateError('vault');
+    return key;
+  }
 
   @override
   Future<void> write(String key) async {
@@ -31,13 +36,17 @@ final class MemoryKeyStore implements DatabaseKeyStore {
 
 /// The app on a small phone, with a real repository in memory.
 final class TestApp {
-  TestApp._(this.tester, this.repository, this._today);
+  TestApp._(this.tester, this.repository, this._db, this._today);
 
   final WidgetTester tester;
   final BudgetRepository repository;
+  final BudgetDatabase _db;
   Day _today;
 
   Future<BudgetSnapshot> load() => repository.load();
+
+  /// As if the phone was full.
+  Future<void> failWrites() => _db.customStatement('PRAGMA query_only = ON');
 
   /// As if the phone was used again on [day].
   Future<void> goTo(Day day) async {
@@ -101,7 +110,7 @@ Future<TestApp> pumpApp(
   final repository = BudgetRepository(db);
   if (snapshot != null) await repository.replaceAll(snapshot);
 
-  final app = TestApp._(tester, repository, today ?? testDay);
+  final app = TestApp._(tester, repository, db, today ?? testDay);
   var ids = 0;
   await tester.pumpWidget(
     ProviderScope(
@@ -111,6 +120,9 @@ Future<TestApp> pumpApp(
           () => DateTime(app._today.year, app._today.month, app._today.day, 12),
         ),
         repositoryProvider.overrideWithValue(repository),
+        databaseFileProvider.overrideWith(
+          (_) => File('/nonexistent/budget.db'),
+        ),
         newIdProvider.overrideWithValue(() => 'new${ids++}'),
       ],
       child: const MilegoApp(home: BudgetGate()),

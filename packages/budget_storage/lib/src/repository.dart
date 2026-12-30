@@ -125,6 +125,20 @@ final class BudgetRepository {
     await _reopenNonEmpty();
   });
 
+  /// Takes back a whole user action at once: removes the operations of
+  /// [undo], then puts back [restore] and the previous state of [replace].
+  Future<void> revert({
+    List<String> undo = const [],
+    List<Movement> restore = const [],
+    Movement? replace,
+  }) => _transaction(() async {
+    for (final id in undo) {
+      await undoOperation(id);
+    }
+    await record(restore);
+    if (replace != null) await replaceMovement(replace);
+  });
+
   /// Creates or replaces an active envelope.
   Future<void> saveEnvelope(Envelope e) => _transaction(
     () => _db.into(_db.envelopes).insertOnConflictUpdate(envelopeRow(e)),

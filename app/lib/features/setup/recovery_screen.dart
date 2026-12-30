@@ -5,12 +5,22 @@ import '../../core/today.dart';
 import '../../data/launcher.dart';
 import '../../data/providers.dart';
 
+enum OpeningProblem {
+  /// Lost key or damaged file.
+  unreadable,
+
+  /// The phone vault does not answer.
+  vault,
+
+  /// A passing problem, such as a full phone.
+  storage,
+}
+
 /// Shown when the budget cannot be opened. Nothing is erased from here.
 class RecoveryScreen extends ConsumerWidget {
-  const RecoveryScreen({required this.canStartOver, super.key});
+  const RecoveryScreen(this.problem, {super.key});
 
-  /// False for a passing problem, such as a full phone.
-  final bool canStartOver;
+  final OpeningProblem problem;
 
   Future<void> _startOver(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
@@ -57,20 +67,23 @@ class RecoveryScreen extends ConsumerWidget {
             const SizedBox(height: 24),
             Text("Ton budget ne s'ouvre pas", style: text.headlineSmall),
             const SizedBox(height: 12),
-            Text(
-              canStartOver
-                  ? 'Le fichier est abîmé, ou sa clé a disparu de ce '
-                        "téléphone. Rien n'a été effacé."
-                  : "Vérifie qu'il reste de la place sur ton téléphone, puis "
-                        "réessaie. Rien n'a été effacé.",
-              style: text.bodyLarge,
-            ),
+            Text(switch (problem) {
+              OpeningProblem.unreadable =>
+                'Le fichier est abîmé, ou sa clé a disparu de ce '
+                    "téléphone. Rien n'a été effacé.",
+              OpeningProblem.vault =>
+                'Le coffre de ton téléphone ne répond pas. Redémarre-le, '
+                    "puis réessaie. Rien n'a été effacé.",
+              OpeningProblem.storage =>
+                "Vérifie qu'il reste de la place sur ton téléphone, puis "
+                    "réessaie. Rien n'a été effacé.",
+            }, style: text.bodyLarge),
             const SizedBox(height: 32),
             FilledButton(
               onPressed: () => ref.invalidate(launchProvider),
               child: const Text('Réessayer'),
             ),
-            if (canStartOver) ...[
+            if (problem != OpeningProblem.storage) ...[
               const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: () => _startOver(context, ref),

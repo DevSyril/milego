@@ -3,24 +3,33 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
+import '../../core/saving.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
 import 'overspend.dart';
 
-/// Lets the user choose where the missing money comes from.
-Future<void> showOverspendSheet(BuildContext context, Envelope envelope) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => _OverspendSheet(envelope.id),
-    );
+/// Lets the user choose where the missing money comes from. Returns the
+/// operations recorded, so that they can be undone with what caused them.
+Future<List<String>> showOverspendSheet(
+  BuildContext context,
+  Envelope envelope,
+) async {
+  final covers = <String>[];
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => _OverspendSheet(envelope.id, covers),
+  );
+  return covers;
+}
 
 class _OverspendSheet extends ConsumerStatefulWidget {
-  const _OverspendSheet(this.envelopeId);
+  const _OverspendSheet(this.envelopeId, this.covers);
 
   final String envelopeId;
+  final List<String> covers;
 
   @override
   ConsumerState<_OverspendSheet> createState() => _OverspendSheetState();
@@ -34,16 +43,27 @@ class _OverspendSheetState extends ConsumerState<_OverspendSheet> {
     setState(() => _saving = true);
     try {
       final repository = ref.read(repositoryProvider);
-      await repository.record(
-        move(
-          from: source.pocket,
-          to: envelope.pocket,
-          amount: source.amount,
-          journal: (await repository.load()).journal,
-          on: ref.read(todayProvider),
-          newId: ref.read(newIdProvider),
-        ),
+      final messenger = ScaffoldMessenger.of(context);
+      final movements = move(
+        from: source.pocket,
+        to: envelope.pocket,
+        amount: source.amount,
+        journal: (await repository.load()).journal,
+        on: ref.read(todayProvider),
+        newId: ref.read(newIdProvider),
       );
+      final saved = await trySavingWith(
+        messenger,
+        () => repository.record(movements),
+      );
+      if (!saved) {
+        // The message is behind the sheet.
+        if (mounted) Navigator.pop(context);
+        return;
+      }
+      widget.covers.add(movements.first.operationId);
+      // An older undo would ignore this transfer.
+      messenger.removeCurrentSnackBar();
       final after = await repository.load();
       if (!mounted) return;
       if (missingIn(after, envelope, ref.read(todayProvider)) == 0) {

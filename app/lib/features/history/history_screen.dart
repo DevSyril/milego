@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
 import '../../core/money.dart';
+import '../../core/saving.dart';
 import '../../core/today.dart';
 import '../../core/undo.dart';
 import '../../data/providers.dart';
@@ -30,21 +31,27 @@ class HistoryScreen extends ConsumerWidget {
         if (m.operationId == entry.operationId) m,
     ];
     if (removed.isEmpty) return;
-    await repository.undoOperation(entry.operationId);
+    if (!context.mounted) return;
+    final done = await trySaving(
+      context,
+      () => repository.undoOperation(entry.operationId),
+    );
+    if (!done) return;
 
     // Without an income, some envelopes may now lack money.
     final after = await repository.load();
+    final covers = <String>[];
     for (final e in after.envelopes) {
       if (!context.mounted) return;
       if (missingIn(after, e, today) > missingIn(before, e, today)) {
-        await showOverspendSheet(context, e);
+        covers.addAll(await showOverspendSheet(context, e));
       }
     }
     if (!context.mounted) return;
     showUndo(
       context,
       '${entry.title} : supprimé.',
-      () => repository.record(removed),
+      () => repository.revert(undo: covers, restore: removed),
     );
   }
 

@@ -160,4 +160,18 @@ void main() {
       expect(s.journal.balance(fun.pocket), 0);
     });
   });
+
+  test('un coffre en panne laisse une issue sans rien effacer', () async {
+    await createBudget();
+    final before = file.readAsBytesSync();
+    final broken = MemoryKeyStore()..failsToRead = true;
+    expect(await launch(file: file, keys: broken), isA<LaunchVaultFailure>());
+    expect(file.readAsBytesSync(), before);
+    await setAsideDatabase(file, Day(2027, 4, 10));
+    final ready = await launch(file: file, keys: broken) as LaunchReady;
+    await ready.close();
+    deleteSetAsideDatabases(file);
+    expect(dir.listSync().map((f) => f.path), contains(file.path));
+    expect(dir.listSync().where((f) => f.path.contains('unreadable')), isEmpty);
+  });
 }
