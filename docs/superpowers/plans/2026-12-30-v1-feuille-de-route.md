@@ -59,7 +59,6 @@ milego/
 
 ## Constats de la relecture du lot 2
 
-- **Annuler le paiement d'une réserve répétée (lot 4) :** l'argent revient, mais l'échéance reste à la date suivante. L'écran doit proposer de remettre l'ancienne date.
 - **Archivage :** enregistrer un mouvement sur une enveloppe archivée doit la rouvrir.
 - **Import :** refuser aussi deux défis actifs, des identifiants d'enveloppe en double et des mouvements vers une enveloppe absente.
 - **Achat hebdomadaire supérieur à la part de la semaine :** la réponse est « Oui », car l'enveloppe suffit. L'écran doit dire que les semaines suivantes seront réduites.

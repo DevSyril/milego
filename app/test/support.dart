@@ -71,6 +71,8 @@ final class TestApp {
     await tester.pumpAndSettle();
   }
 
+  Future<void> back() => tap(find.byType(BackButton));
+
   Future<void> tapText(String text) => tap(find.text(text));
 
   Future<void> type(String digits) async {

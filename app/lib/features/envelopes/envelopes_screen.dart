@@ -8,6 +8,7 @@ import '../../core/today.dart';
 import '../../data/providers.dart';
 import '../home/home_screen.dart';
 import '../home/home_view.dart';
+import '../reserves/reserve_section.dart';
 import 'envelope_form.dart';
 import 'envelope_screen.dart';
 
@@ -53,13 +54,17 @@ class EnvelopesScreen extends ConsumerWidget {
             ),
           ],
         ),
-        footer: Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => openScreen(context, const EnvelopeForm()),
-            icon: const Icon(Icons.add),
-            label: const Text('Nouvelle enveloppe'),
-          ),
+        footer: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextButton.icon(
+              onPressed: () => openScreen(context, const EnvelopeForm()),
+              icon: const Icon(Icons.add),
+              label: const Text('Nouvelle enveloppe'),
+            ),
+            const SizedBox(height: 16),
+            const ReserveSection(),
+          ],
         ),
       ),
     );

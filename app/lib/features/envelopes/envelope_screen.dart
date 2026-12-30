@@ -5,12 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
 import '../../core/navigation.dart';
-import '../../core/saving.dart';
 import '../../core/today.dart';
-import '../../core/undo.dart';
 import '../../data/providers.dart';
 import '../entry/overspend.dart';
 import '../entry/overspend_sheet.dart';
+import 'archive_pocket.dart';
 import 'envelope_form.dart';
 import 'move_money_screen.dart';
 
@@ -19,72 +18,29 @@ class EnvelopeScreen extends ConsumerWidget {
 
   final String envelopeId;
 
-  /// Only an empty envelope can be archived: its money finds a place first.
   Future<void> _archive(BuildContext context, WidgetRef ref, Envelope e) async {
     final repository = ref.read(repositoryProvider);
     final today = ref.read(todayProvider);
-    var s = await repository.load();
-    if (!context.mounted) return;
-    if (missingIn(s, e, today) > 0) {
+    if (missingIn(await repository.load(), e, today) > 0) {
+      if (!context.mounted) return;
       await showOverspendSheet(context, e);
-      s = await repository.load();
-    }
-    final left = s.journal.balance(e.pocket);
-    if (left < 0 || !context.mounted) return;
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text('Archiver ${e.name} ?'),
-        content: Text(
-          left > 0
-              ? "Il y reste ${formatFrancs(left)}. Choisis d'abord où va cet "
-                    'argent.'
-              : "Elle disparaît de l'accueil. Ses dépenses restent dans "
-                    "l'historique.",
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              left > 0
-                  ? 'Déplacer ${formatFrancs(left)}'
-                  : "Archiver l'enveloppe",
-            ),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !context.mounted) return;
-    if (left > 0) {
-      final moved = await openScreen<String>(
-        context,
-        MoveMoneyScreen(from: e.pocket, amount: left),
-      );
-      if (moved == null) return;
-      final rest = (await repository.load()).journal.balance(e.pocket);
-      if (rest != 0) {
-        if (!context.mounted) return;
-        showUndo(
-          context,
-          "Il reste ${formatFrancs(rest)} dans ${e.name}, elle n'est pas "
-          'archivée.',
-          () => repository.undoOperation(moved),
-        );
-        return;
-      }
+      if (missingIn(await repository.load(), e, today) > 0) return;
     }
     if (!context.mounted) return;
-    final saved = await trySaving(
+    final archived = await archivePocket(
       context,
-      () => repository.archiveEnvelope(e.id),
+      ref,
+      pocket: e.pocket,
+      name: e.name,
+      title: 'Archiver ${e.name} ?',
+      consequence:
+          "Elle disparaît de l'accueil. Ses dépenses restent dans "
+          "l'historique.",
+      action: "Archiver l'enveloppe",
+      notDone: "elle n'est pas archivée",
+      archive: () => repository.archiveEnvelope(e.id),
     );
-    if (saved && context.mounted) Navigator.pop(context);
+    if (archived && context.mounted) Navigator.pop(context);
   }
 
   @override

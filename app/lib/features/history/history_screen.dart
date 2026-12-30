@@ -1,3 +1,4 @@
+import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,12 +12,39 @@ import '../../data/providers.dart';
 import '../entry/entry_screen.dart';
 import '../entry/overspend.dart';
 import '../entry/overspend_sheet.dart';
+import '../reserves/reserve_view.dart';
 import 'history_view.dart';
 
 enum _Action { edit, remove }
 
 class HistoryScreen extends ConsumerWidget {
   const HistoryScreen({super.key});
+
+  /// Null when the user gives up.
+  Future<bool?> _askDueDate(BuildContext context, Day due, Day today) =>
+      showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          scrollable: true,
+          title: Text(
+            "Remettre l'échéance au ${formatDate(due, today: today)} ?",
+          ),
+          content: const Text(
+            "L'argent revient dans la réserve. Si la dépense reste à faire, "
+            "son ancienne échéance est la bonne.",
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Non'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Oui'),
+            ),
+          ],
+        ),
+      );
 
   Future<void> _remove(
     BuildContext context,
@@ -32,9 +60,21 @@ class HistoryScreen extends ConsumerWidget {
     ];
     if (removed.isEmpty) return;
     if (!context.mounted) return;
+
+    // Paying a repeating reserve moved its due date.
+    final previous = reserveBefore(before, removed);
+    var goesBack = false;
+    if (previous != null) {
+      final answer = await _askDueDate(context, previous.due, today);
+      if (answer == null || !context.mounted) return;
+      goesBack = answer;
+    }
     final done = await trySaving(
       context,
-      () => repository.undoOperation(entry.operationId),
+      () => repository.revert(
+        undo: [entry.operationId],
+        reserve: goesBack ? previous : null,
+      ),
     );
     if (!done) return;
 
@@ -51,7 +91,11 @@ class HistoryScreen extends ConsumerWidget {
     showUndo(
       context,
       '${entry.title} : supprimé.',
-      () => repository.revert(undo: covers, restore: removed),
+      () => repository.revert(
+        undo: covers,
+        restore: removed,
+        reserve: goesBack ? previous!.next() : null,
+      ),
     );
   }
 
