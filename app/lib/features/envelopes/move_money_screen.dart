@@ -15,6 +15,7 @@ import '../../data/names.dart';
 import '../../data/providers.dart';
 import '../entry/overspend.dart';
 
+/// Pops with the id of the recorded operation.
 class MoveMoneyScreen extends ConsumerStatefulWidget {
   const MoveMoneyScreen({this.from, this.to, this.amount, super.key});
 
@@ -111,7 +112,7 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
         '${pocketName(s, to)}',
         () => repository.undoOperation(movements.first.operationId),
       );
-      Navigator.pop(context);
+      Navigator.pop(context, movements.first.operationId);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

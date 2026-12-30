@@ -128,12 +128,13 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     }
   }
 
-  Future<void> _pickDate(Day today) async {
+  Future<void> _pickDate(Day today, Day start) async {
     final initial = _date ?? today;
+    final first = initial < start ? initial : start;
     final picked = await showDatePicker(
       context: context,
       initialDate: DateTime(initial.year, initial.month, initial.day),
-      firstDate: DateTime(today.year - 2),
+      firstDate: DateTime(first.year, first.month, first.day),
       lastDate: DateTime(today.year, today.month, today.day),
     );
     if (picked == null || !mounted) return;
@@ -202,7 +203,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
             ),
             const SizedBox(height: 8),
             if (_showDetails)
-              ..._details(today)
+              ..._details(today, budgetStart(s, today))
             else
               TextButton(
                 onPressed: () => setState(() => _showDetails = true),
@@ -223,7 +224,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     );
   }
 
-  List<Widget> _details(Day today) {
+  List<Widget> _details(Day today, Day start) {
     final date = _date ?? today;
     final yesterday = today.addDays(-1);
     final isOther = date != today && date != yesterday;
@@ -237,15 +238,16 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
             selected: date == today,
             onSelected: (_) => setState(() => _date = today),
           ),
-          ChoiceChip(
-            label: const Text('Hier'),
-            selected: date == yesterday,
-            onSelected: (_) => setState(() => _date = yesterday),
-          ),
+          if (yesterday >= start || date == yesterday)
+            ChoiceChip(
+              label: const Text('Hier'),
+              selected: date == yesterday,
+              onSelected: (_) => setState(() => _date = yesterday),
+            ),
           ChoiceChip(
             label: Text(isOther ? formatDay(date, today: today) : 'Autre date'),
             selected: isOther,
-            onSelected: (_) => _pickDate(today),
+            onSelected: (_) => _pickDate(today, start),
           ),
         ],
       ),

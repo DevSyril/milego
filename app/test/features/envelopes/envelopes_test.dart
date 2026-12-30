@@ -218,4 +218,38 @@ void main() {
     await app.tapText('Enregistrer');
     expect((await app.load()).envelopes.last.funding, isA<NoFunding>());
   });
+
+  testWidgets('une enveloppe couverte demande encore à être archivée', (
+    tester,
+  ) async {
+    final app = await open(
+      tester,
+      unallocated: 5000,
+      then: [
+        movement(MovementKind.expense, 500, from: fun.pocket, on: testDay),
+      ],
+    );
+    await app.tapText('Loisirs');
+    await app.tapText('Archiver');
+    await app.tapText('Prendre 500${nb}F');
+    expect(find.text('Archiver Loisirs ?'), findsOneWidget);
+    expect((await app.load()).archivedEnvelopes, isEmpty);
+    await app.tapText("Archiver l'enveloppe");
+    expect((await app.load()).archivedEnvelopes.single.id, 'fun');
+  });
+
+  testWidgets('un archivage interrompu dit pourquoi', (tester) async {
+    final app = await open(tester, held: {fun.pocket: 500});
+    await app.tapText('Loisirs');
+    await app.tapText('Archiver');
+    await app.tapText('Déplacer 500${nb}F');
+    await fill(app, 'Montant', '300');
+    await app.tapText('Déplacer');
+    expect(
+      find.text("Il reste 200${nb}F dans Loisirs, elle n'est pas archivée."),
+      findsOneWidget,
+    );
+    await app.tapText('Annuler');
+    expect((await app.load()).journal.balance(fun.pocket), 500);
+  });
 }

@@ -7,6 +7,7 @@ import '../../core/money.dart';
 import '../../core/navigation.dart';
 import '../../core/saving.dart';
 import '../../core/today.dart';
+import '../../core/undo.dart';
 import '../../data/providers.dart';
 import '../entry/overspend.dart';
 import '../entry/overspend_sheet.dart';
@@ -23,50 +24,61 @@ class EnvelopeScreen extends ConsumerWidget {
     final repository = ref.read(repositoryProvider);
     final today = ref.read(todayProvider);
     var s = await repository.load();
-    final left = s.journal.balance(e.pocket);
     if (!context.mounted) return;
+    if (missingIn(s, e, today) > 0) {
+      await showOverspendSheet(context, e);
+      s = await repository.load();
+    }
+    final left = s.journal.balance(e.pocket);
+    if (left < 0 || !context.mounted) return;
 
-    if (left < 0) {
-      if (missingIn(s, e, today) > 0) await showOverspendSheet(context, e);
-    } else {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          scrollable: true,
-          title: Text('Archiver ${e.name} ?'),
-          content: Text(
-            left > 0
-                ? "Il y reste ${formatFrancs(left)}. Choisis d'abord où va cet "
-                      'argent.'
-                : "Elle disparaît de l'accueil. Ses dépenses restent dans "
-                      "l'historique.",
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(
-                left > 0
-                    ? 'Déplacer ${formatFrancs(left)}'
-                    : "Archiver l'enveloppe",
-              ),
-            ),
-          ],
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text('Archiver ${e.name} ?'),
+        content: Text(
+          left > 0
+              ? "Il y reste ${formatFrancs(left)}. Choisis d'abord où va cet "
+                    'argent.'
+              : "Elle disparaît de l'accueil. Ses dépenses restent dans "
+                    "l'historique.",
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(
+              left > 0
+                  ? 'Déplacer ${formatFrancs(left)}'
+                  : "Archiver l'enveloppe",
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    if (left > 0) {
+      final moved = await openScreen<String>(
+        context,
+        MoveMoneyScreen(from: e.pocket, amount: left),
       );
-      if (confirmed != true || !context.mounted) return;
-      if (left > 0) {
-        await openScreen<void>(
+      if (moved == null) return;
+      final rest = (await repository.load()).journal.balance(e.pocket);
+      if (rest != 0) {
+        if (!context.mounted) return;
+        showUndo(
           context,
-          MoveMoneyScreen(from: e.pocket, amount: left),
+          "Il reste ${formatFrancs(rest)} dans ${e.name}, elle n'est pas "
+          'archivée.',
+          () => repository.undoOperation(moved),
         );
+        return;
       }
     }
-    s = await repository.load();
-    if (s.journal.balance(e.pocket) != 0) return;
     if (!context.mounted) return;
     final saved = await trySaving(
       context,

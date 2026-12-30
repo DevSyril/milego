@@ -61,7 +61,13 @@ class _PeriodKeeperState extends ConsumerState<PeriodKeeper> {
         ),
       );
       _asking = false;
-      if (confirmed != true) return;
+      if (!mounted) return;
+      if (confirmed == true) await repository.closeEndedPeriods(today);
+      // The day may have changed while the question was open.
+      if (!mounted) return;
+      final now = ref.read(todayProvider);
+      if (now != today) await _close(now);
+      return;
     }
     await repository.closeEndedPeriods(today);
   }

@@ -115,6 +115,8 @@ class _OverspendSheetState extends ConsumerState<_OverspendSheet> {
                   Text('Prendre ${formatFrancs(c.amount)}'),
                   if (c.pocket.kind == PocketKind.project)
                     Text(projectDelayText(c.projectDelayDays)),
+                  if (reducesLaterWeeks(s, c.pocket, today))
+                    const Text(laterWeeksText),
                 ],
               ),
               trailing: const Icon(Icons.chevron_right),

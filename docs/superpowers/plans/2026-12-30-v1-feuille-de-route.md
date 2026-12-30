@@ -33,7 +33,7 @@ milego/
 
 ## Points à traiter dans les lots suivants
 
-- **Dès qu'un téléphone est disponible :** lancer `flutter test integration_test` avec la version de développement (lot 4, tâche 1), noter les durées et chronométrer le démarrage (moins de 3 minutes). Dans l'émulateur, en mode débogage, avec 5 000 mouvements : ouverture et chargement 0,22 s, export 1,2 s, import 0,7 s.
+- **Dès qu'un téléphone est disponible :** lancer `flutter test integration_test` avec la version de développement (lot 4, tâche 1), noter les durées et chronométrer le démarrage (moins de 3 minutes). Fait le 30 décembre 2026 sur un Samsung Galaxy A51 (Android 13), en mode débogage, avec 5 000 mouvements : ouverture et chargement 0,7 s, export 3,3 s, import 1,5 s. Le parcours quotidien passe aussi. Il reste à chronométrer le démarrage à la main.
 - **Lot 5 :** enregistrer localement la durée de chaque saisie, avec l'écran de statistiques. L'indicateur « ≤ 8 secondes » de la section 13 en dépend, mais aucune fonction du PRD ne le prévoit.
 - **À chaque version publiée :** vérifier que l'APK ne demande pas `INTERNET`. Vérifié au lot 3 : aucune permission sensible, 21,3 Mo en arm64.
 - **Lot 5 :** écran d'erreur, proposer d'importer une sauvegarde quand la base est illisible.
@@ -70,10 +70,5 @@ milego/
 
 ## Constats de la relecture du lot 3
 
-- **Emprunter à une enveloppe hebdomadaire :** prendre toute la part de la semaine réduit aussi les semaines suivantes. La feuille de dépassement doit le dire.
 - **Projet sans cotisation prévue :** il affiche « Projet à l'arrêt » dès le premier jour. Inviter plutôt à indiquer une cotisation.
 - **Projet presque atteint :** la répartition propose toute la cotisation, même au-delà de l'objectif.
-- **Dépense datée d'avant le début du budget :** elle est acceptée, alors que l'argent de départ en tenait déjà compte. Limiter la date au premier jour du budget.
-- **Mode paysage :** la saisie y est trop étroite. Bloquer l'appli en portrait, ou placer le pavé à côté des enveloppes.
-- **Archivage :** une enveloppe à découvert est archivée sans confirmation une fois couverte. Si le montant déplacé est réduit, l'archivage s'arrête sans explication.
-- **Minuit pendant la question « Nous sommes bien le… » :** la clôture attend le jour suivant ou la prochaine ouverture.

@@ -1,7 +1,8 @@
 import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Size, TextField;
+import 'package:material_ui/material_ui.dart'
+    show DatePickerDialog, Size, TextField;
 import 'package:milego/features/entry/entry_order.dart';
 import 'package:milego/features/entry/entry_screen.dart';
 import 'package:milego/features/entry/overspend.dart';
@@ -216,5 +217,50 @@ void main() {
     await app.tapText('Transport');
     expect(find.textContaining("Ce n'est pas enregistré"), findsOneWidget);
     expect(find.byType(EntryScreen), findsOneWidget);
+  });
+
+  testWidgets('une dépense ne peut pas précéder le budget', (tester) async {
+    final app = await pumpApp(tester, snapshot: budget());
+    await openEntry(app);
+    await app.tapText('Détails');
+    await app.tapText('Autre date');
+    final picker = tester.widget<DatePickerDialog>(
+      find.byType(DatePickerDialog),
+    );
+    expect(picker.firstDate, DateTime(2027, 4));
+  });
+
+  testWidgets('pas de veille le premier jour', (tester) async {
+    final app = await pumpApp(
+      tester,
+      snapshot: budget(),
+      today: Day(2027, 4, 1),
+    );
+    await openEntry(app);
+    await app.tapText('Détails');
+    expect(find.text("Aujourd'hui"), findsOneWidget);
+    expect(find.text('Hier'), findsNothing);
+  });
+
+  testWidgets('prendre à une enveloppe hebdomadaire prévient', (tester) async {
+    final weekly = envelope(
+      'taxi',
+      name: 'Transport',
+      position: 1,
+      period: EnvelopePeriod.week,
+      funding: FixedFunding(10000),
+    );
+    final app = await pumpApp(
+      tester,
+      snapshot: BudgetSnapshot(
+        envelopes: [weekly, fun],
+        journal: journalWith(
+          held: {weekly.pocket: 40000},
+          then: [spent(fun, 2000, testDay)],
+        ),
+      ),
+    );
+    await app.tapText('il manque 2\u202F000\u202FF');
+    expect(find.text('Les semaines suivantes seront réduites'), findsOneWidget);
   });
 }

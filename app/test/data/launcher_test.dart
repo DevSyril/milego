@@ -159,6 +159,18 @@ void main() {
       s = await app.load();
       expect(s.journal.balance(fun.pocket), 0);
     });
+
+    testWidgets('minuit passe pendant la question', (tester) async {
+      final app = await pumpApp(
+        tester,
+        snapshot: budget(),
+        today: Day(2027, 4, 30),
+      );
+      await app.goTo(Day(2030, 1, 3));
+      await app.goTo(Day(2030, 1, 4));
+      await app.tapText('Oui');
+      expect((await app.load()).settings.closedThrough, Day(2030, 1, 3));
+    });
   });
 
   test('un coffre en panne laisse une issue sans rien effacer', () async {
