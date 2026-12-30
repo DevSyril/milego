@@ -3,3 +3,4 @@ export 'src/journal.dart';
 export 'src/models.dart';
 export 'src/allocation.dart';
 export 'src/reserves.dart';
+export 'src/project_forecast.dart';

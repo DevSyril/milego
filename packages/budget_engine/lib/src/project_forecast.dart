@@ -1,0 +1,90 @@
+import 'dart:math';
+
+import 'day.dart';
+import 'journal.dart';
+import 'models.dart';
+
+const _plannedRateDays = 30;
+const _stalledDays = 35;
+const _windowMonths = 3;
+
+/// An exact saving pace: [amount] francs every [days] days.
+final class Rate {
+  const Rate(this.amount, this.days);
+  final int amount;
+  final int days;
+
+  /// Days needed to save [target], rounded up.
+  int daysFor(int target) => (target * days + amount - 1) ~/ amount;
+}
+
+enum ForecastStatus { onTrack, stalled, reached, inactive }
+
+final class ProjectForecast {
+  const ProjectForecast(this.status, this.remaining, {this.rate, this.arrival});
+
+  final ForecastStatus status;
+  final int remaining;
+
+  /// Null when the project has no measurable pace.
+  final Rate? rate;
+  final Day? arrival;
+
+  /// How many days later the project arrives after this withdrawal.
+  int? daysLost(int withdrawal) {
+    final r = rate;
+    if (r == null) return null;
+    return r.daysFor(remaining + withdrawal) - r.daysFor(remaining);
+  }
+
+  /// How many days sooner the project arrives after this contribution.
+  int? daysGained(int contribution) {
+    final r = rate;
+    if (r == null) return null;
+    return r.daysFor(remaining) - r.daysFor(max(0, remaining - contribution));
+  }
+}
+
+ProjectForecast forecastProject(Project p, Journal j, Day today) {
+  final remaining = max(0, p.target - j.balance(p.pocket, asOf: today));
+  if (!p.isActive) return ProjectForecast(ForecastStatus.inactive, remaining);
+
+  final rate = _rateOf(p, j, today);
+  if (remaining == 0) {
+    return ProjectForecast(ForecastStatus.reached, 0,
+        rate: rate, arrival: today);
+  }
+  if (rate == null) return ProjectForecast(ForecastStatus.stalled, remaining);
+  return ProjectForecast(ForecastStatus.onTrack, remaining,
+      rate: rate, arrival: today.addDays(rate.daysFor(remaining)));
+}
+
+/// Null when the project is stalled.
+Rate? _rateOf(Project p, Journal j, Day today) {
+  // Money put in on the creation day is a starting amount, not a pace.
+  final contributions = [
+    for (final m in j.movements)
+      if (m.to == p.pocket && m.date > p.createdOn && m.date <= today) m,
+  ];
+  final last = contributions.fold(
+      p.createdOn, (Day latest, m) => m.date > latest ? m.date : latest);
+  if (today.daysSince(last) >= _stalledDays) return null;
+
+  final windowStart = _windowStart(today);
+  final start = p.createdOn > windowStart ? p.createdOn : windowStart;
+  final saved = contributions
+      .where((m) => m.date > start)
+      .fold(0, (sum, m) => sum + m.amount);
+  if (today.daysSince(p.createdOn) >= _plannedRateDays && saved > 0) {
+    return Rate(saved, today.daysSince(start));
+  }
+  return p.plannedMonthly > 0 ? Rate(p.plannedMonthly, _plannedRateDays) : null;
+}
+
+/// Three calendar months back, so that a monthly contribution is always
+/// counted three times. Month ends map to month ends.
+Day _windowStart(Day today) {
+  final start = today.addMonths(-_windowMonths);
+  if (!today.isLastOfMonth) return start;
+  return Day(start.year, start.month, 1).addMonths(1).addDays(-1);
+}
