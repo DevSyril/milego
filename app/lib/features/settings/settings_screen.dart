@@ -2,9 +2,11 @@ import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/navigation.dart';
 import '../../core/saving.dart';
 import '../../data/launcher.dart';
 import '../../data/providers.dart';
+import '../checkup/checkup_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -59,6 +61,11 @@ class SettingsScreen extends ConsumerWidget {
                 final repository = ref.read(repositoryProvider);
                 trySaving(context, () => repository.setStartDay(day!));
               },
+            ),
+            const SizedBox(height: 24),
+            OutlinedButton(
+              onPressed: () => openScreen(context, const CheckupScreen()),
+              child: const Text('Faire le point'),
             ),
             const SizedBox(height: 32),
             const Text(

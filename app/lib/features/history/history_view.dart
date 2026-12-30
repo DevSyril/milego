@@ -67,7 +67,8 @@ HistoryEntry _entryOf(BudgetSnapshot s, List<Movement> movements) {
       MovementKind.income => 'Argent reçu',
       MovementKind.expense => pocketName(s, main.from!),
       MovementKind.allocation || MovementKind.transfer => route(),
-      MovementKind.adjustment => 'Faire le point',
+      MovementKind.adjustment =>
+        main.to == null ? 'Dépenses non notées' : 'Argent retrouvé',
       MovementKind.closing => 'Fin de période : ${route()}',
     },
     note: main.note,

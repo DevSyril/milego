@@ -199,12 +199,13 @@ Journal journalWith({
     if (total > 0)
       movement(MovementKind.opening, total, to: Pocket.unallocated),
     for (final MapEntry(key: pocket, value: amount) in held.entries)
-      movement(
-        MovementKind.allocation,
-        amount,
-        from: Pocket.unallocated,
-        to: pocket,
-      ),
+      if (amount != 0)
+        movement(
+          MovementKind.allocation,
+          amount,
+          from: Pocket.unallocated,
+          to: pocket,
+        ),
     ...then,
   ]);
 }

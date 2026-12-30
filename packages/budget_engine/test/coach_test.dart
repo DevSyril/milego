@@ -240,4 +240,43 @@ void main() {
       expect(adviceOfTheDay([second], solved, day), isNull);
     });
   });
+
+  test('un point hebdomadaire ne fausse pas les règles 2 et 6', () {
+    final e = Envelope(
+        id: 'fun', name: 'fun', position: 0, createdOn: Day(2027, 1, 1));
+    Movement m(String id, MovementKind kind, int amount, Day on,
+            {bool into = false}) =>
+        Movement(
+            id: id,
+            kind: kind,
+            date: on,
+            amount: amount,
+            from: into ? null : e.pocket,
+            to: into ? e.pocket : null);
+    final j = Journal([
+      m('o', MovementKind.opening, 30000, Day(2027, 4, 1), into: true),
+      m('e', MovementKind.expense, 9000, Day(2027, 4, 5)),
+      m('a', MovementKind.adjustment, 15000, Day(2027, 4, 9)),
+    ]);
+    List<Advice> on(Day today, Journal j) => evaluateRules(
+        journal: j,
+        envelopes: [e],
+        reserves: [],
+        project: Project(
+            id: 'p',
+            name: 'p',
+            target: 100000,
+            plannedMonthly: 1000,
+            createdOn: Day(2027, 4, 1)),
+        today: today,
+        startDay: 1);
+    // 9 000 of 30 000 after a third of the month: nothing is too fast.
+    expect(on(Day(2027, 4, 10), j), isEmpty);
+
+    // 9 000 of 30 000 at the end: the 2 000 left are a likely leftover.
+    final late =
+        j.adding([m('b', MovementKind.adjustment, 4000, Day(2027, 4, 20))]);
+    final advice = on(Day(2027, 4, 27), late).single;
+    expect((advice.rule, advice.amount), (AdviceRule.likelyLeftover, 2000));
+  });
 }

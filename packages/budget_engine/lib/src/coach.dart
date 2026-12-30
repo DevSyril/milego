@@ -114,12 +114,23 @@ Advice? adviceOfTheDay(
   return null;
 }
 
+/// Money a weekly check found missing. It is not spending the coach may judge,
+/// so it still counts as money the envelope had.
+int _reconciled(Envelope e, Journal j, Period period) => j.movements
+    .where((m) =>
+        m.kind == MovementKind.adjustment &&
+        m.from == e.pocket &&
+        period.contains(m.date))
+    .fold(0, (sum, m) => sum + m.amount);
+
 /// The spent share is at least 20 points ahead of the elapsed share.
 bool _isTooFast(Envelope e, Journal j, Day today, int startDay) {
   final period = e.periodOf(today, startDay);
   final spent = j.spent(e.pocket, period);
   if (spent == 0) return false;
-  final available = spent + envelopeAvailable(e, j, today, startDay);
+  final available = spent +
+      _reconciled(e, j, period) +
+      envelopeAvailable(e, j, today, startDay);
   if (available <= 0) return true;
   // spent / available - elapsed / length >= 20 / 100, without division.
   final elapsed = period.daysElapsed(today);
@@ -151,7 +162,9 @@ int? _smallExpenses(Envelope e, Journal j, Day today) {
 /// The money left when less than 70 % of the envelope is spent.
 int? _likelyLeftover(Envelope e, Journal j, Day today, int startDay) {
   final left = envelopeAvailable(e, j, today, startDay);
-  final spent = j.spent(e.pocket, e.periodOf(today, startDay));
-  if (left <= 0 || spent * 100 >= (spent + left) * 70) return null;
+  final period = e.periodOf(today, startDay);
+  final spent = j.spent(e.pocket, period);
+  final total = spent + _reconciled(e, j, period) + left;
+  if (left <= 0 || spent * 100 >= total * 70) return null;
   return left;
 }
