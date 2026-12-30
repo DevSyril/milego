@@ -480,7 +480,11 @@ ThemeData buildTheme(Brightness brightness) {
       style: ButtonStyle(
         iconSize: const WidgetStatePropertyAll(22),
         minimumSize: const WidgetStatePropertyAll(Size.square(48)),
-        foregroundColor: WidgetStatePropertyAll(c.ink),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? c.ink.withValues(alpha: .3)
+              : c.ink,
+        ),
         overlayColor: WidgetStatePropertyAll(c.ink.withValues(alpha: .08)),
         shape: const WidgetStatePropertyAll(CircleBorder()),
       ),

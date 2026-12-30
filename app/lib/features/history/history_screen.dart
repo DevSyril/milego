@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/art.dart';
 import '../../core/dates.dart';
-import '../../core/dock.dart';
 import '../../core/envelope_paper.dart';
 import '../../core/layout.dart';
 import '../../core/milego_colors.dart';
@@ -17,6 +16,7 @@ import '../../core/saving.dart';
 import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../core/undo.dart';
+import '../../data/names.dart';
 import '../../data/providers.dart';
 import '../entry/entry_screen.dart';
 import '../entry/overspend.dart';
@@ -26,8 +26,14 @@ import 'history_view.dart';
 
 enum _Action { edit, remove }
 
+/// Every movement, or what [pocket] paid during [period].
 class HistoryScreen extends ConsumerWidget {
-  const HistoryScreen({super.key});
+  const HistoryScreen({super.key}) : pocket = null, period = null;
+
+  const HistoryScreen.of(Pocket this.pocket, Period this.period, {super.key});
+
+  final Pocket? pocket;
+  final Period? period;
 
   /// Null when the user gives up.
   Future<bool?> _askDueDate(BuildContext context, Day due, Day today) =>
@@ -109,48 +115,54 @@ class HistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(snapshotProvider).value ?? BudgetSnapshot.empty;
     final today = ref.watch(todayProvider);
-    final entries = historyOf(s);
+    final entries = switch ((pocket, period)) {
+      (final pocket?, final period?) => [
+        for (final e in historyOf(s))
+          if (e.pocket == pocket && period.contains(e.date)) e,
+      ],
+      _ => historyOf(s),
+    };
     final margin = pageMargin(context);
 
-    return PlainBars(
-      child: Scaffold(
-        body: SafeArea(
-          bottom: false,
-          child: ListView.builder(
-            padding: EdgeInsets.fromLTRB(
-              margin,
-              16,
-              margin,
-              DockScope.clearanceOf(context),
-            ),
-            itemCount: entries.isEmpty ? 2 : entries.length + 1,
-            itemBuilder: (context, i) {
-              if (i == 0) return const PageTitle('Historique');
-              if (entries.isEmpty) return const _Empty();
-              final e = entries[i - 1];
-              // One row each, however long the history is.
-              final isFirst = i == 1 || entries[i - 2].date != e.date;
-              final isLast = i == entries.length || entries[i].date != e.date;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (isFirst) SectionTitle(_dayOf(e.date, today), top: 24),
-                  _EntryRow(
-                    e,
-                    isFirst: isFirst,
-                    isLast: isLast,
-                    onEdit: e.editable == null
-                        ? null
-                        : () => enterExpense(context, editing: e.editable),
-                    onRemove: e.removable
-                        ? () => _remove(context, ref, e)
-                        : null,
-                  ),
-                ],
-              );
-            },
-          ),
+    return Scaffold(
+      appBar: milegoBar(
+        context,
+        title: switch (pocket) {
+          null => 'Tous les mouvements',
+          final pocket => pocketName(s, pocket),
+        },
+      ),
+      body: ListView.builder(
+        padding: EdgeInsets.fromLTRB(
+          margin,
+          0,
+          margin,
+          MediaQuery.paddingOf(context).bottom + 24,
         ),
+        itemCount: entries.isEmpty ? 1 : entries.length,
+        itemBuilder: (context, i) {
+          if (entries.isEmpty) return _Empty(isFiltered: pocket != null);
+          final e = entries[i];
+          // One row each, however long the history is.
+          final isFirst = i == 0 || entries[i - 1].date != e.date;
+          final isLast =
+              i == entries.length - 1 || entries[i + 1].date != e.date;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (isFirst) SectionTitle(_dayOf(e.date, today), top: 20),
+              _EntryRow(
+                e,
+                isFirst: isFirst,
+                isLast: isLast,
+                onEdit: e.editable == null
+                    ? null
+                    : () => enterExpense(context, editing: e.editable),
+                onRemove: e.removable ? () => _remove(context, ref, e) : null,
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -282,7 +294,9 @@ class _MoveIcon extends StatelessWidget {
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty();
+  const _Empty({required this.isFiltered});
+
+  final bool isFiltered;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -302,7 +316,9 @@ class _Empty extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         Text(
-          'Tes dépenses et tes revenus apparaîtront ici.',
+          isFiltered
+              ? 'Plus rien ici sur cette période.'
+              : 'Tes dépenses et tes revenus apparaîtront ici.',
           style: context.text.bodyLarge!.copyWith(
             color: context.colors.softInk,
           ),

@@ -274,7 +274,7 @@ Exemple : l'appli compte 50 000 F, dont 8 000 F à répartir. L'utilisateur a r�
 └──────────────────────────────┘
 ```
 
-Navigation : Accueil, Enveloppes, Projet, Historique. Les réglages s'ouvrent depuis l'accueil.
+Navigation : Accueil, Enveloppes, Projet, Bilan. Le bilan montre où va l'argent et d'où il vient, par semaine, mois ou année ; l'historique complet s'ouvre depuis le bilan. Les réglages s'ouvrent depuis l'accueil.
 
 ## 11. Exigences techniques
 

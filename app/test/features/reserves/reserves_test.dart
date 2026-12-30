@@ -130,7 +130,7 @@ void main() {
         on: testDay,
         newId: () => 'pay',
       );
-      await app.tap(find.byIcon(MilegoIcons.receiptText));
+      await app.openHistory();
       await app.tap(find.byTooltip('Actions').first);
       await app.tapText('Supprimer');
       expect(find.text("Remettre l'échéance au 30 juin ?"), findsOneWidget);

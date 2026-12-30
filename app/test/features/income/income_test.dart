@@ -1,7 +1,7 @@
 import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show TextField;
+import 'package:material_ui/material_ui.dart' show Size, TextField;
 import 'package:milego/features/income/income_draft.dart';
 
 import '../../support.dart';
@@ -147,5 +147,44 @@ void main() {
     ]);
     final d = IncomeDraft.propose(s, income: 6000, today: testDay);
     expect(d.withAmount(rent.pocket, 500).excess, 500);
+  });
+
+  testWidgets('la source est gardée, proposée ensuite, et se retire', (
+    tester,
+  ) async {
+    final app = await pumpApp(
+      tester,
+      snapshot: budget(),
+      size: const Size(360, 900),
+    );
+    Future<List<(MovementKind, String?)>> notes() async => [
+      for (final m in (await app.load()).journal.movements) (m.kind, m.note),
+    ];
+    await app.tapText('Argent reçu');
+    await app.tapText('Salaire');
+    await app.back();
+    await receive(app, '1000');
+    await app.tapText('Confirmer');
+    expect((await notes()).first, (MovementKind.income, null));
+
+    await app.tapText('Argent reçu');
+    await app.tapText('Vente');
+    await app.fill('Montant reçu', '1000');
+    await app.tapText('Continuer');
+    await app.tapText('Confirmer');
+    expect((await notes()).where((n) => n.$2 != null), [
+      (MovementKind.income, 'Vente'),
+    ]);
+
+    // Proposed again, then taken away.
+    await receive(app, '1000');
+    await app.tapText('Confirmer');
+    expect((await notes()).where((n) => n.$2 == 'Vente'), hasLength(2));
+    await app.tapText('Argent reçu');
+    await app.tapText('Vente');
+    await app.fill('Montant reçu', '1000');
+    await app.tapText('Continuer');
+    await app.tapText('Confirmer');
+    expect((await notes()).where((n) => n.$2 == 'Vente'), hasLength(2));
   });
 }

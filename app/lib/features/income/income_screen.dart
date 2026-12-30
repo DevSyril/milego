@@ -19,6 +19,7 @@ import '../../core/undo.dart';
 import '../../data/names.dart';
 import '../../data/providers.dart';
 import 'income_draft.dart';
+import 'income_source.dart';
 
 /// The amount received, then where it goes.
 class IncomeScreen extends ConsumerStatefulWidget implements Rises {
@@ -31,6 +32,11 @@ class IncomeScreen extends ConsumerStatefulWidget implements Rises {
 class _IncomeScreenState extends ConsumerState<IncomeScreen> {
   int _income = 0;
   bool _forNextMonth = false;
+
+  /// Where it comes from: the same as last time, unless told otherwise.
+  late String? _source = lastSource(
+    ref.read(snapshotProvider).value ?? BudgetSnapshot.empty,
+  );
 
   /// Null while the amount is being typed.
   IncomeDraft? _draft;
@@ -67,6 +73,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
         fundsFrom: _forNextMonth
             ? nextBudgetMonth(_on, s.settings.startDay).start
             : null,
+        note: _source,
         newId: ref.read(newIdProvider),
       );
       final saved = await trySaving(
@@ -127,6 +134,26 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
                   autofocus: true,
                   initial: _income,
                   onChanged: (v) => setState(() => _income = v),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  "D'où vient cet argent ? (facultatif)",
+                  style: context.text.titleMedium,
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final source in incomeSources)
+                      Choice(
+                        source,
+                        isSelected: source == _source,
+                        onTap: () => setState(
+                          () => _source = source == _source ? null : source,
+                        ),
+                      ),
+                  ],
                 ),
               ]
             : _shares(s, draft),

@@ -30,3 +30,24 @@ String formatDate(Day d, {required Day today}) {
   final year = d.year == today.year ? '' : ' ${d.year}';
   return '$day ${monthName(d.month)}$year';
 }
+
+/// `avril`, or `25 avril au 24 mai` when months start on another day.
+String formatMonth(Period month, {required Day today}) {
+  final Period(:start, :end) = month;
+  if (start.day != 1) return formatRange(month, today: today);
+  final year = end.year == today.year ? '' : ' ${end.year}';
+  return '${monthName(start.month)}$year';
+}
+
+/// `5 au 11 avril`: the month is only given twice when it changes.
+String formatRange(Period range, {required Day today}) {
+  final Period(:start, :end) = range;
+  final to = formatDate(end, today: today);
+  if (start == end) return to;
+  final from = start.month == end.month && start.year == end.year
+      ? (start.day == 1 ? '1er' : '${start.day}')
+      : start.year == end.year
+      ? formatDate(start, today: start)
+      : formatDate(start, today: today);
+  return '$from au $to';
+}

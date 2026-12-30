@@ -2,7 +2,6 @@ import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:milego/core/milego_icons.dart';
 import 'package:milego/features/stats/stats_view.dart';
 
 import '../../support.dart';
@@ -96,7 +95,9 @@ void main() {
       [for (final u in usage) (u.kind, u.on, u.millis)],
       [(UsageKind.entry, testDay, 7000)],
     );
-    await app.tap(find.byIcon(MilegoIcons.receiptText));
+    // The message goes away before the end of the list is needed.
+    await tester.pump(const Duration(seconds: 7));
+    await app.openHistory();
     await app.tap(find.byTooltip('Actions').first);
     await app.tapText('Modifier');
     await app.type('0');

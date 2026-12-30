@@ -76,7 +76,10 @@ void main() {
     'projet': icon(MilegoIcons.flag),
     'fin du projet': icon(MilegoIcons.flag, ['Terminer le projet']),
     'modifier le projet': icon(MilegoIcons.flag, ['Ajuster le projet']),
-    'historique': icon(MilegoIcons.receiptText),
+    'bilan': icon(MilegoIcons.chartNoAxesColumn),
+    'bilan de la semaine': icon(MilegoIcons.chartNoAxesColumn, ['Semaine']),
+    "bilan de l'année": icon(MilegoIcons.chartNoAxesColumn, ['Année']),
+    'historique': (app) => app.openHistory(),
     'revenu': texts(['Argent reçu']),
     'déplacer': texts(['À répartir']),
     'achat': (app) async {

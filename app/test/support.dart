@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:milego/app.dart';
+import 'package:milego/core/milego_icons.dart';
 import 'package:milego/core/today.dart';
 import 'package:milego/data/backup_files.dart';
 import 'package:milego/data/key_store.dart';
@@ -221,6 +222,12 @@ final class TestApp {
 
   /// From the welcome to the first question.
   Future<void> begin() => tapText('Créer mon budget');
+
+  /// From any tab.
+  Future<void> openHistory() async {
+    await tap(find.byIcon(MilegoIcons.chartNoAxesColumn));
+    await tapText('Tous les mouvements');
+  }
 
   Future<void> back() => tap(find.byType(BackButton));
 

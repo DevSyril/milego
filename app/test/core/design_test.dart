@@ -1,10 +1,12 @@
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:milego/core/art.dart';
 import 'package:milego/core/milego_colors.dart';
+import 'package:milego/core/milego_icons.dart';
 import 'package:milego/core/money.dart';
 import 'package:milego/core/theme.dart';
 
@@ -123,5 +125,36 @@ void main() {
         .expand((l) => l.packages)
         .toSet();
     expect(packages, containsAll(['Outfit', 'Lucide']));
+  });
+
+  testWidgets('les icônes sont dessinées au milieu de leur case', (
+    tester,
+  ) async {
+    const key = ValueKey('icon');
+    await tester.pumpWidget(
+      const Center(
+        child: RepaintBoundary(
+          key: key,
+          child: Icon(
+            MilegoIcons.chevronRight,
+            size: 100,
+            color: Color(0xFFFFFFFF),
+            textDirection: TextDirection.ltr,
+          ),
+        ),
+      ),
+    );
+    final box = tester.renderObject<RenderRepaintBoundary>(find.byKey(key));
+    final middle = await tester.runAsync(() async {
+      final image = await box.toImage();
+      final pixels = (await image.toByteData())!;
+      final inked = [
+        for (var x = 0; x < image.width; x++)
+          for (var y = 0; y < image.height; y++)
+            if (pixels.getUint8((y * image.width + x) * 4 + 3) > 128) x,
+      ]..sort();
+      return (inked.first + inked.last) / 2;
+    });
+    expect(middle, closeTo(50, 2));
   });
 }

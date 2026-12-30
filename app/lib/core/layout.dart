@@ -275,10 +275,14 @@ class RoundIconButton extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.color,
+    this.isFlipped = false,
     super.key,
   });
 
   final IconData icon;
+
+  /// Seen in a mirror: an arrow to the right goes to the left.
+  final bool isFlipped;
   final String tooltip;
   final VoidCallback? onPressed;
   final Color? color;
@@ -292,7 +296,7 @@ class RoundIconButton extends StatelessWidget {
       fixedSize: const Size.square(48),
       shape: const CircleBorder(),
     ),
-    icon: Icon(icon, size: 22),
+    icon: Transform.flip(flipX: isFlipped, child: Icon(icon, size: 22)),
   );
 }
 

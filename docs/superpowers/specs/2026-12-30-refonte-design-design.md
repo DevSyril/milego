@@ -722,6 +722,9 @@ c=json.load(open(os.path.join(os.path.dirname(sys.argv[1]),'codepoints.json')))
 m={n:c[n] for n in N if n in c}; print('absents',[n for n in N if n not in c])
 f=TTFont(sys.argv[1]);del f['GSUB']  # ligatures inutiles, table hors norme
 s=Subsetter(Options());s.populate(unicodes=m.values());s.subset(f)
+for n,g in f['glyf'].glyphs.items():  # Lucide laisse la marge gauche à 0 : les icônes seraient décalées
+    g.expand(f['glyf']); f['hmtx'].metrics[n]=(f['hmtx'].metrics[n][0],getattr(g,'xMin',0))
+f['head'].flags&=~2
 for r in f['name'].names:
     if r.nameID in(1,4,6): r.string='MilegoIcons'
 f.save(sys.argv[2])

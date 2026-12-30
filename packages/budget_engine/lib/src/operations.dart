@@ -44,6 +44,7 @@ List<Movement> receiveIncome({
   required Map<Pocket, int> amounts,
   required Day on,
   Day? fundsFrom,
+  String? note,
   required NewId newId,
 }) {
   if (amounts.values.fold(0, (sum, a) => sum + a) >
@@ -57,7 +58,8 @@ List<Movement> receiveIncome({
         kind: MovementKind.income,
         date: on,
         amount: income,
-        to: Pocket.unallocated),
+        to: Pocket.unallocated,
+        note: note),
     ..._allocate(amounts, on, fundsFrom, id, newId),
   ];
 }

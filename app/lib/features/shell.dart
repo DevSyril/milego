@@ -10,9 +10,9 @@ import '../core/theme.dart';
 import 'afford/afford_screen.dart';
 import 'entry/entry_screen.dart';
 import 'envelopes/envelopes_screen.dart';
-import 'history/history_screen.dart';
 import 'home/home_screen.dart';
 import 'project/project_screen.dart';
+import 'report/report_screen.dart';
 
 /// The tabs, with the expense button always at hand.
 class Shell extends StatefulWidget {
@@ -58,7 +58,7 @@ class _ShellState extends State<Shell> {
             0 => HomeScreen(onProject: () => _show(2)),
             1 => const EnvelopesScreen(),
             2 => const ProjectScreen(),
-            _ => const HistoryScreen(),
+            _ => const ReportScreen(),
           },
         ),
         floatingActionButtonLocation: const _DockLocation(),
@@ -90,8 +90,8 @@ class _ShellState extends State<Shell> {
                 label: 'Projet',
               ),
               NavigationDestination(
-                icon: Icon(MilegoIcons.receiptText),
-                label: 'Historique',
+                icon: Icon(MilegoIcons.chartNoAxesColumn),
+                label: 'Bilan',
               ),
             ],
           ),

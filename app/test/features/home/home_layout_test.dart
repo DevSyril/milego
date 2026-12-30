@@ -173,13 +173,8 @@ void main() {
             find.byType(CustomScrollView),
             find.text('Nouvelle réserve'),
           );
-          await app.tap(find.byIcon(MilegoIcons.receiptText));
-          await clearsDock(
-            find.byType(CustomScrollView).evaluate().isEmpty
-                ? find.byType(ListView)
-                : find.byType(CustomScrollView),
-            find.text('Argent de départ'),
-          );
+          await app.tap(find.byIcon(MilegoIcons.chartNoAxesColumn));
+          await clearsDock(scroll, find.text('Tous les mouvements'));
         });
       }
     }

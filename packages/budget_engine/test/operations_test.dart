@@ -54,6 +54,19 @@ List<Movement> close(Journal j, Envelope e, Day on,
         startDay: 1);
 
 void main() {
+  test("la note va au revenu, pas à ses répartitions", () {
+    final movements = receiveIncome(
+        income: 1000,
+        amounts: {const Pocket.envelope('food'): 400},
+        on: Day(2027, 4, 10),
+        note: 'Vente',
+        newId: (() {
+          var i = 0;
+          return () => 'n${i++}';
+        })());
+    expect(movements.map((m) => m.note), ['Vente', null]);
+  });
+
   test('un revenu ne répartit que l\'argent disponible', () {
     List<Movement> receive(int shared, {int unallocated = 0}) => receiveIncome(
         income: 10000,

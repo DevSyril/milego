@@ -1,7 +1,6 @@
 import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:milego/core/milego_icons.dart';
 import 'package:milego/features/history/history_view.dart';
 
 import '../../support.dart';
@@ -87,7 +86,7 @@ void main() {
         journal: Journal(movements),
       ),
     );
-    await app.tap(find.byIcon(MilegoIcons.receiptText));
+    await app.openHistory();
     return app;
   }
 
