@@ -84,7 +84,10 @@ AllocationProposal proposeAllocation({
   }
   if (activeProject?.funding case FixedFunding(:final amount)) {
     final pocket = activeProject!.pocket;
-    give(pocket, amount - max(0, journal.funded(pocket, month)));
+    // Repayments and withdrawals do not change what was contributed.
+    final contributed = journal.received(
+        pocket, month, const {MovementKind.allocation, MovementKind.transfer});
+    give(pocket, amount - contributed);
   }
   final base = left;
   for (final (pocket, funding) in funded) {

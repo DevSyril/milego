@@ -403,4 +403,163 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  group('dépassement et couverture', () {
+    final fun = env(
+      'fun',
+      funding: PercentFunding(50),
+      leftover: Leftover.toUnallocated,
+    );
+    final early = Day(2027, 4, 29);
+    Journal topUp(Journal j, Envelope e, int amount, Day on) => j.adding(
+          move(
+            from: Pocket.unallocated,
+            to: e.pocket,
+            amount: amount,
+            journal: j,
+            on: on,
+            newId: newId,
+          ),
+        );
+    final funded = earn(
+      earn(empty, 10000, Day(2027, 4, 1), envelopes: [fun]),
+      60000,
+      early,
+      envelopes: [fun],
+      forNextMonth: true,
+    );
+
+    test('dépenser l\'argent de mai en avril reste visible', () {
+      final j = buyFrom(funded, fun, 12000, early);
+      expect(available(fun, j, early), -7000);
+      expect(close(j, fun, Day(2027, 3, 31), Day(2027, 5, 1)), isEmpty);
+      final covered = topUp(j, fun, 7000, early);
+      expect(available(fun, covered, early), 0);
+      expect(available(fun, covered, Day(2027, 5, 1)), 30000);
+    });
+    test('rendre l\'argent de mai n\'est pas un dépassement', () {
+      final j = funded.adding(
+        move(
+          from: fun.pocket,
+          to: Pocket.unallocated,
+          amount: 30000,
+          journal: funded,
+          on: early,
+          newId: newId,
+        ),
+      );
+      expect(available(fun, j, early), 0);
+      expect(available(fun, j, Day(2027, 5, 1)), 5000);
+    });
+    test('hebdomadaire : dépense avant le premier lundi du mois', () {
+      final may = earn(empty, 100000, Day(2027, 5, 1), envelopes: [taxi]);
+      final j = buyFrom(may, taxi, 2000, Day(2027, 5, 1));
+      expect(available(taxi, j, Day(2027, 5, 1)), -2000);
+    });
+    test('hebdomadaire : couvrir le montant affiché suffit', () {
+      final april = earn(empty, 100000, Day(2027, 4, 1), envelopes: [taxi]);
+      final monday = Day(2027, 4, 5);
+      var j = buyFrom(april, taxi, 13000, monday);
+      expect(available(taxi, j, monday), -3000);
+      j = topUp(j, taxi, 3000, monday);
+      expect(available(taxi, j, monday), 0);
+      expect(available(taxi, j, Day(2027, 4, 12)), 10000);
+    });
+    test('hebdomadaire : un ajout ne remplace pas le versement du mois', () {
+      final saturday = Day(2027, 5, 1);
+      final opened = Journal(
+        openBudget(available: 5000, on: saturday, newId: newId),
+      );
+      final j = topUp(opened, taxi, 2000, saturday);
+      expect(available(taxi, j, saturday), 2000);
+      expect(propose(j, 100000, saturday, envelopes: [taxi]).amounts, {
+        taxi.pocket: 50000,
+      });
+    });
+    test('achat : le solde restant ignore l\'argent du mois suivant', () {
+      final a = checkAffordability(
+        price: 1000,
+        envelope: fun,
+        journal: funded,
+        today: early,
+        startDay: 1,
+      );
+      expect(a.envelopeAfter, 4000);
+    });
+  });
+
+  test('un remboursement ne remplace pas la cotisation fixe', () {
+    final project = Project(
+      id: 'moto',
+      name: 'Moto',
+      target: 500000,
+      plannedMonthly: 30000,
+      createdOn: Day(2027, 1, 1),
+      funding: FixedFunding(30000),
+    );
+    final april = Day(2027, 4, 1);
+    int proposed(Journal j) =>
+        proposeAllocation(
+          income: 100000,
+          journal: j,
+          envelopes: [],
+          reserves: [],
+          project: project,
+          today: april,
+          startDay: 1,
+        ).amounts[project.pocket] ??
+        0;
+    Movement take(Day on) => Movement(
+          id: newId(),
+          kind: MovementKind.transfer,
+          date: on,
+          amount: 10000,
+          from: project.pocket,
+          to: Pocket.unallocated,
+        );
+    final saved = Journal([
+      Movement(
+        id: newId(),
+        kind: MovementKind.opening,
+        date: Day(2027, 1, 1),
+        amount: 50000,
+        to: project.pocket,
+      ),
+    ]);
+    final withdrawn = saved.adding([take(Day(2027, 3, 20))]);
+    final repaid = withdrawn.adding(
+      repayProject(
+        project: project,
+        from: Pocket.unallocated,
+        amount: 10000,
+        journal: withdrawn,
+        on: april,
+        newId: newId,
+      ),
+    );
+    expect(proposed(repaid), 30000);
+    expect(proposed(saved.adding([take(april)])), 30000);
+  });
+
+  test('erreurs sans montant', () {
+    final j = Journal(
+        openBudget(available: 98765, on: Day(2027, 4, 1), newId: newId));
+    expect(
+      () => move(
+        from: Pocket.unallocated,
+        to: taxi.pocket,
+        amount: 123456,
+        journal: j,
+        on: Day(2027, 4, 1),
+        newId: newId,
+      ),
+      throwsA(
+        isA<ArgumentError>().having(
+          (e) => '$e',
+          'message',
+          allOf(isNot(contains('98765')), isNot(contains('123456'))),
+        ),
+      ),
+    );
+  });
 }

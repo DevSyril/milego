@@ -25,8 +25,17 @@ final class Pocket {
   String toString() => id.isEmpty ? kind.name : '${kind.name}:$id';
 }
 
-/// [closing] moves the money left at the end of a period.
-enum MovementKind { opening, income, expense, transfer, adjustment, closing }
+/// [allocation] shares out an income, while [transfer] is a one-time move the
+/// user makes. [closing] moves the money left at the end of a period.
+enum MovementKind {
+  opening,
+  income,
+  allocation,
+  expense,
+  transfer,
+  adjustment,
+  closing,
+}
 
 /// Money moving between pockets, or in and out of the budget.
 final class Movement {
@@ -51,6 +60,7 @@ final class Movement {
     final endsMatchKind = switch (kind) {
       MovementKind.opening || MovementKind.income => from == null && to != null,
       MovementKind.expense => from != null && to == null,
+      MovementKind.allocation ||
       MovementKind.transfer ||
       MovementKind.closing =>
         from != null && to != null,
@@ -149,17 +159,29 @@ final class Journal {
         }
         final other = m.to == p ? m.from : m.to;
         if (!anySource &&
-            (m.kind != MovementKind.transfer || other != Pocket.unallocated)) {
+            (other != Pocket.unallocated ||
+                (m.kind != MovementKind.transfer &&
+                    m.kind != MovementKind.allocation))) {
           return 0;
         }
         return (m.to == p ? m.amount : 0) - (m.from == p ? m.amount : 0);
       });
 
-  /// Unallocated money already moved to [p] for a day after [horizon].
-  int heldAfter(Pocket p, Day horizon, {required Day asOf}) =>
-      _sum((m) => m.kind == MovementKind.transfer &&
+  /// Money of one of [kinds] that came from the unallocated pocket, without
+  /// repayments and whatever left [p] since.
+  int received(Pocket p, Period period, Set<MovementKind> kinds) =>
+      _sum((m) => kinds.contains(m.kind) &&
               m.to == p &&
               m.from == Pocket.unallocated &&
+              !m.isRepayment &&
+              period.contains(m.fundedOn)
+          ? m.amount
+          : 0);
+
+  /// Money allocated to [p] for a day after [horizon].
+  int heldAfter(Pocket p, Day horizon, {required Day asOf}) =>
+      _sum((m) => m.kind == MovementKind.allocation &&
+              m.to == p &&
               m.date <= asOf &&
               m.fundedOn > horizon
           ? m.amount

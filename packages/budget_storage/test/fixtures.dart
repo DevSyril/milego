@@ -64,7 +64,7 @@ BudgetSnapshot fullSnapshot() {
       ),
       Movement(
         id: 'b',
-        kind: MovementKind.transfer,
+        kind: MovementKind.allocation,
         date: Day(2027, 4, 28),
         fundsFrom: Day(2027, 5, 1),
         amount: 20000,

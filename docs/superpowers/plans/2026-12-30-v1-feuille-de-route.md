@@ -17,7 +17,7 @@ Lot 1 ──> Lot 2 ──> Lot 3 ──> Lot 4 ──> Lot 5
 ```
 
 - Plan du lot 1, terminé : [`2026-12-30-lot-1-moteur-de-calcul.md`](2026-12-30-lot-1-moteur-de-calcul.md)
-- Plan du lot 2 : [`2026-12-30-lot-2-donnees.md`](2026-12-30-lot-2-donnees.md)
+- Plan du lot 2, terminé : [`2026-12-30-lot-2-donnees.md`](2026-12-30-lot-2-donnees.md)
 
 ## Structure du dépôt
 
@@ -57,3 +57,13 @@ milego/
 - Défi : attendre la fin de la semaine et empêcher un double versement.
 - Réserve trimestrielle du 31 : l'échéance glisse au 30.
 - Test de la règle d'or : ajouter modification, suppression, prélèvements, paiement de réserve et défi.
+
+## Constats de la relecture du lot 2
+
+- **Démarrage (lot 3) :** répartir l'argent de départ avec des mouvements `allocation`, comme un revenu. Un simple transfert vers une enveloppe hebdomadaire compterait pour une seule semaine.
+- **Annuler le paiement d'une réserve répétée (lot 4) :** l'argent revient, mais l'échéance reste à la date suivante. L'écran doit proposer de remettre l'ancienne date.
+- **Horloge du téléphone avancée puis corrigée :** les périodes ne se clôturent plus jusqu'à la date erronée. Demander confirmation en cas de saut de date improbable.
+- **Archivage :** archiver une enveloppe doit aussi terminer son défi. Enregistrer un mouvement sur une enveloppe archivée doit la rouvrir.
+- **Import :** refuser aussi deux défis actifs, des identifiants d'enveloppe en double et des mouvements vers une enveloppe absente.
+- **Achat hebdomadaire supérieur à la part de la semaine :** la réponse est « Oui », car l'enveloppe suffit. L'écran doit dire que les semaines suivantes seront réduites.
+- **Test à ajouter :** arrêt brutal de l'appli pendant une écriture. La relecture l'a vérifié à la main.

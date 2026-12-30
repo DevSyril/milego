@@ -3,6 +3,7 @@ import 'package:budget_engine/budget_engine.dart' as engine show payReserve;
 import 'package:drift/drift.dart';
 
 import 'database.dart';
+import 'exceptions.dart';
 import 'mappers.dart';
 import 'snapshot.dart';
 
@@ -12,7 +13,7 @@ final class BudgetRepository {
 
   final BudgetDatabase _db;
 
-  Future<BudgetSnapshot> load() => _db.transaction(() async {
+  Future<BudgetSnapshot> load() => _transaction(() async {
     final movements = await (_db.select(
       _db.movements,
     )..orderBy([(t) => OrderingTerm(expression: t.seq)])).get();
@@ -85,13 +86,13 @@ final class BudgetRepository {
       .watch()
       .asyncMap((_) => load());
 
-  Future<void> record(List<Movement> movements) => _db.transaction(
+  Future<void> record(List<Movement> movements) => _transaction(
     () => _db.batch(
       (b) => b.insertAll(_db.movements, movements.map(movementRow)),
     ),
   );
 
-  Future<void> replaceMovement(Movement m) => _db.transaction(() async {
+  Future<void> replaceMovement(Movement m) => _transaction(() async {
     final changed = await (_db.update(
       _db.movements,
     )..where((t) => t.id.equals(m.id))).write(movementRow(m));
@@ -103,7 +104,7 @@ final class BudgetRepository {
   ///
   /// Undoing the payment of a repeating reserve does not bring its previous
   /// due date back: save the previous [Reserve] again for that.
-  Future<void> undoOperation(String operationId) => _db.transaction(() async {
+  Future<void> undoOperation(String operationId) => _transaction(() async {
     final removed = await (_db.delete(
       _db.movements,
     )..where((t) => t.operationId.equals(operationId))).go();
@@ -112,26 +113,28 @@ final class BudgetRepository {
   });
 
   /// Creates or replaces an active envelope.
-  Future<void> saveEnvelope(Envelope e) =>
-      _db.into(_db.envelopes).insertOnConflictUpdate(envelopeRow(e));
+  Future<void> saveEnvelope(Envelope e) => _transaction(
+    () => _db.into(_db.envelopes).insertOnConflictUpdate(envelopeRow(e)),
+  );
 
   /// Hides an empty envelope. History keeps its name.
-  Future<void> archiveEnvelope(String id) => _db.transaction(() async {
+  Future<void> archiveEnvelope(String id) => _transaction(() async {
     await _requireEmpty(Pocket.envelope(id));
     _requireFound(await _setEnvelopeArchived(id, true), id);
   });
 
   /// Creates or replaces an active reserve.
-  Future<void> saveReserve(Reserve r) =>
-      _db.into(_db.reserves).insertOnConflictUpdate(reserveRow(r));
+  Future<void> saveReserve(Reserve r) => _transaction(
+    () => _db.into(_db.reserves).insertOnConflictUpdate(reserveRow(r)),
+  );
 
-  Future<void> archiveReserve(String id) => _db.transaction(() async {
+  Future<void> archiveReserve(String id) => _transaction(() async {
     await _requireEmpty(Pocket.reserve(id));
     _requireFound(await _setReserveArchived(id, true), id);
   });
 
   /// Creates or replaces a project. Only one can be active.
-  Future<void> saveProject(Project p) => _db.transaction(() async {
+  Future<void> saveProject(Project p) => _transaction(() async {
     if (p.isActive) {
       final active = (await load()).activeProject;
       if (active != null && active.id != p.id) {
@@ -152,11 +155,13 @@ final class BudgetRepository {
     await _updateSettings(SettingsCompanion(startDay: Value(startDay)));
   }
 
-  Future<void> refuseAdvice(String key, Day on) => _db
-      .into(_db.adviceRefusals)
-      .insertOnConflictUpdate(
-        AdviceRefusalsCompanion.insert(key: key, refusedOn: '$on'),
-      );
+  Future<void> refuseAdvice(String key, Day on) => _transaction(
+    () => _db
+        .into(_db.adviceRefusals)
+        .insertOnConflictUpdate(
+          AdviceRefusalsCompanion.insert(key: key, refusedOn: '$on'),
+        ),
+  );
 
   Future<void> markAdviceShown(Advice advice, Day on) => _updateSettings(
     SettingsCompanion(
@@ -169,7 +174,7 @@ final class BudgetRepository {
 
   /// Creates or updates a challenge. Only one can be active.
   Future<void> saveChallenge(Challenge c, ChallengeState state) =>
-      _db.transaction(() async {
+      _transaction(() async {
         if (state == ChallengeState.active) {
           final active = (await load()).activeChallenge;
           if (active != null &&
@@ -184,7 +189,7 @@ final class BudgetRepository {
 
   /// Handles the money left in every period ended before [today]. Safe to
   /// call at each launch, even if the phone clock went back.
-  Future<void> closeEndedPeriods(Day today) => _db.transaction(() async {
+  Future<void> closeEndedPeriods(Day today) => _transaction(() async {
     final s = await load();
     final yesterday = today.addDays(-1);
     final closedThrough = s.settings.closedThrough;
@@ -215,7 +220,7 @@ final class BudgetRepository {
     required Day on,
     String? note,
     required NewId newId,
-  }) => _db.transaction(() async {
+  }) => _transaction(() async {
     final payment = engine.payReserve(
       reserve: r,
       amount: amount,
@@ -230,7 +235,7 @@ final class BudgetRepository {
   });
 
   /// Replaces all the data, for example with an imported backup.
-  Future<void> replaceAll(BudgetSnapshot s) => _db.transaction(() async {
+  Future<void> replaceAll(BudgetSnapshot s) => _transaction(() async {
     await _db.batch((b) {
       for (final table in <TableInfo<Table, Object?>>[
         _db.movements,
@@ -268,8 +273,19 @@ final class BudgetRepository {
 
   Future<void> deleteEverything() => replaceAll(BudgetSnapshot.empty);
 
+  /// SQLite errors quote the values being written: they never leave here.
+  Future<T> _transaction<T>(Future<T> Function() action) async {
+    try {
+      return await _db.transaction(action);
+    } catch (e, trace) {
+      final error = storageExceptionFrom(e);
+      if (error == null) rethrow;
+      Error.throwWithStackTrace(error, trace);
+    }
+  }
+
   Future<void> _updateSettings(SettingsCompanion changes) =>
-      _db.transaction(() async {
+      _transaction(() async {
         await _db
             .into(_db.settings)
             .insert(

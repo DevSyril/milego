@@ -142,7 +142,7 @@ Exemple : pour un revenu de 150 000 F, avec 15 000 F de réserves, un loyer fixe
 ### 9.4 Enveloppes courantes
 
 - Période : le mois budgétaire ou la semaine, du lundi au dimanche.
-- **Enveloppe hebdomadaire :** l'argent reçu pour le mois est partagé à parts égales entre les semaines restantes. L'appli montre la part de la semaine en cours, et un dépassement réduit les semaines suivantes. Une semaine appartient au mois de son lundi.
+- **Enveloppe hebdomadaire :** l'argent reçu pour le mois est partagé à parts égales entre les semaines restantes. L'appli montre la part de la semaine en cours, et un dépassement réduit les semaines suivantes. Une semaine appartient au mois de son lundi. L'argent que l'utilisateur ajoute lui-même est entièrement pour la semaine en cours : couvrir le dépassement affiché suffit à revenir à zéro.
   Exemple : 10 000 F par semaine et un salaire le 1er avril donnent 40 000 F, pour les semaines du 5, du 12, du 19 et du 26. Celle du 5 affiche 10 000 F, soit 1 400 F par jour.
 - Deux types d'enveloppe :
   - **au fil des jours** (par défaut) : l'appli affiche un rythme conseillé ;

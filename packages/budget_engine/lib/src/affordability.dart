@@ -26,6 +26,8 @@ final class Affordability {
   final int fromUnallocated;
   final int fromProject;
   final int missing;
+
+  /// Without the money already allocated for the next month.
   final int envelopeAfter;
 
   /// Null for a single payment envelope.
@@ -51,18 +53,18 @@ Affordability checkAffordability({
     throw ArgumentError.value(price, 'price', 'must be positive');
   }
   int missing = price;
+  final spendable = envelopeSpendable(envelope, journal, today, startDay);
   int take(int balance) {
     final taken = min(missing, max(0, balance));
     missing -= taken;
     return taken;
   }
 
-  final fromEnvelope =
-      take(envelopeSpendable(envelope, journal, today, startDay));
+  final fromEnvelope = take(spendable);
   final fromUnallocated = take(journal.balance(Pocket.unallocated));
   final fromProject =
       project == null ? 0 : take(journal.balance(project.pocket));
-  final envelopeAfter = journal.balance(envelope.pocket) - fromEnvelope;
+  final envelopeAfter = spendable - fromEnvelope;
 
   final available =
       envelopeAvailable(envelope, journal, today, startDay) - fromEnvelope;

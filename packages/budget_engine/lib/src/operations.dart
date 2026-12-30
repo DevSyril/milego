@@ -40,7 +40,7 @@ List<Movement> receiveIncome({
       if (amount != 0)
         Movement(
             id: newId(),
-            kind: MovementKind.transfer,
+            kind: MovementKind.allocation,
             date: on,
             fundsFrom: fundsFrom,
             amount: amount,
@@ -126,7 +126,7 @@ List<Movement> buy({
   required NewId newId,
 }) {
   if (plan.verdict == Verdict.notNow) {
-    throw ArgumentError('${plan.missing} F missing for this purchase');
+    throw ArgumentError('There is not enough money for this purchase');
   }
   if (plan.fromProject > 0 && project == null) {
     throw ArgumentError('This purchase needs the project');
@@ -283,8 +283,7 @@ void _requireAvailable(Journal j, Pocket pocket, int amount) {
   if (amount <= 0) {
     throw ArgumentError.value(amount, 'amount', 'must be positive');
   }
-  final balance = j.balance(pocket);
-  if (amount > balance) {
-    throw ArgumentError('$pocket holds $balance F, less than $amount F');
+  if (amount > j.balance(pocket)) {
+    throw ArgumentError('$pocket does not hold enough money');
   }
 }
