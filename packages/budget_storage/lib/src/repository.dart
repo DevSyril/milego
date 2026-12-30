@@ -229,6 +229,45 @@ final class BudgetRepository {
     await (next == null ? archiveReserve(r.id) : saveReserve(next));
   });
 
+  /// Replaces all the data, for example with an imported backup.
+  Future<void> replaceAll(BudgetSnapshot s) => _db.transaction(() async {
+    await _db.batch((b) {
+      for (final table in <TableInfo<Table, Object?>>[
+        _db.movements,
+        _db.envelopes,
+        _db.reserves,
+        _db.milestones,
+        _db.projects,
+        _db.challenges,
+        _db.adviceRefusals,
+        _db.settings,
+      ]) {
+        b.deleteAll(table);
+      }
+      b.insertAll(_db.movements, s.journal.movements.map(movementRow));
+      b.insertAll(_db.envelopes, [
+        for (final e in s.envelopes) envelopeRow(e),
+        for (final e in s.archivedEnvelopes) envelopeRow(e, archived: true),
+      ]);
+      b.insertAll(_db.reserves, [
+        for (final r in s.reserves) reserveRow(r),
+        for (final r in s.archivedReserves) reserveRow(r, archived: true),
+      ]);
+      b.insertAll(_db.projects, s.projects.map(projectRow));
+      b.insertAll(_db.milestones, s.projects.expand(milestoneRows));
+      b.insertAll(_db.challenges, [
+        for (final c in s.challenges) challengeRow(c.challenge, c.state),
+      ]);
+      b.insertAll(_db.adviceRefusals, [
+        for (final MapEntry(:key, value: day) in s.refusedAdvice.entries)
+          AdviceRefusalsCompanion.insert(key: key, refusedOn: '$day'),
+      ]);
+      b.insert(_db.settings, settingsRow(s.settings));
+    });
+  });
+
+  Future<void> deleteEverything() => replaceAll(BudgetSnapshot.empty);
+
   Future<void> _updateSettings(SettingsCompanion changes) =>
       _db.transaction(() async {
         await _db

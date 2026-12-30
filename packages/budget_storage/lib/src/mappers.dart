@@ -10,7 +10,7 @@ T enumFrom<T extends Enum>(List<T> values, String name, String column) =>
 
 Day? _dayOrNull(String? text) => text == null ? null : Day.parse(text);
 
-Pocket? _pocket(String? kind, String? id) {
+Pocket? pocketFrom(String? kind, String? id) {
   if (kind == null) return null;
   return switch (enumFrom(PocketKind.values, kind, 'pocket kind')) {
     PocketKind.unallocated => Pocket.unallocated,
@@ -25,8 +25,8 @@ Movement movementFrom(MovementRow r) => Movement(
   kind: enumFrom(MovementKind.values, r.kind, 'movements.kind'),
   date: Day.parse(r.date),
   amount: r.amount,
-  from: _pocket(r.fromKind, r.fromId),
-  to: _pocket(r.toKind, r.toId),
+  from: pocketFrom(r.fromKind, r.fromId),
+  to: pocketFrom(r.toKind, r.toId),
   note: r.note,
   fundsFrom: _dayOrNull(r.fundsFrom),
   isRepayment: r.isRepayment,

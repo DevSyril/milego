@@ -2,12 +2,15 @@ import 'dart:io';
 
 import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:test/test.dart';
 
 final testKey = 'ab' * 32;
 
 /// A repository on a new encrypted file, removed after the test.
 Future<BudgetRepository> newRepository() async {
+  // Each repository has its own file, so several at once are safe.
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final dir = Directory.systemTemp.createTempSync('budget_storage');
   final db = await openBudgetDatabase(File('${dir.path}/b.db'), key: testKey);
   addTearDown(() async {
