@@ -1,0 +1,192 @@
+import 'affordability.dart';
+import 'day.dart';
+import 'journal.dart';
+import 'models.dart';
+
+typedef NewId = String Function();
+
+/// The money available on the first day.
+List<Movement> openBudget(
+        {required int available, required Day on, required NewId newId}) =>
+    [
+      if (available != 0)
+        Movement(
+            id: newId(),
+            kind: MovementKind.opening,
+            date: on,
+            amount: available,
+            to: Pocket.unallocated),
+    ];
+
+/// Records [income], then sends each of [amounts] to its pocket.
+List<Movement> receiveIncome({
+  required int income,
+  required Map<Pocket, int> amounts,
+  required Day on,
+  required NewId newId,
+}) =>
+    [
+      Movement(
+          id: newId(),
+          kind: MovementKind.income,
+          date: on,
+          amount: income,
+          to: Pocket.unallocated),
+      for (final MapEntry(key: pocket, value: amount) in amounts.entries)
+        if (amount != 0)
+          _transfer(newId(), Pocket.unallocated, pocket, amount, on),
+    ];
+
+/// Records an expense. The pocket may become negative until it is covered.
+List<Movement> spend({
+  required Pocket from,
+  required int amount,
+  required Day on,
+  String? note,
+  required NewId newId,
+}) =>
+    [
+      Movement(
+          id: newId(),
+          kind: MovementKind.expense,
+          date: on,
+          amount: amount,
+          from: from,
+          note: note),
+    ];
+
+/// Moves money the [from] pocket really has.
+List<Movement> move({
+  required Pocket from,
+  required Pocket to,
+  required int amount,
+  required Journal journal,
+  required Day on,
+  required NewId newId,
+}) {
+  _requireAvailable(journal, from, amount);
+  return [_transfer(newId(), from, to, amount, on)];
+}
+
+/// Tops the envelope up as planned, then records one expense.
+List<Movement> buy({
+  required Affordability plan,
+  required Envelope envelope,
+  Project? project,
+  required Day on,
+  String? note,
+  required NewId newId,
+}) {
+  if (plan.verdict == Verdict.notNow) {
+    throw ArgumentError('${plan.missing} F missing for this purchase');
+  }
+  if (plan.fromProject > 0 && project == null) {
+    throw ArgumentError('This purchase needs the project');
+  }
+  final pocket = envelope.pocket;
+  return [
+    if (plan.fromUnallocated > 0)
+      _transfer(newId(), Pocket.unallocated, pocket, plan.fromUnallocated, on),
+    if (plan.fromProject > 0)
+      _transfer(newId(), project!.pocket, pocket, plan.fromProject, on),
+    ...spend(
+        from: pocket, amount: plan.price, on: on, note: note, newId: newId),
+  ];
+}
+
+/// Real money minus recorded money: negative when expenses were forgotten.
+int reconciliationGap(Journal j, int actual) => actual - j.total;
+
+/// Aligns the budget with the [actual] money. Missing money is taken from
+/// [draws], then from the unallocated pocket, which may become negative.
+List<Movement> reconcile({
+  required int actual,
+  required Journal journal,
+  Map<Pocket, int> draws = const {},
+  required Day on,
+  required NewId newId,
+}) {
+  if (actual < 0) {
+    throw ArgumentError.value(actual, 'actual', 'must not be negative');
+  }
+  final gap = reconciliationGap(journal, actual);
+  final drawn = draws.values.fold(0, (sum, a) => sum + a);
+  if (drawn > (gap < 0 ? -gap : 0)) {
+    throw ArgumentError('Draws exceed the missing money');
+  }
+  draws.forEach((pocket, amount) => _requireAvailable(journal, pocket, amount));
+
+  Movement adjust(int amount, {Pocket? from, Pocket? to}) => Movement(
+      id: newId(),
+      kind: MovementKind.adjustment,
+      date: on,
+      amount: amount,
+      from: from,
+      to: to);
+  return [
+    if (gap > 0) adjust(gap, to: Pocket.unallocated),
+    for (final MapEntry(key: pocket, value: amount) in draws.entries)
+      adjust(amount, from: pocket),
+    if (-gap > drawn) adjust(-gap - drawn, from: Pocket.unallocated),
+  ];
+}
+
+/// Handles what is left in each envelope for every period that ended after
+/// [closedThrough] and before [today], oldest first.
+///
+/// Movement ids are derived from the period, so a period is closed once.
+List<Movement> closePeriods({
+  required List<Envelope> envelopes,
+  Project? project,
+  required Journal journal,
+  required Day closedThrough,
+  required Day today,
+  required int startDay,
+}) {
+  final ended = <(Day, Envelope)>[];
+  for (final e in envelopes) {
+    if (e.leftover == Leftover.carryOver) continue;
+    final next = closedThrough.addDays(1);
+    var period = e.periodOf(next > e.createdOn ? next : e.createdOn, startDay);
+    while (period.end < today) {
+      ended.add((period.end, e));
+      period = e.periodOf(period.end.addDays(1), startDay);
+    }
+  }
+  ended.sort((a, b) => a.$1.compareTo(b.$1));
+
+  final known = {for (final m in journal.movements) m.id};
+  final closings = <Movement>[];
+  var current = journal;
+  for (final (end, e) in ended) {
+    final id = 'close:${e.id}:$end';
+    final left = current.balance(e.pocket, asOf: end);
+    if (left <= 0 || known.contains(id)) continue;
+    final toProject =
+        e.leftover == Leftover.toProject && project != null && project.isActive;
+    final closing = _transfer(id, e.pocket,
+        toProject ? project.pocket : Pocket.unallocated, left, end);
+    closings.add(closing);
+    current = current.adding([closing]);
+  }
+  return closings;
+}
+
+Movement _transfer(String id, Pocket from, Pocket to, int amount, Day on) =>
+    Movement(
+        id: id,
+        kind: MovementKind.transfer,
+        date: on,
+        amount: amount,
+        from: from,
+        to: to);
+
+void _requireAvailable(Journal j, Pocket pocket, int amount) {
+  if (amount <= 0) {
+    throw ArgumentError.value(amount, 'amount', 'must be positive');
+  }
+  final balance = j.balance(pocket);
+  if (amount > balance) {
+    throw ArgumentError('$pocket holds $balance F, less than $amount F');
+  }
+}
