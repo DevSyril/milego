@@ -9,6 +9,7 @@ import 'data/providers.dart';
 import 'features/shell.dart';
 import 'features/setup/recovery_screen.dart';
 import 'features/setup/setup_screen.dart';
+import 'reminders/reminder_keeper.dart';
 
 class MilegoApp extends StatelessWidget {
   const MilegoApp({this.home = const LaunchGate(), super.key});
@@ -35,7 +36,9 @@ class LaunchGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) =>
       switch (ref.watch(launchProvider)) {
         AsyncValue(isLoading: true) => const _Opening(),
-        AsyncValue(value: LaunchReady()) => const BudgetGate(),
+        AsyncValue(value: LaunchReady()) => const ReminderKeeper(
+          child: BudgetGate(),
+        ),
         AsyncValue(value: LaunchUnreadable()) => const RecoveryScreen(
           OpeningProblem.unreadable,
         ),

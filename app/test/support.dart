@@ -12,6 +12,9 @@ import 'package:milego/app.dart';
 import 'package:milego/core/today.dart';
 import 'package:milego/data/launcher.dart';
 import 'package:milego/data/providers.dart';
+import 'package:milego/reminders/reminder_keeper.dart';
+import 'package:milego/reminders/reminder_plan.dart';
+import 'package:milego/reminders/reminder_scheduler.dart';
 
 final testDay = Day(2027, 4, 10);
 
@@ -34,12 +37,31 @@ final class MemoryKeyStore implements DatabaseKeyStore {
   }
 }
 
+final class MemoryScheduler implements ReminderScheduler {
+  final calls = <List<Reminder>>[];
+  int asked = 0;
+  bool fails = false;
+
+  @override
+  Future<void> askPermission() async {
+    asked++;
+    if (fails) throw StateError('notifications');
+  }
+
+  @override
+  Future<void> replaceAll(List<Reminder> reminders) async {
+    if (fails) throw StateError('notifications');
+    calls.add(reminders);
+  }
+}
+
 /// The app on a small phone, with a real repository in memory.
 final class TestApp {
   TestApp._(this.tester, this.repository, this._db, this._today);
 
   final WidgetTester tester;
   final BudgetRepository repository;
+  final reminders = MemoryScheduler();
   final BudgetDatabase _db;
   Day _today;
 
@@ -122,12 +144,13 @@ Future<TestApp> pumpApp(
           () => DateTime(app._today.year, app._today.month, app._today.day, 12),
         ),
         repositoryProvider.overrideWithValue(repository),
+        reminderSchedulerProvider.overrideWithValue(app.reminders),
         databaseFileProvider.overrideWith(
           (_) => File('/nonexistent/budget.db'),
         ),
         newIdProvider.overrideWithValue(() => 'new${ids++}'),
       ],
-      child: const MilegoApp(home: BudgetGate()),
+      child: const MilegoApp(home: ReminderKeeper(child: BudgetGate())),
     ),
   );
   await tester.pumpAndSettle();

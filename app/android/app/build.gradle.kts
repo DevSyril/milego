@@ -6,10 +6,12 @@ plugins {
 
 android {
     namespace = "com.devsyril.milego"
-    compileSdk = flutter.compileSdkVersion
+    // Required by flutter_local_notifications.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -36,6 +38,12 @@ android {
             manifestPlaceholders["appName"] = "Milego dev"
         }
         release {
+            // Measures the release build without touching the real app:
+            // ORG_GRADLE_PROJECT_dev=true flutter build apk
+            if (project.hasProperty("dev")) {
+                applicationIdSuffix = ".dev"
+                manifestPlaceholders["appName"] = "Milego dev"
+            }
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
@@ -47,6 +55,10 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 flutter {
