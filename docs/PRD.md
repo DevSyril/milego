@@ -69,7 +69,7 @@ Le produit aura échoué, même s'il fonctionne, si :
 | Fonction | V1 | V2 |
 |---|---|---|
 | Enveloppes et réserves | ✅ | |
-| Projet | Un seul actif | Plusieurs, puis partagés |
+| Projet | 3 actifs au plus, dont un principal | Partagés |
 | « Je peux me l'offrir ? » | ✅ | |
 | Coach | Règles | IA locale optionnelle |
 | Saisie | Manuelle rapide | Voix et SMS Mobile Money |
@@ -169,7 +169,7 @@ Exemple : pour un revenu de 150 000 F, avec 15 000 F de réserves, un loyer fixe
 
 ### 9.6 Projet
 
-- Un seul projet actif. Il peut être mis en pause, terminé ou archivé.
+- Jusqu'à 3 projets actifs, dont un **principal**, suivi par l'accueil et le coach. Un projet peut être mis en pause, terminé ou archivé. Si le principal s'arrête, le plus ancien projet actif prend sa place.
 - Jusqu'à 5 paliers, chacun avec un nom et un montant.
 - **Reprise après une pause :** le projet repart comme un projet neuf. Les délais de cette section comptent depuis la reprise.
 - **Fin du projet :** l'appli demande le prix payé. Il est enregistré comme une dépense du projet, et le reste revient dans « À répartir ».
@@ -198,7 +198,7 @@ La date bouge quand une cotisation ou un retrait est enregistré, et avec le tem
 
 ### 9.7 « Je peux me l'offrir ? »
 
-L'utilisateur saisit un prix et choisit une enveloppe. L'appli couvre le prix avec l'enveloppe, puis « À répartir », puis le projet.
+L'utilisateur saisit un prix et choisit une enveloppe. L'appli couvre le prix avec l'enveloppe, puis « À répartir », puis un seul projet : le principal, ou un autre au choix.
 
 | Cas | Réponse |
 |---|---|
@@ -300,7 +300,7 @@ Les soldes sont dérivés d'un journal de mouvements. Modifier une ancienne dép
 
 ## 12. Hors périmètre V1
 
-IA générative, voix, SMS, iOS, comptes multiples, projets multiples ou partagés, tontine, prêts, autres devises, synchronisation cloud, publicité et abonnement.
+IA générative, voix, SMS, iOS, comptes multiples, projets partagés, tontine, prêts, autres devises, synchronisation cloud, publicité et abonnement.
 
 ## 13. Mesure du succès
 
@@ -401,7 +401,7 @@ Le choix se fera après un test en français sur de vrais appareils : qualité, 
 - L'argent prêté n'est plus compté comme disponible.
 
 ### 19.3 Plusieurs projets
-- Jusqu'à 3 projets actifs, avec une répartition en pourcentages. L'accueil garde un projet principal.
+- Fait : voir la section 9.6 et `docs/superpowers/specs/2026-12-30-plusieurs-projets-design.md`.
 
 ## 20. Lot 4 : projets partagés
 

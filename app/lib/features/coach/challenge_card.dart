@@ -37,7 +37,7 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
     final repository = ref.read(repositoryProvider);
     try {
       final s = await repository.load();
-      final project = s.activeProject;
+      final project = s.mainProject;
       final movements = !transfer || project == null
           ? const <Movement>[]
           : engine.settleChallenge(
@@ -57,7 +57,8 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
       if (!saved || movements.isEmpty || !mounted) return;
       showUndo(
         context,
-        '${formatFrancs(movements.single.amount)} versés à ton projet.',
+        '${formatFrancs(movements.single.amount)} versés à '
+        '${projectNameIn(s, project!.pocket) ?? 'ton projet'}.',
         () => repository.revert(
           undo: [movements.single.operationId],
           challenge: c,
@@ -110,7 +111,7 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
       today,
       s.settings.startDay,
     );
-    final sweptTo = switch (s.journal.movements
+    final swept = s.journal.movements
         .where(
           (m) =>
               m.kind == MovementKind.closing &&
@@ -118,14 +119,16 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
               m.date >= c.week.start,
         )
         .firstOrNull
-        ?.to
-        ?.kind) {
+        ?.to;
+    final sweptTo = switch (swept?.kind) {
       null => null,
-      PocketKind.project => 'ton projet',
+      PocketKind.project => projectNameIn(s, swept) ?? 'ton projet',
       _ => 'À répartir',
     };
-    final project = s.activeProject;
+    final project = s.mainProject;
     final canTransfer = project != null && share > 0;
+    final name = projectNameIn(s, project?.pocket);
+    final toProject = name == null ? 'au projet' : 'à $name';
     final gain = canTransfer
         ? projectGain(s, project, share, today, from: e.pocket)
         : null;
@@ -139,7 +142,8 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
       text: savings == 0
           ? 'Ton défi en ${e.name} est fini. Tu pourras réessayer.'
           : canTransfer
-          ? 'Ton défi en ${e.name} est fini. Verser cet argent au projet ?'
+          ? 'Ton défi en ${e.name} est fini. Verser cet argent '
+                '$toProject ?'
           : share > 0
           ? 'Ton défi en ${e.name} est fini. Cet argent reste dans '
                 "l'enveloppe."
@@ -147,7 +151,7 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
           ? 'Ton défi en ${e.name} est fini. Cet argent est déjà passé dans '
                 '$sweptTo à la fin de la période.'
           : "Ton défi en ${e.name} est fini, et l'enveloppe est vide.",
-      note: gain == null ? null : projectGainText(gain),
+      note: gain == null ? null : projectGainText(gain, name: name),
       actions: canTransfer
           ? [
               TextButton(
@@ -156,7 +160,7 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
               ),
               OutlinedButton(
                 onPressed: settle(transfer: true),
-                child: AmountText('Verser ${formatFrancs(share)} au projet'),
+                child: AmountText('Verser ${formatFrancs(share)} $toProject'),
               ),
             ]
           : [

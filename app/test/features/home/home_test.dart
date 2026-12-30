@@ -128,7 +128,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await app.tapText('Créer le projet');
-    expect((await app.load()).activeProject!.name, 'Four');
+    expect((await app.load()).mainProject!.name, 'Four');
     expect(find.text('Four'), findsOneWidget);
   });
 

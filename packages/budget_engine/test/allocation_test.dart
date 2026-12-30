@@ -35,7 +35,7 @@ AllocationProposal propose(int income,
         journal: journal ?? Journal([]),
         envelopes: envelopes,
         reserves: reserves,
-        project: project,
+        projects: [if (project != null) project],
         today: today,
         startDay: 1);
 
@@ -146,5 +146,50 @@ void main() {
   });
   test('revenu nul ou négatif refusé', () {
     expect(() => propose(0), throwsArgumentError);
+  });
+
+  group('plusieurs projets', () {
+    Project named(String id, Funding funding, {int target = 100000}) => Project(
+        id: id,
+        name: id,
+        target: target,
+        plannedMonthly: 0,
+        createdOn: Day(2027, 1, 1),
+        funding: funding);
+    Map<Pocket, int> share(int income, List<Project> projects,
+            {Journal? journal}) =>
+        proposeAllocation(
+                income: income,
+                journal: journal ?? Journal([]),
+                envelopes: const [],
+                reserves: const [],
+                projects: projects,
+                today: Day(2027, 4, 10),
+                startDay: 1)
+            .amounts;
+
+    test('quand l\'argent manque, le premier passe avant', () {
+      final a = named('a', FixedFunding(8000));
+      final b = named('b', FixedFunding(5000));
+      expect(share(10000, [a, b]), {a.pocket: 8000, b.pocket: 2000});
+      expect(share(10000, [b, a]), {b.pocket: 5000, a.pocket: 5000});
+    });
+
+    test('chacun garde son mode, sans dépasser ce qui lui manque', () {
+      final a = named('a', PercentFunding(50), target: 3000);
+      final b = named('b', FixedFunding(2000));
+      final paused =
+          named('c', FixedFunding(9000)).copyWith(status: ProjectStatus.paused);
+      expect(share(10000, [a, b, paused]), {b.pocket: 2000, a.pocket: 3000});
+    });
+
+    test('les pourcentages de tous les projets comptent', () {
+      expect(
+          () => share(1000, [
+                named('a', PercentFunding(60)),
+                named('b', PercentFunding(41)),
+              ]),
+          throwsArgumentError);
+    });
   });
 }

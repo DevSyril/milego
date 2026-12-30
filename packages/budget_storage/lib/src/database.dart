@@ -121,6 +121,7 @@ class Settings extends Table {
   BoolColumn get hidesAmounts => boolean().withDefault(const Constant(false))();
   TextColumn get exportedOn => text().nullable()();
   TextColumn get backupLaterOn => text().nullable()();
+  TextColumn get mainProjectId => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -164,7 +165,7 @@ class BudgetDatabase extends _$BudgetDatabase {
   BudgetDatabase(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   /// All or nothing: an interrupted migration leaves the old file readable.
   @override
@@ -199,5 +200,7 @@ class BudgetDatabase extends _$BudgetDatabase {
       await m.addColumn(settings, settings.exportedOn);
       await m.addColumn(settings, settings.backupLaterOn);
     },
+    from3To4: (m, schema) =>
+        m.addColumn(schema.settings, schema.settings.mainProjectId),
   );
 }

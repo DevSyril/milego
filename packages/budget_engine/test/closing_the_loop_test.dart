@@ -109,7 +109,7 @@ void main() {
               ]),
               envelopes: [],
               reserves: [],
-              project: p,
+              projects: [p],
               today: day,
               startDay: 1)
           .amounts[p.pocket];

@@ -269,7 +269,7 @@ void main() {
       );
       await app.goTo(Day(2027, 5, 1));
       final s = await app.load();
-      expect(s.journal.balance(s.activeProject!.pocket), 4000);
+      expect(s.journal.balance(s.mainProject!.pocket), 4000);
     });
 
     testWidgets('une date improbable demande confirmation', (tester) async {

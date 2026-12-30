@@ -4,6 +4,7 @@ import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 
 import '../../data/names.dart';
+import '../project/project_view.dart';
 
 /// A pocket that can help an overspent envelope.
 final class CoverSource {
@@ -88,9 +89,10 @@ int? projectDelay(BudgetSnapshot s, Pocket pocket, int amount, Day today) {
 }
 
 /// What taking money from the project means, in words.
-String projectDelayText(int? days) => switch (days) {
-  null => "Ton projet s'éloigne d'autant",
-  0 => "Sans changer la date d'arrivée de ton projet",
-  1 => "Ton projet recule d'un jour",
-  _ => 'Ton projet recule de $days jours',
+/// With its [name] when there are several.
+String projectDelayText(int? days, {String? name}) => switch (days) {
+  null => "${name ?? 'Ton projet'} s'éloigne d'autant",
+  0 => sameArrivalText(name),
+  1 => "${name ?? 'Ton projet'} recule d'un jour",
+  _ => '${name ?? 'Ton projet'} recule de $days jours',
 };

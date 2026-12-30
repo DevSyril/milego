@@ -180,7 +180,8 @@ final class BudgetRepository {
     await record(restore);
     if (replace != null) await replaceMovement(replace);
     if (reserve != null) await saveReserve(reserve);
-    if (project != null) await saveProject(project);
+    // As it was: the main project is main again.
+    if (project != null) await _putProject(project);
     if (postponed != null) await postpone(postponed);
     if (challenge != null) {
       await saveChallenge(challenge, ChallengeState.active);
@@ -229,12 +230,26 @@ final class BudgetRepository {
     _requireFound(await _setReserveArchived(id, true), id);
   });
 
-  /// Creates or replaces a project. Only one can be active.
+  /// Creates or replaces a project. At most [maxActiveProjects] are active.
+  ///
+  /// One that starts or resumes never takes the place of the main project.
   Future<void> saveProject(Project p) => _transaction(() async {
     if (p.isActive) {
-      final active = (await load()).activeProject;
-      if (active != null && active.id != p.id) {
-        throw StateError('Another project is already active');
+      final s = await load();
+      final main = s.mainProject ?? p;
+      if (main.id != s.settings.mainProjectId) await setMainProject(main.id);
+    }
+    await _putProject(p);
+  });
+
+  Future<void> setMainProject(String id) =>
+      _updateSettings(SettingsCompanion(mainProjectId: Value(id)));
+
+  Future<void> _putProject(Project p) => _transaction(() async {
+    if (p.isActive) {
+      final others = (await load()).activeProjects.where((o) => o.id != p.id);
+      if (others.length >= maxActiveProjects) {
+        throw StateError('Too many active projects');
       }
     }
     await _db.into(_db.projects).insertOnConflictUpdate(projectRow(p));
@@ -363,7 +378,7 @@ final class BudgetRepository {
       await record(
         closePeriods(
           envelopes: s.envelopes,
-          project: s.activeProject,
+          project: s.mainProject,
           journal: s.journal,
           closedThrough: closedThrough ?? created.first.addDays(-1),
           today: today,
@@ -442,21 +457,19 @@ final class BudgetRepository {
 
   /// Replaces the budget with an imported one, and closes the periods ended
   /// since. The lock and the hidden amounts stay those of this phone.
-  Future<void> importBudget(
-    BudgetSnapshot s, {
-    required Day today,
-  }) => _transaction(() async {
-    final BudgetSettings current = (await load()).settings;
-    await replaceAll(
-      s.withSettings(
-        s.settings.copyWith(
-          isLocked: current.isLocked,
-          hidesAmounts: current.hidesAmounts,
-        ),
-      ),
-    );
-    await closeEndedPeriods(today);
-  });
+  Future<void> importBudget(BudgetSnapshot s, {required Day today}) =>
+      _transaction(() async {
+        final BudgetSettings current = (await load()).settings;
+        await replaceAll(
+          s.withSettings(
+            s.settings.copyWith(
+              isLocked: current.isLocked,
+              hidesAmounts: current.hidesAmounts,
+            ),
+          ),
+        );
+        await closeEndedPeriods(today);
+      });
 
   Future<void> deleteEverything() => replaceAll(BudgetSnapshot.empty);
 

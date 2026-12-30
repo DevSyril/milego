@@ -1,7 +1,9 @@
 import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 
+import '../../core/dates.dart';
 import '../../core/money.dart';
+import '../../core/of_name.dart';
 
 final class ProjectCard {
   const ProjectCard({
@@ -37,6 +39,18 @@ final class ProjectCard {
   /// From 0 to 1.
   double get progress => (saved / target).clamp(0, 1);
 }
+
+/// Where a project stands, in a few words.
+String projectStateText(ProjectCard card, Day today) => switch (card.status) {
+  ForecastStatus.reached => 'Objectif atteint',
+  ForecastStatus.inactive => 'En pause',
+  ForecastStatus.stalled =>
+    card.needsPlan ? 'Sans cotisation prévue' : "À l'arrêt",
+  ForecastStatus.onTrack => switch (card.arrival) {
+    null => '',
+    final day => 'Vers le ${formatDate(day, today: today)}',
+  },
+};
 
 final class MilestoneLine {
   const MilestoneLine(this.name, this.amount, this.isReached, this.arrival);
@@ -78,13 +92,27 @@ final class ProjectView {
   final List<Contribution> recent;
 }
 
-/// The project being followed, active or paused.
-Project? followedProject(BudgetSnapshot s) =>
-    s.activeProject ??
-    s.projects.where((p) => p.status == ProjectStatus.paused).firstOrNull;
+/// The projects under way: the main one, the other active ones, the paused
+/// ones.
+List<Project> openProjects(BudgetSnapshot s) => [
+  ...s.activeProjects,
+  ...s.projects.where((p) => p.status == ProjectStatus.paused),
+];
 
-ProjectView? projectViewOf(BudgetSnapshot s, Day today) {
-  final p = followedProject(s);
+/// The project put first, active or paused.
+Project? followedProject(BudgetSnapshot s) => openProjects(s).firstOrNull;
+
+/// The name of the project of [pocket], when "your project" could be another.
+String? projectNameIn(BudgetSnapshot s, Pocket? pocket) {
+  final open = openProjects(s);
+  return open.length < 2
+      ? null
+      : open.where((p) => p.pocket == pocket).firstOrNull?.name;
+}
+
+/// [project], or the one put first.
+ProjectView? projectViewOf(BudgetSnapshot s, Day today, [Project? project]) {
+  final p = project ?? followedProject(s);
   if (p == null) return null;
   final forecast = forecastProject(p, s.journal, today);
   final saved = s.journal.balance(p.pocket);
@@ -134,7 +162,7 @@ ProjectView? projectViewOf(BudgetSnapshot s, Day today) {
   );
 }
 
-/// Days the active project gains with [amount] more, as the user will see
+/// Days [project] gains with [amount] more, as the user will see
 /// them. Null when one of the two dates is unknown.
 int? projectGain(
   BudgetSnapshot s,
@@ -162,8 +190,12 @@ int? projectGain(
   return before == null || after == null ? null : before.daysSince(after);
 }
 
-String projectGainText(int days) => switch (days) {
-  <= 0 => "Sans changer la date d'arrivée de ton projet",
-  1 => "Ton projet avance d'un jour",
-  _ => 'Ton projet avance de $days jours',
+/// With the [name] of the project when there are several.
+String projectGainText(int days, {String? name}) => switch (days) {
+  <= 0 => sameArrivalText(name),
+  1 => "${name ?? 'Ton projet'} avance d'un jour",
+  _ => '${name ?? 'Ton projet'} avance de $days jours',
 };
+
+String sameArrivalText(String? name) =>
+    "Sans changer la date d'arrivée ${ofName(name ?? 'ton projet')}";

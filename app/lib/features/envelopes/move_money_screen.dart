@@ -53,12 +53,15 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
   ];
 
   /// Null when the user goes back instead of answering.
-  Future<bool?> _askRepayment(int withdrawn) => showDialog<bool>(
+  Future<bool?> _askRepayment(
+    int withdrawn,
+    String? project,
+  ) => showDialog<bool>(
     context: context,
     builder: (context) => MilegoDialog(
       title: 'Est-ce un remboursement ?',
       content: Text(
-        'Tu as pris ${formatFrancs(withdrawn)} dans ton projet. Un '
+        'Tu as pris ${formatFrancs(withdrawn)} dans ${project ?? 'ton projet'}. Un '
         'remboursement ne compte pas comme une nouvelle cotisation.',
       ),
       actions: [
@@ -82,7 +85,7 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
       final open = project == null ? 0 : repayable(project, s.journal);
       var isRepayment = false;
       if (open > 0) {
-        final answer = await _askRepayment(open);
+        final answer = await _askRepayment(open, projectNameIn(s, to));
         if (answer == null || !mounted) return;
         isRepayment = answer;
       }
@@ -181,19 +184,17 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
     final targets = [
       for (final p in _pockets(s))
         if (p != from &&
-            (p.kind != PocketKind.project || p == s.activeProject?.pocket))
+            (p.kind != PocketKind.project ||
+                s.activeProjects.any((a) => a.pocket == p)))
           p,
     ];
     final to = _to == from ? null : _to;
     final held = from == null ? 0 : s.journal.balance(from);
     final tooMuch = from != null && _amount > held;
     final later = from == null ? null : _laterShare(s, from, today);
-    final target = s.activeProject;
+    final target = s.activeProjects.where((p) => p.pocket == to).firstOrNull;
     // Putting back withdrawn money is not a step ahead.
-    final gain =
-        target == null ||
-            target.pocket != to ||
-            repayable(target, s.journal) > 0
+    final gain = target == null || repayable(target, s.journal) > 0
         ? null
         : projectGain(
             s,
@@ -250,12 +251,15 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
           ],
           if (gain != null && !tooMuch) ...[
             const SizedBox(height: 12),
-            _ProjectLine(projectGainText(gain)),
+            _ProjectLine(projectGainText(gain, name: projectNameIn(s, to))),
           ],
           if (from?.kind == PocketKind.project && _amount > 0 && !tooMuch) ...[
             const SizedBox(height: 12),
             _ProjectLine(
-              projectDelayText(projectDelay(s, from!, _amount, today)),
+              projectDelayText(
+                projectDelay(s, from!, _amount, today),
+                name: projectNameIn(s, from),
+              ),
             ),
           ],
         ],

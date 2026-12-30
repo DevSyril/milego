@@ -110,6 +110,7 @@ void main() {
       'backupLaterOn',
       'isLocked',
       'hidesAmounts',
+      'mainProjectId',
     ]) {
       (json['settings'] as Map).remove(key);
     }
@@ -161,8 +162,9 @@ void main() {
     }
     rejects((j) => (j['usage'] as List).first['millis'] = -1);
     rejects((j) {
-      for (final p in j['projects'] as List) {
-        p['status'] = 'active';
+      final projects = j['projects'] as List;
+      for (var i = 0; i < 3; i++) {
+        projects.add({...projects.last as Map<String, dynamic>, 'id': 'p$i'});
       }
     });
   });

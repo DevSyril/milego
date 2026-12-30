@@ -78,7 +78,7 @@ final class SetupPlan {
             journal: Journal([]),
             envelopes: envelopes,
             reserves: const [],
-            project: built,
+            projects: [?built],
             today: today,
             startDay: 1,
           ).amounts;

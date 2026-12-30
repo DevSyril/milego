@@ -110,7 +110,7 @@ void main() {
     // 3 000 F were funded, then 2 000 F covered the overspending.
     expect(s.journal.balance(fun.pocket), 0);
     expect(s.journal.balance(rent.pocket), 40000);
-    expect(s.journal.balance(s.activeProject!.pocket), 10000);
+    expect(s.journal.balance(s.mainProject!.pocket), 10000);
     expect(s.journal.balance(Pocket.unallocated), 25000);
     await ready.close();
     await deleteBudgetFiles(file);

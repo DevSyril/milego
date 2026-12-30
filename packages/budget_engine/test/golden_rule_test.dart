@@ -57,7 +57,7 @@ void main() {
               journal: j,
               envelopes: envelopes,
               reserves: [reserve],
-              project: project,
+              projects: [project],
               today: today,
               startDay: 1);
           j = j.adding(receiveIncome(

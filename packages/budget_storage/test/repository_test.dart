@@ -86,7 +86,7 @@ void main() {
     expect(describe(s), describe(BudgetSnapshot.empty));
     expect(s.journal.movements, isEmpty);
     expect(s.settings.startDay, 1);
-    expect(s.activeProject, isNull);
+    expect(s.mainProject, isNull);
     expect(s.activeChallenge, isNull);
   });
   test('mouvements restitués à l\'identique, dans l\'ordre', () async {

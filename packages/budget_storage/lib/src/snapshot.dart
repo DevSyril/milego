@@ -57,6 +57,7 @@ final class BudgetSettings {
     this.hidesAmounts = false,
     this.exportedOn,
     this.backupLaterOn,
+    this.mainProjectId,
   });
 
   /// First day of the budget month, from 1 to 31.
@@ -84,6 +85,10 @@ final class BudgetSettings {
   /// Last time the user put the backup off.
   final Day? backupLaterOn;
 
+  /// The project put first. It may have ended since: see
+  /// [BudgetSnapshot.activeProjects].
+  final String? mainProjectId;
+
   BudgetSettings copyWith({
     bool? isLocked,
     bool? hidesAmounts,
@@ -98,8 +103,12 @@ final class BudgetSettings {
     hidesAmounts: hidesAmounts ?? this.hidesAmounts,
     exportedOn: exportedOn ?? this.exportedOn,
     backupLaterOn: backupLaterOn,
+    mainProjectId: mainProjectId,
   );
 }
+
+/// How many projects can be active at once.
+const maxActiveProjects = 3;
 
 /// Everything the app stores. Balances are derived from [journal].
 final class BudgetSnapshot {
@@ -166,7 +175,17 @@ final class BudgetSnapshot {
     settings: settings,
   );
 
-  Project? get activeProject => projects.where((p) => p.isActive).firstOrNull;
+  /// The main one first, then the oldest first.
+  List<Project> get activeProjects {
+    final active = projects.where((p) => p.isActive);
+    final main = active
+        .where((p) => p.id == settings.mainProjectId)
+        .firstOrNull;
+    return [?main, ...active.where((p) => p != main)];
+  }
+
+  /// The one the home screen and the coach follow.
+  Project? get mainProject => activeProjects.firstOrNull;
 
   Challenge? get activeChallenge => challenges
       .where((c) => c.state == ChallengeState.active)

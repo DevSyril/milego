@@ -166,7 +166,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
     final pockets = [
       for (final r in s.reserves) r.pocket,
       for (final e in s.envelopes) e.pocket,
-      if (s.activeProject case final p?) p.pocket,
+      for (final p in s.activeProjects) p.pocket,
     ];
     return [
       if (canFundNextMonth(_on, startDay)) ...[

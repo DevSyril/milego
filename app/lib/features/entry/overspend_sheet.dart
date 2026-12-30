@@ -12,6 +12,7 @@ import '../../core/saving.dart';
 import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../data/providers.dart';
+import '../project/project_view.dart';
 import 'overspend.dart';
 
 /// Lets the user choose where the missing money comes from. Returns the
@@ -156,7 +157,10 @@ class _OverspendSheetState extends ConsumerState<_OverspendSheet> {
                           Text('Prendre ${formatFrancs(source.amount)}'),
                           if (source.pocket.kind == PocketKind.project)
                             Text(
-                              projectDelayText(source.projectDelayDays),
+                              projectDelayText(
+                                source.projectDelayDays,
+                                name: projectNameIn(s, source.pocket),
+                              ),
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 color: c.ink,

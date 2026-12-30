@@ -49,7 +49,7 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     final s = await app.load();
     expect(s.journal.balance(Pocket.unallocated), 10000);
-    expect(s.journal.balance(s.activeProject!.pocket), 20000);
+    expect(s.journal.balance(s.mainProject!.pocket), 20000);
     final rent = s.envelopes.singleWhere((e) => e.name == 'Loyer');
     expect(rent.type, EnvelopeType.singlePayment);
     expect(rent.essential, isTrue);

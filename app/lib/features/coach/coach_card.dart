@@ -70,7 +70,7 @@ class _CoachCardState extends ConsumerState<CoachCard> {
           context,
           MoveMoneyScreen(
             from: Pocket.envelope(a.targetId),
-            to: s.activeProject!.pocket,
+            to: s.mainProject!.pocket,
             amount: a.amount,
           ),
         );
@@ -141,7 +141,7 @@ class _CoachCardState extends ConsumerState<CoachCard> {
         if (advice.rule == AdviceRule.stalledProject)
           TextButton(
             onPressed: () =>
-                openScreen(context, ProjectForm(editing: s.activeProject)),
+                openScreen(context, ProjectForm(editing: s.mainProject)),
             child: const Text('Ajuster'),
           ),
         OutlinedButton(

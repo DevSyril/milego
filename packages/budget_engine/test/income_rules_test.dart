@@ -504,7 +504,7 @@ void main() {
           journal: j,
           envelopes: [],
           reserves: [],
-          project: project,
+          projects: [project],
           today: april,
           startDay: 1,
         ).amounts[project.pocket] ??

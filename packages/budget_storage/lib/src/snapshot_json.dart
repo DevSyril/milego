@@ -41,6 +41,7 @@ Map<String, Object?> snapshotToJson(BudgetSnapshot s) => {
     'hidesAmounts': s.settings.hidesAmounts,
     'exportedOn': s.settings.exportedOn?.toString(),
     'backupLaterOn': s.settings.backupLaterOn?.toString(),
+    'mainProjectId': s.settings.mainProjectId,
     'shown': switch (s.settings.shown) {
       null => null,
       final a => {
@@ -114,6 +115,7 @@ BudgetSnapshot _snapshot(_Json json) {
       hidesAmounts: settings['hidesAmounts'] as bool? ?? false,
       exportedOn: _dayOrNull(settings['exportedOn']),
       backupLaterOn: _dayOrNull(settings['backupLaterOn']),
+      mainProjectId: settings['mainProjectId'] as String?,
       shown: shown == null
           ? null
           : Advice(
@@ -123,8 +125,8 @@ BudgetSnapshot _snapshot(_Json json) {
             ),
     ),
   );
-  if (snapshot.projects.where((p) => p.isActive).length > 1) {
-    throw const FormatException('Several active projects');
+  if (snapshot.activeProjects.length > maxActiveProjects) {
+    throw const FormatException('Too many active projects');
   }
   _check(snapshot);
   return snapshot;

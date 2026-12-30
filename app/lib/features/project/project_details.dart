@@ -1,0 +1,258 @@
+import 'package:budget_engine/budget_engine.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/dates.dart';
+import '../../core/layout.dart';
+import '../../core/milego_colors.dart';
+import '../../core/milego_icons.dart';
+import '../../core/money.dart';
+import '../../core/motion.dart';
+import '../../core/navigation.dart';
+import '../../core/saving.dart';
+import '../../core/theme.dart';
+import '../../core/today.dart';
+import '../../data/providers.dart';
+import '../envelopes/archive_pocket.dart';
+import '../envelopes/move_money_screen.dart';
+import 'finish_project_screen.dart';
+import 'project_actions.dart';
+import 'project_form.dart';
+import 'project_view.dart';
+
+/// What the project needs, and what can be done with it.
+class ProjectDetails extends ConsumerWidget {
+  const ProjectDetails(
+    this.view, {
+    this.others,
+    this.onCreate,
+    this.onMakeMain,
+    this.onClosed,
+    super.key,
+  });
+
+  final ProjectView view;
+
+  /// The other projects, below the main actions.
+  final Widget? others;
+  final VoidCallback? onCreate;
+
+  /// Null when it cannot become the main project.
+  final VoidCallback? onMakeMain;
+
+  /// Once the project is finished or archived.
+  final VoidCallback? onClosed;
+
+  Future<void> _archive(BuildContext context, WidgetRef ref) async {
+    final p = view.project;
+    final repository = ref.read(repositoryProvider);
+    final archived = await archivePocket(
+      context,
+      ref,
+      pocket: p.pocket,
+      project: p,
+      name: p.name,
+      title: 'Archiver ${p.name} ?',
+      consequence:
+          "Tu pourras créer un autre projet. L'historique garde celui-ci.",
+      action: 'Archiver le projet',
+      notDone: "il n'est pas archivé",
+      archive: () => repository.closeProject(
+        p.copyWith(status: ProjectStatus.archived),
+        const [],
+      ),
+    );
+    if (archived) onClosed?.call();
+  }
+
+  Future<void> _finish(BuildContext context) async {
+    final done = await openScreen<bool>(
+      context,
+      FinishProjectScreen(view.project),
+    );
+    if (done ?? false) onClosed?.call();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = view.project;
+    final today = ref.watch(todayProvider);
+    final c = context.colors;
+    final text = context.text;
+    void save(Project changed) {
+      final repository = ref.read(repositoryProvider);
+      trySaving(context, () => repository.saveProject(changed));
+    }
+
+    final main = FilledButton(
+      style: _sideBySide,
+      onPressed: p.isActive
+          ? () => openScreen(context, MoveMoneyScreen(to: p.pocket))
+          : () => resumeProject(context, ref, p),
+      child: Text(
+        p.isActive ? 'Cotiser' : 'Reprendre',
+        textAlign: TextAlign.center,
+      ),
+    );
+    final adjust = OutlinedButton(
+      style: _sideBySide,
+      onPressed: () => openScreen(context, ProjectForm(editing: p)),
+      child: const Text('Ajuster le projet', textAlign: TextAlign.center),
+    );
+    final isNarrow =
+        isLargeText(context) || MediaQuery.sizeOf(context).width < 340;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (view.card.saved < 0)
+          ErrorLine(
+            style: text.titleLarge,
+            child: Text(
+              'Il manque ${formatFrancs(-view.card.saved)} dans ce projet',
+            ),
+          )
+        else if (view.remaining > 0)
+          Text(
+            'Encore ${formatFrancs(view.remaining)} à réunir',
+            style: text.titleLarge,
+          ),
+        if (view.rateText case final rate?) ...[
+          const SizedBox(height: 4),
+          Text(rate, style: text.bodyMedium),
+        ],
+        const SizedBox(height: 18),
+        if (isNarrow) ...[
+          main,
+          const SizedBox(height: 10),
+          adjust,
+        ] else
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(flex: 9, child: main),
+                const SizedBox(width: 10),
+                Expanded(flex: 10, child: adjust),
+              ],
+            ),
+          ),
+        ?others,
+        if (view.milestones.isNotEmpty) ...[
+          const SectionTitle('Paliers'),
+          ListCard(
+            children: [
+              for (final m in view.milestones)
+                ListRow(
+                  leading: _MilestoneDisc(isReached: m.isReached),
+                  title: Text(m.name),
+                  subtitle: Text(
+                    [
+                      formatFrancs(m.amount),
+                      if (m.isReached)
+                        'atteint'
+                      else if (m.arrival case final day?)
+                        'vers le ${formatDate(day, today: today)}',
+                    ].join(' · '),
+                  ),
+                ),
+            ],
+          ),
+        ],
+        if (view.recent.isNotEmpty) ...[
+          const SectionTitle('Derniers mouvements'),
+          ListCard(
+            children: [
+              for (final m in view.recent)
+                ListRow(
+                  title: Text(formatDay(m.date, today: today)),
+                  value: Text(
+                    '${m.amount > 0 ? '+' : ''}${formatFrancs(m.amount)}',
+                    style: m.amount > 0 ? TextStyle(color: c.action) : null,
+                  ),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 28),
+        ListCard(
+          children: [
+            if (onMakeMain case final onMakeMain?)
+              ListRow.action(
+                icon: MilegoIcons.flag,
+                label: 'En faire le projet principal',
+                onTap: onMakeMain,
+              ),
+            if (onCreate case final onCreate?)
+              ListRow.action(
+                icon: MilegoIcons.plus,
+                label: 'Nouveau projet',
+                onTap: onCreate,
+              ),
+            ListRow.action(
+              icon: MilegoIcons.arrowLeftRight,
+              label: "Retirer de l'argent",
+              onTap: view.card.saved > 0
+                  ? () => openScreen(context, MoveMoneyScreen(from: p.pocket))
+                  : null,
+            ),
+            if (p.isActive)
+              ListRow.action(
+                icon: MilegoIcons.pause,
+                // Below other projects, it says which one.
+                label: others == null
+                    ? 'Mettre en pause'
+                    : 'Mettre ${p.name} en pause',
+                onTap: () => save(p.copyWith(status: ProjectStatus.paused)),
+              ),
+            ListRow.action(
+              icon: MilegoIcons.circleCheck,
+              label: 'Terminer le projet',
+              onTap: view.card.saved >= 0 ? () => _finish(context) : null,
+            ),
+            ListRow.action(
+              icon: MilegoIcons.archive,
+              label: 'Archiver',
+              onTap: () => _archive(context, ref),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  static const _sideBySide = ButtonStyle(
+    padding: WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    ),
+    minimumSize: WidgetStatePropertyAll(Size(64, 56)),
+  );
+}
+
+/// Fills up when the milestone is reached.
+class _MilestoneDisc extends StatelessWidget {
+  const _MilestoneDisc({required this.isReached});
+
+  final bool isReached;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      label: isReached ? 'Atteint' : 'À venir',
+      child: AnimatedContainer(
+        duration: Motion.of(context, Motion.short),
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: isReached ? c.action : c.action.withValues(alpha: 0),
+          border: isReached ? null : Border.all(color: c.control, width: 2),
+        ),
+        child: isReached
+            ? Icon(MilegoIcons.check, size: 16, color: c.onAction)
+            : null,
+      ),
+    );
+  }
+}

@@ -128,6 +128,7 @@ BudgetSettings settingsFrom(SettingsRow? r) {
     hidesAmounts: r.hidesAmounts,
     exportedOn: _dayOrNull(r.exportedOn),
     backupLaterOn: _dayOrNull(r.backupLaterOn),
+    mainProjectId: r.mainProjectId,
   );
 }
 
@@ -207,6 +208,7 @@ SettingsCompanion settingsRow(BudgetSettings s) => SettingsCompanion.insert(
   hidesAmounts: Value(s.hidesAmounts),
   exportedOn: Value(s.exportedOn?.toString()),
   backupLaterOn: Value(s.backupLaterOn?.toString()),
+  mainProjectId: Value(s.mainProjectId),
 );
 
 PostponedPurchase postponedFrom(PostponedRow r) => PostponedPurchase(

@@ -88,7 +88,7 @@ void main() {
       describe(loaded).sublist(loaded.journal.movements.length),
       describe(full).sublist(count),
     );
-    expect(loaded.activeProject!.id, 'moto');
+    expect(loaded.mainProject!.id, 'moto');
     expect(loaded.activeChallenge!.week.start, Day(2027, 4, 5));
   });
   test('moins de paliers après modification', () async {
@@ -126,13 +126,6 @@ void main() {
     expect(s.envelopes.single.id, 'loisirs');
     await expectLater(repo.archiveEnvelope('?'), throwsArgumentError);
     await expectLater(repo.archiveReserve('?'), throwsArgumentError);
-  });
-  test('un seul projet actif', () async {
-    await repo.saveProject(project('a'));
-    await repo.saveProject(project('a'));
-    await expectLater(repo.saveProject(project('b')), throwsStateError);
-    await repo.saveProject(project('b', status: ProjectStatus.paused));
-    expect((await repo.load()).projects, hasLength(2));
   });
   test('un seul défi en cours', () async {
     final first = challenge(Day(2027, 4, 5));
@@ -348,7 +341,7 @@ void main() {
         repo.closeProject(done, [twice, twice]),
         throwsA(isA<StorageException>()),
       );
-      expect((await repo.load()).activeProject, isNotNull);
+      expect((await repo.load()).mainProject, isNotNull);
 
       final end = finishProject(
         project: p,
@@ -359,12 +352,12 @@ void main() {
       );
       await repo.closeProject(done, end);
       var s = await repo.load();
-      expect(s.activeProject, isNull);
+      expect(s.mainProject, isNull);
       expect(s.journal.balance(Pocket.unallocated), 2000);
 
       await repo.revert(undo: [end.first.operationId], project: p);
       s = await repo.load();
-      expect(s.activeProject!.id, 'moto');
+      expect(s.mainProject!.id, 'moto');
       expect(s.journal.balance(moto), 5000);
     });
 
@@ -434,6 +427,63 @@ void main() {
         ),
         throwsArgumentError,
       );
+    });
+  });
+
+  group('plusieurs projets', () {
+    late BudgetRepository repo;
+    setUp(() async => repo = await newRepository());
+    Project p(String id, {int month = 1, ProjectStatus? status}) => Project(
+      id: id,
+      name: id,
+      target: 1000,
+      plannedMonthly: 0,
+      createdOn: Day(2027, month, 1),
+      status: status ?? ProjectStatus.active,
+    );
+    Future<List<String>> active() async => [
+      for (final p in (await repo.load()).activeProjects) p.id,
+    ];
+
+    test('le premier créé reste principal, même plus récent', () async {
+      await repo.saveProject(p('a', month: 3));
+      await repo.saveProject(p('b', month: 2));
+      await repo.saveProject(p('c', month: 1));
+      expect(await active(), ['a', 'c', 'b']);
+      await repo.setMainProject('b');
+      expect(await active(), ['b', 'c', 'a']);
+    });
+
+    test('trois actifs au plus, les pauses ne comptent pas', () async {
+      for (final id in ['a', 'b', 'c']) {
+        await repo.saveProject(p(id));
+      }
+      await expectLater(repo.saveProject(p('d')), throwsStateError);
+      expect((await repo.load()).projects, hasLength(3));
+      await repo.saveProject(p('b', status: ProjectStatus.paused));
+      await repo.saveProject(p('d'));
+      expect(await active(), ['a', 'c', 'd']);
+      await expectLater(repo.saveProject(p('b')), throwsStateError);
+      // One that is already active can still change.
+      await repo.saveProject(p('d', month: 4));
+    });
+
+    test('la place prise est gardée quand l\'autre reprend', () async {
+      await repo.saveProject(p('a'));
+      await repo.saveProject(p('b', month: 2));
+      await repo.saveProject(p('a', status: ProjectStatus.paused));
+      expect(await active(), ['b']);
+      await repo.saveProject(p('a'));
+      expect(await active(), ['b', 'a']);
+    });
+
+    test('annuler la fin du principal lui rend sa place', () async {
+      await repo.saveProject(p('a'));
+      await repo.saveProject(p('b'));
+      await repo.closeProject(p('a', status: ProjectStatus.completed), []);
+      expect(await active(), ['b']);
+      await repo.revert(project: p('a'));
+      expect(await active(), ['a', 'b']);
     });
   });
 }

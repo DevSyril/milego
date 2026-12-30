@@ -43,6 +43,9 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
   late int _price = widget.postponed?.price ?? 0;
   late String _name = widget.postponed?.name ?? '';
   late String? _envelopeId = widget.postponed?.envelopeId;
+
+  /// The project that completes, when it is not the main one.
+  String? _projectId;
   bool _hasChanged = false;
   bool _saving = false;
 
@@ -60,6 +63,10 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
   Envelope? _envelopeIn(BudgetSnapshot s) =>
       s.envelopes.where((e) => e.id == _envelopeId).firstOrNull;
 
+  Project? _projectIn(BudgetSnapshot s) =>
+      openProjects(s).where((p) => p.id == _projectId).firstOrNull ??
+      followedProject(s);
+
   Future<void> _run(Future<void> Function() action) async {
     if (_saving) return;
     setState(() => _saving = true);
@@ -76,7 +83,8 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
     final s = await repository.load();
     final envelope = _envelopeIn(s);
     if (envelope == null || !mounted) return;
-    final answer = affordAnswerOf(s, envelope, _price, today);
+    final project = _projectIn(s);
+    final answer = affordAnswerOf(s, envelope, _price, today, project: project);
     if (!answer.canBuy || !answer.sameAs(_shown!)) {
       setState(() => _hasChanged = true);
       return;
@@ -85,7 +93,7 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
     final movements = buy(
       plan: answer.plan,
       envelope: envelope,
-      project: followedProject(s),
+      project: project,
       on: today,
       note: _note,
       newId: ref.read(newIdProvider),
@@ -142,9 +150,13 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
     final s = ref.watch(snapshotProvider).value ?? BudgetSnapshot.empty;
     final today = ref.watch(todayProvider);
     final envelope = _envelopeIn(s);
+    final project = _projectIn(s);
     final answer = _shown = envelope == null || _price == 0
         ? null
-        : affordAnswerOf(s, envelope, _price, today);
+        : affordAnswerOf(s, envelope, _price, today, project: project);
+    final helpers = answer == null
+        ? const <Project>[]
+        : projectsToAsk(s, answer.plan);
     if (answer != null && !_isCounted) {
       _isCounted = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -235,12 +247,36 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
             child: AnswerPanel(
               answer,
               envelope: envelope!,
-              project: projectViewOf(s, today)?.card,
+              project: projectViewOf(s, today, project)?.card,
               today: today,
               hasChanged: _hasChanged,
               arrives: isFirst,
             ),
           ),
+          if (helpers.length > 1) ...[
+            const SizedBox(height: 18),
+            inset(
+              Text('Quel projet complète ?', style: context.text.labelLarge),
+            ),
+            const SizedBox(height: 8),
+            inset(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final p in helpers)
+                    Choice(
+                      p.name,
+                      isSelected: p.id == project?.id,
+                      onTap: () => setState(() {
+                        _projectId = p.id;
+                        _hasChanged = false;
+                      }),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ],
       ],
     );

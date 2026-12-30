@@ -158,7 +158,7 @@ void main() {
     await app.tapText('Enregistrer');
     expect(
       [
-        for (final m in (await app.load()).activeProject!.milestones)
+        for (final m in (await app.load()).mainProject!.milestones)
           (m.name, m.amount),
       ],
       [
@@ -178,7 +178,7 @@ void main() {
     await app.tapText('Ajuster le projet');
     await fill(app, 'Cotisation par mois', '60000');
     await app.tapText('Enregistrer');
-    final p = (await app.load()).activeProject!;
+    final p = (await app.load()).mainProject!;
     expect(p.plannedMonthly, 60000);
     expect((p.funding as FixedFunding).amount, 60000);
     expect(p.createdOn, Day(2027, 3, 10));
@@ -193,7 +193,7 @@ void main() {
     await app.goTo(later);
     await app.tapText('Reprendre');
     expect(find.text('Arrivée estimée'), findsOneWidget);
-    expect((await app.load()).activeProject!.resumedOn, later);
+    expect((await app.load()).mainProject!.resumedOn, later);
   });
 
   testWidgets('terminer, puis annuler', (tester) async {
@@ -216,7 +216,7 @@ void main() {
     expect(find.text('Créer un projet'), findsOneWidget);
     await app.tapText('Annuler');
     s = await app.load();
-    expect(s.activeProject, isNotNull);
+    expect(s.mainProject, isNotNull);
     expect(s.journal.balance(p.pocket), 60000);
   });
 
@@ -240,7 +240,7 @@ void main() {
     expect(find.text('Créer un projet'), findsOneWidget);
     await app.tapText('Annuler');
     final s = await app.load();
-    expect(s.activeProject, isNotNull);
+    expect(s.mainProject, isNotNull);
     expect(s.journal.balance(p.pocket), 3000);
   });
 
@@ -257,7 +257,7 @@ void main() {
     await app.tapText('Archiver le projet');
     await app.tapText('Annuler');
     final s = await app.load();
-    expect(s.activeProject, isNotNull);
+    expect(s.mainProject, isNotNull);
     expect(s.journal.balance(p.pocket), 0);
   });
 

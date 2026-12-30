@@ -244,7 +244,8 @@ List<_Part> _partsOf(AffordAnswer answer, Envelope e, MilegoColors c) {
       _Part(
         plan.fromProject,
         c.clasp,
-        '${formatFrancs(plan.fromProject)} viennent de ton projet.',
+        '${formatFrancs(plan.fromProject)} viennent '
+        '${ofName(answer.projectName ?? 'ton projet')}.',
       ),
     if (plan.missing > 0)
       _Part(plan.missing, c.softTintInk, answer.lines.single, isMissing: true),

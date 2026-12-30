@@ -4,6 +4,7 @@ import 'package:budget_storage/budget_storage.dart';
 import '../../core/money.dart';
 import '../../data/names.dart';
 import '../entry/overspend.dart';
+import '../project/project_view.dart';
 
 final class AdviceView {
   const AdviceView(this.text, this.actionLabel);
@@ -17,7 +18,7 @@ Advice? todaysAdvice(BudgetSnapshot s, Day today) => adviceOfTheDay(
     journal: s.journal,
     envelopes: s.envelopes,
     reserves: s.reserves,
-    project: s.activeProject,
+    project: s.mainProject,
     activeChallenge: s.activeChallenge,
     today: today,
     startDay: s.settings.startDay,
@@ -56,7 +57,10 @@ AdviceView adviceViewOf(BudgetSnapshot s, Advice a, Day today) {
       final name = pocketName(s, Pocket.envelope(a.targetId));
       return AdviceView(
         'Il restera sans doute $amount dans $name.',
-        'Verser au projet',
+        switch (projectNameIn(s, s.mainProject?.pocket)) {
+          null => 'Verser au projet',
+          final main => 'Verser à $main',
+        },
       );
   }
 }

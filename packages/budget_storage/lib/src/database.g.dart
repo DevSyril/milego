@@ -3521,6 +3521,17 @@ class $SettingsTable extends Settings
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _mainProjectIdMeta = const VerificationMeta(
+    'mainProjectId',
+  );
+  @override
+  late final GeneratedColumn<String> mainProjectId = GeneratedColumn<String>(
+    'main_project_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3535,6 +3546,7 @@ class $SettingsTable extends Settings
     hidesAmounts,
     exportedOn,
     backupLaterOn,
+    mainProjectId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3637,6 +3649,15 @@ class $SettingsTable extends Settings
         ),
       );
     }
+    if (data.containsKey('main_project_id')) {
+      context.handle(
+        _mainProjectIdMeta,
+        mainProjectId.isAcceptableOrUnknown(
+          data['main_project_id']!,
+          _mainProjectIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3694,6 +3715,10 @@ class $SettingsTable extends Settings
         DriftSqlType.string,
         data['${effectivePrefix}backup_later_on'],
       ),
+      mainProjectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}main_project_id'],
+      ),
     );
   }
 
@@ -3716,6 +3741,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
   final bool hidesAmounts;
   final String? exportedOn;
   final String? backupLaterOn;
+  final String? mainProjectId;
   const SettingsRow({
     required this.id,
     required this.startDay,
@@ -3729,6 +3755,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     required this.hidesAmounts,
     this.exportedOn,
     this.backupLaterOn,
+    this.mainProjectId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3760,6 +3787,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     }
     if (!nullToAbsent || backupLaterOn != null) {
       map['backup_later_on'] = Variable<String>(backupLaterOn);
+    }
+    if (!nullToAbsent || mainProjectId != null) {
+      map['main_project_id'] = Variable<String>(mainProjectId);
     }
     return map;
   }
@@ -3794,6 +3824,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       backupLaterOn: backupLaterOn == null && nullToAbsent
           ? const Value.absent()
           : Value(backupLaterOn),
+      mainProjectId: mainProjectId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mainProjectId),
     );
   }
 
@@ -3815,6 +3848,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       hidesAmounts: serializer.fromJson<bool>(json['hidesAmounts']),
       exportedOn: serializer.fromJson<String?>(json['exportedOn']),
       backupLaterOn: serializer.fromJson<String?>(json['backupLaterOn']),
+      mainProjectId: serializer.fromJson<String?>(json['mainProjectId']),
     );
   }
   @override
@@ -3833,6 +3867,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       'hidesAmounts': serializer.toJson<bool>(hidesAmounts),
       'exportedOn': serializer.toJson<String?>(exportedOn),
       'backupLaterOn': serializer.toJson<String?>(backupLaterOn),
+      'mainProjectId': serializer.toJson<String?>(mainProjectId),
     };
   }
 
@@ -3849,6 +3884,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     bool? hidesAmounts,
     Value<String?> exportedOn = const Value.absent(),
     Value<String?> backupLaterOn = const Value.absent(),
+    Value<String?> mainProjectId = const Value.absent(),
   }) => SettingsRow(
     id: id ?? this.id,
     startDay: startDay ?? this.startDay,
@@ -3866,6 +3902,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     backupLaterOn: backupLaterOn.present
         ? backupLaterOn.value
         : this.backupLaterOn,
+    mainProjectId: mainProjectId.present
+        ? mainProjectId.value
+        : this.mainProjectId,
   );
   SettingsRow copyWithCompanion(SettingsCompanion data) {
     return SettingsRow(
@@ -3895,6 +3934,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       backupLaterOn: data.backupLaterOn.present
           ? data.backupLaterOn.value
           : this.backupLaterOn,
+      mainProjectId: data.mainProjectId.present
+          ? data.mainProjectId.value
+          : this.mainProjectId,
     );
   }
 
@@ -3912,7 +3954,8 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
           ..write('isLocked: $isLocked, ')
           ..write('hidesAmounts: $hidesAmounts, ')
           ..write('exportedOn: $exportedOn, ')
-          ..write('backupLaterOn: $backupLaterOn')
+          ..write('backupLaterOn: $backupLaterOn, ')
+          ..write('mainProjectId: $mainProjectId')
           ..write(')'))
         .toString();
   }
@@ -3931,6 +3974,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     hidesAmounts,
     exportedOn,
     backupLaterOn,
+    mainProjectId,
   );
   @override
   bool operator ==(Object other) =>
@@ -3947,7 +3991,8 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
           other.isLocked == this.isLocked &&
           other.hidesAmounts == this.hidesAmounts &&
           other.exportedOn == this.exportedOn &&
-          other.backupLaterOn == this.backupLaterOn);
+          other.backupLaterOn == this.backupLaterOn &&
+          other.mainProjectId == this.mainProjectId);
 }
 
 class SettingsCompanion extends UpdateCompanion<SettingsRow> {
@@ -3963,6 +4008,7 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
   final Value<bool> hidesAmounts;
   final Value<String?> exportedOn;
   final Value<String?> backupLaterOn;
+  final Value<String?> mainProjectId;
   const SettingsCompanion({
     this.id = const Value.absent(),
     this.startDay = const Value.absent(),
@@ -3976,6 +4022,7 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
     this.hidesAmounts = const Value.absent(),
     this.exportedOn = const Value.absent(),
     this.backupLaterOn = const Value.absent(),
+    this.mainProjectId = const Value.absent(),
   });
   SettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -3990,6 +4037,7 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
     this.hidesAmounts = const Value.absent(),
     this.exportedOn = const Value.absent(),
     this.backupLaterOn = const Value.absent(),
+    this.mainProjectId = const Value.absent(),
   }) : startDay = Value(startDay);
   static Insertable<SettingsRow> custom({
     Expression<int>? id,
@@ -4004,6 +4052,7 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
     Expression<bool>? hidesAmounts,
     Expression<String>? exportedOn,
     Expression<String>? backupLaterOn,
+    Expression<String>? mainProjectId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4018,6 +4067,7 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
       if (hidesAmounts != null) 'hides_amounts': hidesAmounts,
       if (exportedOn != null) 'exported_on': exportedOn,
       if (backupLaterOn != null) 'backup_later_on': backupLaterOn,
+      if (mainProjectId != null) 'main_project_id': mainProjectId,
     });
   }
 
@@ -4034,6 +4084,7 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
     Value<bool>? hidesAmounts,
     Value<String?>? exportedOn,
     Value<String?>? backupLaterOn,
+    Value<String?>? mainProjectId,
   }) {
     return SettingsCompanion(
       id: id ?? this.id,
@@ -4048,6 +4099,7 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
       hidesAmounts: hidesAmounts ?? this.hidesAmounts,
       exportedOn: exportedOn ?? this.exportedOn,
       backupLaterOn: backupLaterOn ?? this.backupLaterOn,
+      mainProjectId: mainProjectId ?? this.mainProjectId,
     );
   }
 
@@ -4090,6 +4142,9 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
     if (backupLaterOn.present) {
       map['backup_later_on'] = Variable<String>(backupLaterOn.value);
     }
+    if (mainProjectId.present) {
+      map['main_project_id'] = Variable<String>(mainProjectId.value);
+    }
     return map;
   }
 
@@ -4107,7 +4162,8 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
           ..write('isLocked: $isLocked, ')
           ..write('hidesAmounts: $hidesAmounts, ')
           ..write('exportedOn: $exportedOn, ')
-          ..write('backupLaterOn: $backupLaterOn')
+          ..write('backupLaterOn: $backupLaterOn, ')
+          ..write('mainProjectId: $mainProjectId')
           ..write(')'))
         .toString();
   }
@@ -6831,6 +6887,7 @@ typedef $$SettingsTableCreateCompanionBuilder =
       Value<bool> hidesAmounts,
       Value<String?> exportedOn,
       Value<String?> backupLaterOn,
+      Value<String?> mainProjectId,
     });
 typedef $$SettingsTableUpdateCompanionBuilder =
     SettingsCompanion Function({
@@ -6846,6 +6903,7 @@ typedef $$SettingsTableUpdateCompanionBuilder =
       Value<bool> hidesAmounts,
       Value<String?> exportedOn,
       Value<String?> backupLaterOn,
+      Value<String?> mainProjectId,
     });
 
 class $$SettingsTableFilterComposer
@@ -6914,6 +6972,11 @@ class $$SettingsTableFilterComposer
 
   ColumnFilters<String> get backupLaterOn => $composableBuilder(
     column: $table.backupLaterOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mainProjectId => $composableBuilder(
+    column: $table.mainProjectId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6986,6 +7049,11 @@ class $$SettingsTableOrderingComposer
     column: $table.backupLaterOn,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get mainProjectId => $composableBuilder(
+    column: $table.mainProjectId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SettingsTableAnnotationComposer
@@ -7046,6 +7114,11 @@ class $$SettingsTableAnnotationComposer
     column: $table.backupLaterOn,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get mainProjectId => $composableBuilder(
+    column: $table.mainProjectId,
+    builder: (column) => column,
+  );
 }
 
 class $$SettingsTableTableManager
@@ -7091,6 +7164,7 @@ class $$SettingsTableTableManager
                 Value<bool> hidesAmounts = const Value.absent(),
                 Value<String?> exportedOn = const Value.absent(),
                 Value<String?> backupLaterOn = const Value.absent(),
+                Value<String?> mainProjectId = const Value.absent(),
               }) => SettingsCompanion(
                 id: id,
                 startDay: startDay,
@@ -7104,6 +7178,7 @@ class $$SettingsTableTableManager
                 hidesAmounts: hidesAmounts,
                 exportedOn: exportedOn,
                 backupLaterOn: backupLaterOn,
+                mainProjectId: mainProjectId,
               ),
           createCompanionCallback:
               ({
@@ -7119,6 +7194,7 @@ class $$SettingsTableTableManager
                 Value<bool> hidesAmounts = const Value.absent(),
                 Value<String?> exportedOn = const Value.absent(),
                 Value<String?> backupLaterOn = const Value.absent(),
+                Value<String?> mainProjectId = const Value.absent(),
               }) => SettingsCompanion.insert(
                 id: id,
                 startDay: startDay,
@@ -7132,6 +7208,7 @@ class $$SettingsTableTableManager
                 hidesAmounts: hidesAmounts,
                 exportedOn: exportedOn,
                 backupLaterOn: backupLaterOn,
+                mainProjectId: mainProjectId,
               ),
           withReferenceMapper: (p0) => p0
               .map(

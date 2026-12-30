@@ -27,7 +27,7 @@ void main() {
     ..execute("PRAGMA cipher = 'chacha20'")
     ..execute("PRAGMA key = 'raw:$testKey'");
 
-  for (final schema in [1, 2]) {
+  for (final schema in [1, 2, 3]) {
     test('un budget au schéma $schema est retrouvé à l\'identique', () async {
       useFile(schema);
       for (var opening = 0; opening < 2; opening++) {
@@ -39,10 +39,10 @@ void main() {
       }
     });
 
-    test('la structure migrée depuis $schema est celle du schéma 3', () async {
+    test('la structure migrée depuis $schema est celle du schéma 4', () async {
       final verifier = SchemaVerifier(GeneratedHelper());
       final db = BudgetDatabase(await verifier.startAt(schema));
-      await verifier.migrateAndValidate(db, 3);
+      await verifier.migrateAndValidate(db, 4);
       await db.close();
     });
 
@@ -50,7 +50,7 @@ void main() {
       useFile(schema);
       // The last step will fail: this column is already there.
       raw()
-        ..execute('ALTER TABLE settings ADD COLUMN backup_later_on TEXT')
+        ..execute('ALTER TABLE settings ADD COLUMN main_project_id TEXT')
         ..close();
       await expectLater(
         openBudgetDatabase(file, key: testKey),
@@ -60,14 +60,14 @@ void main() {
       expect(db.userVersion, schema);
       expect(
         db.select('SELECT * FROM settings').columnNames,
-        isNot(contains('is_locked')),
+        schema < 3 ? isNot(contains('is_locked')) : contains('is_locked'),
       );
       expect(db.select('SELECT * FROM movements'), hasLength(9));
       db.close();
     });
   }
 
-  test('en mémoire, une base neuve a le schéma 3', () async {
+  test('en mémoire, une base neuve a le schéma 4', () async {
     final db = BudgetDatabase(NativeDatabase.memory());
     expect(
       describe(await BudgetRepository(db).load()),

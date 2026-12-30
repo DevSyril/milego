@@ -24,6 +24,7 @@ bool canFundNextMonth(Day today, int startDay) =>
     budgetMonthOf(today, startDay).daysLeft(today) <= _earlyIncomeDays;
 
 /// Splits [income] between reserves, fixed amounts, then percentages.
+/// When money is short, the first of [projects] comes before the others.
 ///
 /// With [forNextMonth], record the result with `fundsFrom` set to the first
 /// day of the next budget month.
@@ -32,7 +33,7 @@ AllocationProposal proposeAllocation({
   required Journal journal,
   required List<Envelope> envelopes,
   required List<Reserve> reserves,
-  Project? project,
+  List<Project> projects = const [],
   required Day today,
   required int startDay,
   bool forNextMonth = false,
@@ -49,10 +50,13 @@ AllocationProposal proposeAllocation({
   final ordered = [...envelopes]..sort((a, b) => a.essential == b.essential
       ? a.position.compareTo(b.position)
       : (a.essential ? -1 : 1));
-  final activeProject = project != null && project.isActive ? project : null;
+  final active = [
+    for (final p in projects)
+      if (p.isActive) p
+  ];
   final funded = <(Pocket, Funding)>[
     for (final e in ordered) (e.pocket, e.funding),
-    if (activeProject != null) (activeProject.pocket, activeProject.funding),
+    for (final p in active) (p.pocket, p.funding),
   ];
 
   final percentTotal = funded.fold(
@@ -74,10 +78,12 @@ AllocationProposal proposeAllocation({
     left -= amount;
   }
 
-  // The project never gets more than what it lacks.
-  int wantedBy(Pocket pocket, int amount) => pocket == activeProject?.pocket
-      ? min(amount, activeProject!.target - journal.balance(pocket))
-      : amount;
+  // A project never gets more than what it lacks.
+  final lacks = {
+    for (final p in active) p.pocket: p.target - journal.balance(p.pocket)
+  };
+  int wantedBy(Pocket pocket, int amount) =>
+      min(amount, lacks[pocket] ?? amount);
 
   for (final r in byDue) {
     give(r.pocket, reserveDue(r, journal, from, startDay));
@@ -87,12 +93,13 @@ AllocationProposal proposeAllocation({
       give(e.pocket, fixedFundingDue(e, amount, journal, from, month));
     }
   }
-  if (activeProject?.funding case FixedFunding(:final amount)) {
-    final pocket = activeProject!.pocket;
-    // Repayments and withdrawals do not change what was contributed.
-    final contributed = journal.received(
-        pocket, month, const {MovementKind.allocation, MovementKind.transfer});
-    give(pocket, wantedBy(pocket, amount - contributed));
+  for (final p in active) {
+    if (p.funding case FixedFunding(:final amount)) {
+      // Repayments and withdrawals do not change what was contributed.
+      final contributed = journal.received(p.pocket, month,
+          const {MovementKind.allocation, MovementKind.transfer});
+      give(p.pocket, wantedBy(p.pocket, amount - contributed));
+    }
   }
   final base = left;
   for (final (pocket, funding) in funded) {

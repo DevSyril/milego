@@ -23,8 +23,10 @@ int percentLeft(BudgetSnapshot s, {String? except}) {
   final used = s.envelopes
       .where((e) => e.id != except)
       .fold(0, (sum, e) => sum + share(e.funding));
-  final project = s.activeProject;
-  return 100 - used - (project == null ? 0 : share(project.funding));
+  return s.activeProjects.fold(
+    100 - used,
+    (left, p) => left - share(p.funding),
+  );
 }
 
 /// Creates an envelope, or changes [editing].
@@ -199,7 +201,7 @@ class _EnvelopeFormState extends ConsumerState<EnvelopeForm> {
         const SizedBox(height: 12),
         Unfold(
           child: _showOptions
-              ? _options()
+              ? _options(s)
               : Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
@@ -214,7 +216,7 @@ class _EnvelopeFormState extends ConsumerState<EnvelopeForm> {
     );
   }
 
-  Widget _options() {
+  Widget _options(BudgetSnapshot s) {
     const gap = SizedBox(height: 24);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -265,9 +267,11 @@ class _EnvelopeFormState extends ConsumerState<EnvelopeForm> {
         gap,
         _Question('En fin de période, ce qui reste'),
         _choices(
-          const {
+          {
             Leftover.carryOver: "Reste dans l'enveloppe",
-            Leftover.toProject: 'Va au projet',
+            Leftover.toProject: s.activeProjects.length > 1
+                ? 'Va au projet principal'
+                : 'Va au projet',
             Leftover.toUnallocated: 'Revient à répartir',
           },
           _leftover,

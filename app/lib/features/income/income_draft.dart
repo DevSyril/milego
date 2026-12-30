@@ -22,7 +22,7 @@ final class IncomeDraft {
       journal: s.journal,
       envelopes: s.envelopes,
       reserves: s.reserves,
-      project: s.activeProject,
+      projects: s.activeProjects,
       today: today,
       startDay: s.settings.startDay,
       forNextMonth: forNextMonth,

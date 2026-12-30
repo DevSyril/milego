@@ -16,6 +16,7 @@ import '../../core/undo.dart';
 import '../../data/names.dart';
 import '../../data/providers.dart';
 import '../entry/overspend.dart';
+import '../project/project_view.dart';
 import 'checkup_view.dart';
 
 /// Asks for the real money first, without showing what the app expects.
@@ -223,7 +224,10 @@ class _CheckupScreenState extends ConsumerState<CheckupScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  projectDelayText(projectDelay(s, pocket, amount, today)),
+                  projectDelayText(
+                    projectDelay(s, pocket, amount, today),
+                    name: projectNameIn(s, pocket),
+                  ),
                   style: text.bodyMedium,
                 ),
               ),

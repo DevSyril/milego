@@ -106,7 +106,7 @@ class _FinishProjectScreenState extends ConsumerState<FinishProjectScreen>
         await _arrival.forward().orCancel;
         if (!mounted) return;
       }
-      Navigator.pop(context);
+      Navigator.pop(context, true);
     } on TickerCanceled {
       // The user already left.
     } catch (_) {
@@ -157,7 +157,7 @@ class _FinishProjectScreenState extends ConsumerState<FinishProjectScreen>
               : null,
           onChanged: (v) => setState(() => _paid = v),
         ),
-        if (left < 0 && s.activeProject?.id == widget.project.id) ...[
+        if (left < 0 && widget.project.isActive) ...[
           const SizedBox(height: 16),
           OutlinedButton(
             onPressed: () => openScreen(

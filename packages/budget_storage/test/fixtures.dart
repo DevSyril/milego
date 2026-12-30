@@ -41,8 +41,9 @@ Movement transfer(int amount, Day on, Pocket to) => Movement(
 );
 
 /// Uses every field of every type at least once. With an older
-/// [schema], only what it could hold: `v1.db` and `v2.db` were made from it.
-BudgetSnapshot fullSnapshot({int schema = 3}) {
+/// [schema], only what it could hold: `v1.db`,
+/// `v2.db` and `v3.db` were made from it.
+BudgetSnapshot fullSnapshot({int schema = 4}) {
   final v1 = schema == 1;
   final v3 = schema >= 3;
   const fun = Pocket.envelope('fun');
@@ -231,6 +232,7 @@ BudgetSnapshot fullSnapshot({int schema = 3}) {
       hidesAmounts: v3,
       exportedOn: v3 ? Day(2027, 4, 4) : null,
       backupLaterOn: v3 ? Day(2027, 4, 5) : null,
+      mainProjectId: schema >= 4 ? 'moto' : null,
     ),
     usage: [
       if (v3) ...[
@@ -287,7 +289,7 @@ List<Object?> describe(BudgetSnapshot s) => [
       '${s.settings.shown?.key}|${s.settings.shown?.amount}|'
       '${s.settings.reconciledOn}|${s.settings.isLocked}|'
       '${s.settings.hidesAmounts}|${s.settings.exportedOn}|'
-      '${s.settings.backupLaterOn}',
+      '${s.settings.backupLaterOn}|${s.settings.mainProjectId}',
   for (final u in s.usage) '${u.kind}|${u.on}|${u.millis}',
   for (final p in s.postponed)
     '${p.id}|${p.name}|${p.price}|${p.envelopeId}|${p.remindOn}',
