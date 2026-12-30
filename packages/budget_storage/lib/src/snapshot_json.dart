@@ -28,11 +28,19 @@ Map<String, Object?> snapshotToJson(BudgetSnapshot s) => {
         'remindOn': '${p.remindOn}',
       },
   ],
+  'usage': [
+    for (final u in s.usage)
+      {'kind': u.kind.name, 'on': '${u.on}', 'millis': u.millis},
+  ],
   'settings': {
     'startDay': s.settings.startDay,
     'closedThrough': s.settings.closedThrough?.toString(),
     'shownOn': s.settings.shownOn?.toString(),
     'reconciledOn': s.settings.reconciledOn?.toString(),
+    'isLocked': s.settings.isLocked,
+    'hidesAmounts': s.settings.hidesAmounts,
+    'exportedOn': s.settings.exportedOn?.toString(),
+    'backupLaterOn': s.settings.backupLaterOn?.toString(),
     'shown': switch (s.settings.shown) {
       null => null,
       final a => {
@@ -88,11 +96,24 @@ BudgetSnapshot _snapshot(_Json json) {
             remindOn: Day.parse(p['remindOn'] as String),
           ),
     ],
+    usage: [
+      if (json['usage'] != null)
+        for (final u in _list(json, 'usage'))
+          UsageEvent(
+            enumFrom(UsageKind.values, u['kind'] as String, 'usage'),
+            Day.parse(u['on'] as String),
+            millis: u['millis'] as int?,
+          ),
+    ],
     settings: BudgetSettings(
       startDay: startDay,
       closedThrough: _dayOrNull(settings['closedThrough']),
       shownOn: _dayOrNull(settings['shownOn']),
       reconciledOn: _dayOrNull(settings['reconciledOn']),
+      isLocked: settings['isLocked'] as bool? ?? false,
+      hidesAmounts: settings['hidesAmounts'] as bool? ?? false,
+      exportedOn: _dayOrNull(settings['exportedOn']),
+      backupLaterOn: _dayOrNull(settings['backupLaterOn']),
       shown: shown == null
           ? null
           : Advice(
@@ -105,7 +126,37 @@ BudgetSnapshot _snapshot(_Json json) {
   if (snapshot.projects.where((p) => p.isActive).length > 1) {
     throw const FormatException('Several active projects');
   }
+  _check(snapshot);
   return snapshot;
+}
+
+/// What the database would refuse, or what the app could not show.
+void _check(BudgetSnapshot s) {
+  if (s.challenges.where((c) => c.state == ChallengeState.active).length > 1) {
+    throw const FormatException('Several active challenges');
+  }
+  final pockets = [
+    Pocket.unallocated,
+    for (final e in [...s.envelopes, ...s.archivedEnvelopes]) e.pocket,
+    for (final r in [...s.reserves, ...s.archivedReserves]) r.pocket,
+    for (final p in s.projects) p.pocket,
+  ];
+  final known = pockets.toSet();
+  final challenges = [
+    for (final c in s.challenges)
+      (c.challenge.envelopeId, c.challenge.week.start),
+  ];
+  final postponed = [for (final p in s.postponed) p.id];
+  if (known.length != pockets.length ||
+      challenges.toSet().length != challenges.length ||
+      postponed.toSet().length != postponed.length) {
+    throw const FormatException('Duplicate id');
+  }
+  for (final m in s.journal.movements) {
+    if (![m.from, m.to].nonNulls.every(known.contains)) {
+      throw const FormatException('Movement of an unknown pocket');
+    }
+  }
 }
 
 Iterable<_Json> _list(_Json json, String key) =>

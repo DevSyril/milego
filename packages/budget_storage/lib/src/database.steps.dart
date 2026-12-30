@@ -760,8 +760,297 @@ i1.GeneratedColumn<String> _column_49(String aliasedName) =>
       type: i1.DriftSqlType.string,
       $customConstraints: 'NOT NULL',
     );
+
+final class Schema3 extends i0.VersionedSchema {
+  Schema3({required super.database}) : super(version: 3);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    movements,
+    envelopes,
+    reserves,
+    projects,
+    milestones,
+    challenges,
+    adviceRefusals,
+    settings,
+    postponedPurchases,
+    usageEvents,
+    movementsOperation,
+  ];
+  late final Shape0 movements = Shape0(
+    source: i0.VersionedTable(
+      entityName: 'movements',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_1,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_5,
+        _column_6,
+        _column_7,
+        _column_8,
+        _column_9,
+        _column_10,
+        _column_11,
+        _column_12,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 envelopes = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'envelopes',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (id)'],
+      columns: [
+        _column_13,
+        _column_14,
+        _column_15,
+        _column_16,
+        _column_17,
+        _column_18,
+        _column_19,
+        _column_20,
+        _column_21,
+        _column_22,
+        _column_23,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape2 reserves = Shape2(
+    source: i0.VersionedTable(
+      entityName: 'reserves',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (id)'],
+      columns: [
+        _column_13,
+        _column_14,
+        _column_24,
+        _column_25,
+        _column_26,
+        _column_27,
+        _column_23,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape3 projects = Shape3(
+    source: i0.VersionedTable(
+      entityName: 'projects',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (id)'],
+      columns: [
+        _column_13,
+        _column_14,
+        _column_24,
+        _column_28,
+        _column_16,
+        _column_29,
+        _column_30,
+        _column_21,
+        _column_22,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape4 milestones = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'milestones',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (project_id, position)'],
+      columns: [_column_31, _column_15, _column_14, _column_4],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape5 challenges = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'challenges',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (envelope_id, week_start)'],
+      columns: [
+        _column_32,
+        _column_33,
+        _column_34,
+        _column_35,
+        _column_24,
+        _column_36,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 adviceRefusals = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'advice_refusals',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY ("key")'],
+      columns: [_column_37, _column_38],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape9 settings = Shape9(
+    source: i0.VersionedTable(
+      entityName: 'settings',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (id)'],
+      columns: [
+        _column_39,
+        _column_40,
+        _column_41,
+        _column_42,
+        _column_43,
+        _column_44,
+        _column_45,
+        _column_46,
+        _column_50,
+        _column_51,
+        _column_52,
+        _column_53,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 postponedPurchases = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'postponed_purchases',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (id)'],
+      columns: [_column_13, _column_47, _column_48, _column_32, _column_49],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 usageEvents = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'usage_events',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_2, _column_54, _column_55],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index movementsOperation = i1.Index(
+    'movements_operation',
+    'CREATE INDEX movements_operation ON movements (operation_id)',
+  );
+}
+
+class Shape9 extends i0.VersionedTable {
+  Shape9({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get startDay =>
+      columnsByName['start_day']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get closedThrough =>
+      columnsByName['closed_through']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get shownOn =>
+      columnsByName['shown_on']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get shownRule =>
+      columnsByName['shown_rule']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get shownTarget =>
+      columnsByName['shown_target']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get shownAmount =>
+      columnsByName['shown_amount']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get reconciledOn =>
+      columnsByName['reconciled_on']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get isLocked =>
+      columnsByName['is_locked']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get hidesAmounts =>
+      columnsByName['hides_amounts']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get exportedOn =>
+      columnsByName['exported_on']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get backupLaterOn =>
+      columnsByName['backup_later_on']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<int> _column_50(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'is_locked',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL DEFAULT 0 CHECK (is_locked IN (0, 1))',
+      defaultValue: const i1.CustomExpression('0'),
+    );
+i1.GeneratedColumn<int> _column_51(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'hides_amounts',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL DEFAULT 0 CHECK (hides_amounts IN (0, 1))',
+      defaultValue: const i1.CustomExpression('0'),
+    );
+i1.GeneratedColumn<String> _column_52(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'exported_on',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_53(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'backup_later_on',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+
+class Shape10 extends i0.VersionedTable {
+  Shape10({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get seq =>
+      columnsByName['seq']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get kind =>
+      columnsByName['kind']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get day =>
+      columnsByName['day']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get millis =>
+      columnsByName['millis']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_54(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'day',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<int> _column_55(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'millis',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
+  required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -770,6 +1059,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from1To2(migrator, schema);
         return 2;
+      case 2:
+        final schema = Schema3(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from2To3(migrator, schema);
+        return 3;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -778,6 +1072,7 @@ i0.MigrationStepWithVersion migrationSteps({
 
 i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
+  required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
 }) => i0.VersionedSchema.stepByStepHelper(
-  step: migrationSteps(from1To2: from1To2),
+  step: migrationSteps(from1To2: from1To2, from2To3: from2To3),
 );

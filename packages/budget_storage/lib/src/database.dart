@@ -117,6 +117,10 @@ class Settings extends Table {
   TextColumn get shownTarget => text().nullable()();
   IntColumn get shownAmount => integer().nullable()();
   TextColumn get reconciledOn => text().nullable()();
+  BoolColumn get isLocked => boolean().withDefault(const Constant(false))();
+  BoolColumn get hidesAmounts => boolean().withDefault(const Constant(false))();
+  TextColumn get exportedOn => text().nullable()();
+  TextColumn get backupLaterOn => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -134,6 +138,14 @@ class PostponedPurchases extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+@DataClassName('UsageRow')
+class UsageEvents extends Table {
+  IntColumn get seq => integer().autoIncrement()();
+  TextColumn get kind => text()();
+  TextColumn get day => text()();
+  IntColumn get millis => integer().nullable()();
+}
+
 @DriftDatabase(
   tables: [
     Movements,
@@ -145,13 +157,14 @@ class PostponedPurchases extends Table {
     AdviceRefusals,
     Settings,
     PostponedPurchases,
+    UsageEvents,
   ],
 )
 class BudgetDatabase extends _$BudgetDatabase {
   BudgetDatabase(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   /// All or nothing: an interrupted migration leaves the old file readable.
   @override
@@ -177,6 +190,14 @@ class BudgetDatabase extends _$BudgetDatabase {
       await m.addColumn(schema.projects, schema.projects.resumedOn);
       await m.createTable(schema.postponedPurchases);
       await m.addColumn(schema.settings, schema.settings.reconciledOn);
+    },
+    from2To3: (m, schema) async {
+      final settings = schema.settings;
+      await m.createTable(schema.usageEvents);
+      await m.addColumn(settings, settings.isLocked);
+      await m.addColumn(settings, settings.hidesAmounts);
+      await m.addColumn(settings, settings.exportedOn);
+      await m.addColumn(settings, settings.backupLaterOn);
     },
   );
 }

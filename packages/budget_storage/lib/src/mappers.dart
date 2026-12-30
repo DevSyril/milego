@@ -124,6 +124,10 @@ BudgetSettings settingsFrom(SettingsRow? r) {
             r.shownAmount!,
           ),
     reconciledOn: _dayOrNull(r.reconciledOn),
+    isLocked: r.isLocked,
+    hidesAmounts: r.hidesAmounts,
+    exportedOn: _dayOrNull(r.exportedOn),
+    backupLaterOn: _dayOrNull(r.backupLaterOn),
   );
 }
 
@@ -199,6 +203,10 @@ SettingsCompanion settingsRow(BudgetSettings s) => SettingsCompanion.insert(
   shownTarget: Value(s.shown?.targetId),
   shownAmount: Value(s.shown?.amount),
   reconciledOn: Value(s.reconciledOn?.toString()),
+  isLocked: Value(s.isLocked),
+  hidesAmounts: Value(s.hidesAmounts),
+  exportedOn: Value(s.exportedOn?.toString()),
+  backupLaterOn: Value(s.backupLaterOn?.toString()),
 );
 
 PostponedPurchase postponedFrom(PostponedRow r) => PostponedPurchase(
@@ -217,3 +225,15 @@ PostponedPurchasesCompanion postponedRow(PostponedPurchase p) =>
       envelopeId: p.envelopeId,
       remindOn: '${p.remindOn}',
     );
+
+UsageEvent usageFrom(UsageRow r) => UsageEvent(
+  enumFrom(UsageKind.values, r.kind, 'usage_events.kind'),
+  Day.parse(r.day),
+  millis: r.millis,
+);
+
+UsageEventsCompanion usageRow(UsageEvent u) => UsageEventsCompanion.insert(
+  kind: u.kind.name,
+  day: '${u.on}',
+  millis: Value(u.millis),
+);

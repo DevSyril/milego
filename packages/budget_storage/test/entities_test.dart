@@ -67,6 +67,13 @@ void main() {
     for (final p in full.postponed.reversed) {
       await repo.postpone(p);
     }
+    await repo.setLocked(full.settings.isLocked);
+    await repo.setHidesAmounts(full.settings.hidesAmounts);
+    await repo.markExported(full.settings.exportedOn!);
+    await repo.postponeBackup(full.settings.backupLaterOn!);
+    for (final u in full.usage) {
+      await repo.recordUsage(u);
+    }
     await repo.closeEndedPeriods(Day(2027, 5, 1));
 
     final loaded = await repo.load();

@@ -10,6 +10,28 @@ const fun = Pocket.envelope('fun');
 const moto = Pocket.project('moto');
 
 void main() {
+  test('réglages de protection et mesures', () async {
+    final repo = await newRepository();
+    await repo.setLocked(true);
+    await repo.setHidesAmounts(true);
+    await repo.postponeBackup(Day(2027, 4, 2));
+    await repo.recordUsage(
+      UsageEvent(UsageKind.entry, Day(2027, 4, 3), millis: 4000),
+    );
+    await repo.recordUsage(UsageEvent(UsageKind.afford, Day(2027, 4, 3)));
+    var s = await repo.load();
+    expect((s.settings.isLocked, s.settings.hidesAmounts), (true, true));
+    expect(s.settings.backupLaterOn, Day(2027, 4, 2));
+    expect(
+      [for (final u in s.usage) (u.kind, u.millis)],
+      [(UsageKind.entry, 4000), (UsageKind.afford, null)],
+    );
+    await repo.markExported(Day(2027, 4, 9));
+    s = await repo.load();
+    expect(s.settings.exportedOn, Day(2027, 4, 9));
+    expect(s.settings.backupLaterOn, isNull);
+  });
+
   test(
     'dépense oubliée : la clôture rend l\'argent, puis annulation',
     () async {

@@ -29,6 +29,23 @@ final class PostponedPurchase {
   final Day remindOn;
 }
 
+enum UsageKind { entry, afford }
+
+/// Something the user did, measured on the phone only.
+final class UsageEvent {
+  UsageEvent(this.kind, this.on, {this.millis}) {
+    if ((millis ?? 0) < 0) {
+      throw ArgumentError.value(millis, 'millis', 'must not be negative');
+    }
+  }
+
+  final UsageKind kind;
+  final Day on;
+
+  /// How long it took, when that is measured.
+  final int? millis;
+}
+
 final class BudgetSettings {
   const BudgetSettings({
     this.startDay = 1,
@@ -36,6 +53,10 @@ final class BudgetSettings {
     this.shownOn,
     this.shown,
     this.reconciledOn,
+    this.isLocked = false,
+    this.hidesAmounts = false,
+    this.exportedOn,
+    this.backupLaterOn,
   });
 
   /// First day of the budget month, from 1 to 31.
@@ -50,6 +71,34 @@ final class BudgetSettings {
 
   /// Last time the budget was compared with the real money.
   final Day? reconciledOn;
+
+  /// Whether the phone's own lock protects the app.
+  final bool isLocked;
+
+  /// Whether the home screen hides the amounts.
+  final bool hidesAmounts;
+
+  /// Last time a backup was saved.
+  final Day? exportedOn;
+
+  /// Last time the user put the backup off.
+  final Day? backupLaterOn;
+
+  BudgetSettings copyWith({
+    bool? isLocked,
+    bool? hidesAmounts,
+    Day? exportedOn,
+  }) => BudgetSettings(
+    startDay: startDay,
+    closedThrough: closedThrough,
+    shownOn: shownOn,
+    shown: shown,
+    reconciledOn: reconciledOn,
+    isLocked: isLocked ?? this.isLocked,
+    hidesAmounts: hidesAmounts ?? this.hidesAmounts,
+    exportedOn: exportedOn ?? this.exportedOn,
+    backupLaterOn: backupLaterOn,
+  );
 }
 
 /// Everything the app stores. Balances are derived from [journal].
@@ -64,6 +113,7 @@ final class BudgetSnapshot {
     List<StoredChallenge> challenges = const [],
     Map<String, Day> refusedAdvice = const {},
     List<PostponedPurchase> postponed = const [],
+    List<UsageEvent> usage = const [],
     this.settings = const BudgetSettings(),
   }) : envelopes = List.unmodifiable(envelopes),
        archivedEnvelopes = List.unmodifiable(archivedEnvelopes),
@@ -72,7 +122,8 @@ final class BudgetSnapshot {
        projects = List.unmodifiable(projects),
        challenges = List.unmodifiable(challenges),
        refusedAdvice = Map.unmodifiable(refusedAdvice),
-       postponed = List.unmodifiable(postponed);
+       postponed = List.unmodifiable(postponed),
+       usage = List.unmodifiable(usage);
 
   static final empty = BudgetSnapshot(journal: Journal([]));
 
@@ -96,7 +147,24 @@ final class BudgetSnapshot {
 
   /// Sorted by reminder day.
   final List<PostponedPurchase> postponed;
+
+  /// In the order it was recorded.
+  final List<UsageEvent> usage;
   final BudgetSettings settings;
+
+  BudgetSnapshot withSettings(BudgetSettings settings) => BudgetSnapshot(
+    journal: journal,
+    envelopes: envelopes,
+    archivedEnvelopes: archivedEnvelopes,
+    reserves: reserves,
+    archivedReserves: archivedReserves,
+    projects: projects,
+    challenges: challenges,
+    refusedAdvice: refusedAdvice,
+    postponed: postponed,
+    usage: usage,
+    settings: settings,
+  );
 
   Project? get activeProject => projects.where((p) => p.isActive).firstOrNull;
 

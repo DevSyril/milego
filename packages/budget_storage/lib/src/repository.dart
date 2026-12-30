@@ -54,6 +54,9 @@ final class BudgetRepository {
               (t) => OrderingTerm(expression: t.id),
             ]))
             .get();
+    final usage = await (_db.select(
+      _db.usageEvents,
+    )..orderBy([(t) => OrderingTerm(expression: t.seq)])).get();
     final settings = await _db.select(_db.settings).getSingleOrNull();
 
     return BudgetSnapshot(
@@ -84,6 +87,7 @@ final class BudgetRepository {
       challenges: [for (final r in challenges) challengeFrom(r)],
       refusedAdvice: {for (final r in refusals) r.key: Day.parse(r.refusedOn)},
       postponed: [for (final r in postponed) postponedFrom(r)],
+      usage: [for (final r in usage) usageFrom(r)],
       settings: settingsFrom(settings),
     );
   });
@@ -283,6 +287,26 @@ final class BudgetRepository {
     await _updateSettings(SettingsCompanion(startDay: Value(startDay)));
   }
 
+  Future<void> setLocked(bool isLocked) =>
+      _updateSettings(SettingsCompanion(isLocked: Value(isLocked)));
+
+  Future<void> setHidesAmounts(bool hidesAmounts) =>
+      _updateSettings(SettingsCompanion(hidesAmounts: Value(hidesAmounts)));
+
+  /// A backup was saved on [on].
+  Future<void> markExported(Day on) => _updateSettings(
+    SettingsCompanion(
+      exportedOn: Value('$on'),
+      backupLaterOn: const Value(null),
+    ),
+  );
+
+  Future<void> postponeBackup(Day on) =>
+      _updateSettings(SettingsCompanion(backupLaterOn: Value('$on')));
+
+  Future<void> recordUsage(UsageEvent e) =>
+      _transaction(() => _db.into(_db.usageEvents).insert(usageRow(e)));
+
   Future<void> refuseAdvice(String key, Day on) => _transaction(
     () => _db
         .into(_db.adviceRefusals)
@@ -388,6 +412,7 @@ final class BudgetRepository {
         _db.adviceRefusals,
         _db.settings,
         _db.postponedPurchases,
+        _db.usageEvents,
       ]) {
         b.deleteAll(table);
       }
@@ -410,8 +435,23 @@ final class BudgetRepository {
           AdviceRefusalsCompanion.insert(key: key, refusedOn: '$day'),
       ]);
       b.insertAll(_db.postponedPurchases, s.postponed.map(postponedRow));
+      b.insertAll(_db.usageEvents, s.usage.map(usageRow));
       b.insert(_db.settings, settingsRow(s.settings));
     });
+  });
+
+  /// Replaces the budget with an imported one. The lock and the hidden
+  /// amounts stay those of this phone.
+  Future<void> importBudget(BudgetSnapshot s) => _transaction(() async {
+    final BudgetSettings current = (await load()).settings;
+    await replaceAll(
+      s.withSettings(
+        s.settings.copyWith(
+          isLocked: current.isLocked,
+          hidesAmounts: current.hidesAmounts,
+        ),
+      ),
+    );
   });
 
   Future<void> deleteEverything() => replaceAll(BudgetSnapshot.empty);

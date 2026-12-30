@@ -100,17 +100,26 @@ void main() {
   });
   test('sauvegarde d\'avant le schéma 2', () {
     final json =
-        jsonDecode(jsonEncode(snapshotToJson(fullSnapshot(v1: true))))
+        jsonDecode(jsonEncode(snapshotToJson(fullSnapshot(schema: 1))))
             as Map<String, dynamic>;
     json.remove('postponed');
-    (json['settings'] as Map).remove('reconciledOn');
+    json.remove('usage');
+    for (final key in [
+      'reconciledOn',
+      'exportedOn',
+      'backupLaterOn',
+      'isLocked',
+      'hidesAmounts',
+    ]) {
+      (json['settings'] as Map).remove(key);
+    }
     for (final r in json['reserves'] as List) {
       (r as Map).remove('dueDay');
     }
     for (final p in json['projects'] as List) {
       (p as Map).remove('resumedOn');
     }
-    expect(describe(snapshotFromJson(json)), describe(fullSnapshot(v1: true)));
+    expect(describe(snapshotFromJson(json)), describe(fullSnapshot(schema: 1)));
   });
   test('JSON incohérent refusé', () {
     Map<String, Object?> json() =>
@@ -134,9 +143,43 @@ void main() {
     });
     rejects((j) => (j['settings'] as Map)['startDay'] = 40);
     rejects((j) {
+      for (final c in j['challenges'] as List) {
+        c['state'] = 'active';
+      }
+    });
+    for (final list in ['envelopes', 'reserves', 'projects', 'postponed']) {
+      rejects((j) => (j[list] as List)[0]['id'] = (j[list] as List)[1]['id']);
+    }
+    rejects((j) => (j['challenges'] as List).add((j['challenges'] as List)[0]));
+    for (final kind in ['envelope', 'reserve', 'project']) {
+      rejects(
+        (j) => (j['movements'] as List).first['to'] = {
+          'kind': kind,
+          'id': 'absent',
+        },
+      );
+    }
+    rejects((j) => (j['usage'] as List).first['millis'] = -1);
+    rejects((j) {
       for (final p in j['projects'] as List) {
         p['status'] = 'active';
       }
+    });
+  });
+
+  group('import', () {
+    test('garde le verrou et le masquage du téléphone', () async {
+      final repo = await newRepository();
+      await repo.setLocked(true);
+      await repo.importBudget(fullSnapshot(schema: 2));
+      var settings = (await repo.load()).settings;
+      expect((settings.isLocked, settings.hidesAmounts), (true, false));
+      expect(settings.startDay, 25);
+      await repo.setLocked(false);
+      await repo.importBudget(fullSnapshot());
+      settings = (await repo.load()).settings;
+      expect((settings.isLocked, settings.hidesAmounts), (false, false));
+      expect(settings.exportedOn, Day(2027, 4, 4));
     });
   });
 

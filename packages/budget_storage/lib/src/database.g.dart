@@ -3469,6 +3469,58 @@ class $SettingsTable extends Settings
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _isLockedMeta = const VerificationMeta(
+    'isLocked',
+  );
+  @override
+  late final GeneratedColumn<bool> isLocked = GeneratedColumn<bool>(
+    'is_locked',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_locked" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _hidesAmountsMeta = const VerificationMeta(
+    'hidesAmounts',
+  );
+  @override
+  late final GeneratedColumn<bool> hidesAmounts = GeneratedColumn<bool>(
+    'hides_amounts',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("hides_amounts" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _exportedOnMeta = const VerificationMeta(
+    'exportedOn',
+  );
+  @override
+  late final GeneratedColumn<String> exportedOn = GeneratedColumn<String>(
+    'exported_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _backupLaterOnMeta = const VerificationMeta(
+    'backupLaterOn',
+  );
+  @override
+  late final GeneratedColumn<String> backupLaterOn = GeneratedColumn<String>(
+    'backup_later_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3479,6 +3531,10 @@ class $SettingsTable extends Settings
     shownTarget,
     shownAmount,
     reconciledOn,
+    isLocked,
+    hidesAmounts,
+    exportedOn,
+    backupLaterOn,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3551,6 +3607,36 @@ class $SettingsTable extends Settings
         ),
       );
     }
+    if (data.containsKey('is_locked')) {
+      context.handle(
+        _isLockedMeta,
+        isLocked.isAcceptableOrUnknown(data['is_locked']!, _isLockedMeta),
+      );
+    }
+    if (data.containsKey('hides_amounts')) {
+      context.handle(
+        _hidesAmountsMeta,
+        hidesAmounts.isAcceptableOrUnknown(
+          data['hides_amounts']!,
+          _hidesAmountsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('exported_on')) {
+      context.handle(
+        _exportedOnMeta,
+        exportedOn.isAcceptableOrUnknown(data['exported_on']!, _exportedOnMeta),
+      );
+    }
+    if (data.containsKey('backup_later_on')) {
+      context.handle(
+        _backupLaterOnMeta,
+        backupLaterOn.isAcceptableOrUnknown(
+          data['backup_later_on']!,
+          _backupLaterOnMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3592,6 +3678,22 @@ class $SettingsTable extends Settings
         DriftSqlType.string,
         data['${effectivePrefix}reconciled_on'],
       ),
+      isLocked: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_locked'],
+      )!,
+      hidesAmounts: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}hides_amounts'],
+      )!,
+      exportedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exported_on'],
+      ),
+      backupLaterOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}backup_later_on'],
+      ),
     );
   }
 
@@ -3610,6 +3712,10 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
   final String? shownTarget;
   final int? shownAmount;
   final String? reconciledOn;
+  final bool isLocked;
+  final bool hidesAmounts;
+  final String? exportedOn;
+  final String? backupLaterOn;
   const SettingsRow({
     required this.id,
     required this.startDay,
@@ -3619,6 +3725,10 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     this.shownTarget,
     this.shownAmount,
     this.reconciledOn,
+    required this.isLocked,
+    required this.hidesAmounts,
+    this.exportedOn,
+    this.backupLaterOn,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3642,6 +3752,14 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     }
     if (!nullToAbsent || reconciledOn != null) {
       map['reconciled_on'] = Variable<String>(reconciledOn);
+    }
+    map['is_locked'] = Variable<bool>(isLocked);
+    map['hides_amounts'] = Variable<bool>(hidesAmounts);
+    if (!nullToAbsent || exportedOn != null) {
+      map['exported_on'] = Variable<String>(exportedOn);
+    }
+    if (!nullToAbsent || backupLaterOn != null) {
+      map['backup_later_on'] = Variable<String>(backupLaterOn);
     }
     return map;
   }
@@ -3668,6 +3786,14 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       reconciledOn: reconciledOn == null && nullToAbsent
           ? const Value.absent()
           : Value(reconciledOn),
+      isLocked: Value(isLocked),
+      hidesAmounts: Value(hidesAmounts),
+      exportedOn: exportedOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(exportedOn),
+      backupLaterOn: backupLaterOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(backupLaterOn),
     );
   }
 
@@ -3685,6 +3811,10 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       shownTarget: serializer.fromJson<String?>(json['shownTarget']),
       shownAmount: serializer.fromJson<int?>(json['shownAmount']),
       reconciledOn: serializer.fromJson<String?>(json['reconciledOn']),
+      isLocked: serializer.fromJson<bool>(json['isLocked']),
+      hidesAmounts: serializer.fromJson<bool>(json['hidesAmounts']),
+      exportedOn: serializer.fromJson<String?>(json['exportedOn']),
+      backupLaterOn: serializer.fromJson<String?>(json['backupLaterOn']),
     );
   }
   @override
@@ -3699,6 +3829,10 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       'shownTarget': serializer.toJson<String?>(shownTarget),
       'shownAmount': serializer.toJson<int?>(shownAmount),
       'reconciledOn': serializer.toJson<String?>(reconciledOn),
+      'isLocked': serializer.toJson<bool>(isLocked),
+      'hidesAmounts': serializer.toJson<bool>(hidesAmounts),
+      'exportedOn': serializer.toJson<String?>(exportedOn),
+      'backupLaterOn': serializer.toJson<String?>(backupLaterOn),
     };
   }
 
@@ -3711,6 +3845,10 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     Value<String?> shownTarget = const Value.absent(),
     Value<int?> shownAmount = const Value.absent(),
     Value<String?> reconciledOn = const Value.absent(),
+    bool? isLocked,
+    bool? hidesAmounts,
+    Value<String?> exportedOn = const Value.absent(),
+    Value<String?> backupLaterOn = const Value.absent(),
   }) => SettingsRow(
     id: id ?? this.id,
     startDay: startDay ?? this.startDay,
@@ -3722,6 +3860,12 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     shownTarget: shownTarget.present ? shownTarget.value : this.shownTarget,
     shownAmount: shownAmount.present ? shownAmount.value : this.shownAmount,
     reconciledOn: reconciledOn.present ? reconciledOn.value : this.reconciledOn,
+    isLocked: isLocked ?? this.isLocked,
+    hidesAmounts: hidesAmounts ?? this.hidesAmounts,
+    exportedOn: exportedOn.present ? exportedOn.value : this.exportedOn,
+    backupLaterOn: backupLaterOn.present
+        ? backupLaterOn.value
+        : this.backupLaterOn,
   );
   SettingsRow copyWithCompanion(SettingsCompanion data) {
     return SettingsRow(
@@ -3741,6 +3885,16 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       reconciledOn: data.reconciledOn.present
           ? data.reconciledOn.value
           : this.reconciledOn,
+      isLocked: data.isLocked.present ? data.isLocked.value : this.isLocked,
+      hidesAmounts: data.hidesAmounts.present
+          ? data.hidesAmounts.value
+          : this.hidesAmounts,
+      exportedOn: data.exportedOn.present
+          ? data.exportedOn.value
+          : this.exportedOn,
+      backupLaterOn: data.backupLaterOn.present
+          ? data.backupLaterOn.value
+          : this.backupLaterOn,
     );
   }
 
@@ -3754,7 +3908,11 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
           ..write('shownRule: $shownRule, ')
           ..write('shownTarget: $shownTarget, ')
           ..write('shownAmount: $shownAmount, ')
-          ..write('reconciledOn: $reconciledOn')
+          ..write('reconciledOn: $reconciledOn, ')
+          ..write('isLocked: $isLocked, ')
+          ..write('hidesAmounts: $hidesAmounts, ')
+          ..write('exportedOn: $exportedOn, ')
+          ..write('backupLaterOn: $backupLaterOn')
           ..write(')'))
         .toString();
   }
@@ -3769,6 +3927,10 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     shownTarget,
     shownAmount,
     reconciledOn,
+    isLocked,
+    hidesAmounts,
+    exportedOn,
+    backupLaterOn,
   );
   @override
   bool operator ==(Object other) =>
@@ -3781,7 +3943,11 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
           other.shownRule == this.shownRule &&
           other.shownTarget == this.shownTarget &&
           other.shownAmount == this.shownAmount &&
-          other.reconciledOn == this.reconciledOn);
+          other.reconciledOn == this.reconciledOn &&
+          other.isLocked == this.isLocked &&
+          other.hidesAmounts == this.hidesAmounts &&
+          other.exportedOn == this.exportedOn &&
+          other.backupLaterOn == this.backupLaterOn);
 }
 
 class SettingsCompanion extends UpdateCompanion<SettingsRow> {
@@ -3793,6 +3959,10 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
   final Value<String?> shownTarget;
   final Value<int?> shownAmount;
   final Value<String?> reconciledOn;
+  final Value<bool> isLocked;
+  final Value<bool> hidesAmounts;
+  final Value<String?> exportedOn;
+  final Value<String?> backupLaterOn;
   const SettingsCompanion({
     this.id = const Value.absent(),
     this.startDay = const Value.absent(),
@@ -3802,6 +3972,10 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
     this.shownTarget = const Value.absent(),
     this.shownAmount = const Value.absent(),
     this.reconciledOn = const Value.absent(),
+    this.isLocked = const Value.absent(),
+    this.hidesAmounts = const Value.absent(),
+    this.exportedOn = const Value.absent(),
+    this.backupLaterOn = const Value.absent(),
   });
   SettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -3812,6 +3986,10 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
     this.shownTarget = const Value.absent(),
     this.shownAmount = const Value.absent(),
     this.reconciledOn = const Value.absent(),
+    this.isLocked = const Value.absent(),
+    this.hidesAmounts = const Value.absent(),
+    this.exportedOn = const Value.absent(),
+    this.backupLaterOn = const Value.absent(),
   }) : startDay = Value(startDay);
   static Insertable<SettingsRow> custom({
     Expression<int>? id,
@@ -3822,6 +4000,10 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
     Expression<String>? shownTarget,
     Expression<int>? shownAmount,
     Expression<String>? reconciledOn,
+    Expression<bool>? isLocked,
+    Expression<bool>? hidesAmounts,
+    Expression<String>? exportedOn,
+    Expression<String>? backupLaterOn,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3832,6 +4014,10 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
       if (shownTarget != null) 'shown_target': shownTarget,
       if (shownAmount != null) 'shown_amount': shownAmount,
       if (reconciledOn != null) 'reconciled_on': reconciledOn,
+      if (isLocked != null) 'is_locked': isLocked,
+      if (hidesAmounts != null) 'hides_amounts': hidesAmounts,
+      if (exportedOn != null) 'exported_on': exportedOn,
+      if (backupLaterOn != null) 'backup_later_on': backupLaterOn,
     });
   }
 
@@ -3844,6 +4030,10 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
     Value<String?>? shownTarget,
     Value<int?>? shownAmount,
     Value<String?>? reconciledOn,
+    Value<bool>? isLocked,
+    Value<bool>? hidesAmounts,
+    Value<String?>? exportedOn,
+    Value<String?>? backupLaterOn,
   }) {
     return SettingsCompanion(
       id: id ?? this.id,
@@ -3854,6 +4044,10 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
       shownTarget: shownTarget ?? this.shownTarget,
       shownAmount: shownAmount ?? this.shownAmount,
       reconciledOn: reconciledOn ?? this.reconciledOn,
+      isLocked: isLocked ?? this.isLocked,
+      hidesAmounts: hidesAmounts ?? this.hidesAmounts,
+      exportedOn: exportedOn ?? this.exportedOn,
+      backupLaterOn: backupLaterOn ?? this.backupLaterOn,
     );
   }
 
@@ -3884,6 +4078,18 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
     if (reconciledOn.present) {
       map['reconciled_on'] = Variable<String>(reconciledOn.value);
     }
+    if (isLocked.present) {
+      map['is_locked'] = Variable<bool>(isLocked.value);
+    }
+    if (hidesAmounts.present) {
+      map['hides_amounts'] = Variable<bool>(hidesAmounts.value);
+    }
+    if (exportedOn.present) {
+      map['exported_on'] = Variable<String>(exportedOn.value);
+    }
+    if (backupLaterOn.present) {
+      map['backup_later_on'] = Variable<String>(backupLaterOn.value);
+    }
     return map;
   }
 
@@ -3897,7 +4103,11 @@ class SettingsCompanion extends UpdateCompanion<SettingsRow> {
           ..write('shownRule: $shownRule, ')
           ..write('shownTarget: $shownTarget, ')
           ..write('shownAmount: $shownAmount, ')
-          ..write('reconciledOn: $reconciledOn')
+          ..write('reconciledOn: $reconciledOn, ')
+          ..write('isLocked: $isLocked, ')
+          ..write('hidesAmounts: $hidesAmounts, ')
+          ..write('exportedOn: $exportedOn, ')
+          ..write('backupLaterOn: $backupLaterOn')
           ..write(')'))
         .toString();
   }
@@ -4256,6 +4466,304 @@ class PostponedPurchasesCompanion extends UpdateCompanion<PostponedRow> {
   }
 }
 
+class $UsageEventsTable extends UsageEvents
+    with TableInfo<$UsageEventsTable, UsageRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UsageEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _seqMeta = const VerificationMeta('seq');
+  @override
+  late final GeneratedColumn<int> seq = GeneratedColumn<int>(
+    'seq',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _millisMeta = const VerificationMeta('millis');
+  @override
+  late final GeneratedColumn<int> millis = GeneratedColumn<int>(
+    'millis',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [seq, kind, day, millis];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'usage_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UsageRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('seq')) {
+      context.handle(
+        _seqMeta,
+        seq.isAcceptableOrUnknown(data['seq']!, _seqMeta),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('millis')) {
+      context.handle(
+        _millisMeta,
+        millis.isAcceptableOrUnknown(data['millis']!, _millisMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {seq};
+  @override
+  UsageRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UsageRow(
+      seq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      millis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}millis'],
+      ),
+    );
+  }
+
+  @override
+  $UsageEventsTable createAlias(String alias) {
+    return $UsageEventsTable(attachedDatabase, alias);
+  }
+}
+
+class UsageRow extends DataClass implements Insertable<UsageRow> {
+  final int seq;
+  final String kind;
+  final String day;
+  final int? millis;
+  const UsageRow({
+    required this.seq,
+    required this.kind,
+    required this.day,
+    this.millis,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['seq'] = Variable<int>(seq);
+    map['kind'] = Variable<String>(kind);
+    map['day'] = Variable<String>(day);
+    if (!nullToAbsent || millis != null) {
+      map['millis'] = Variable<int>(millis);
+    }
+    return map;
+  }
+
+  UsageEventsCompanion toCompanion(bool nullToAbsent) {
+    return UsageEventsCompanion(
+      seq: Value(seq),
+      kind: Value(kind),
+      day: Value(day),
+      millis: millis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(millis),
+    );
+  }
+
+  factory UsageRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UsageRow(
+      seq: serializer.fromJson<int>(json['seq']),
+      kind: serializer.fromJson<String>(json['kind']),
+      day: serializer.fromJson<String>(json['day']),
+      millis: serializer.fromJson<int?>(json['millis']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'seq': serializer.toJson<int>(seq),
+      'kind': serializer.toJson<String>(kind),
+      'day': serializer.toJson<String>(day),
+      'millis': serializer.toJson<int?>(millis),
+    };
+  }
+
+  UsageRow copyWith({
+    int? seq,
+    String? kind,
+    String? day,
+    Value<int?> millis = const Value.absent(),
+  }) => UsageRow(
+    seq: seq ?? this.seq,
+    kind: kind ?? this.kind,
+    day: day ?? this.day,
+    millis: millis.present ? millis.value : this.millis,
+  );
+  UsageRow copyWithCompanion(UsageEventsCompanion data) {
+    return UsageRow(
+      seq: data.seq.present ? data.seq.value : this.seq,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      day: data.day.present ? data.day.value : this.day,
+      millis: data.millis.present ? data.millis.value : this.millis,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UsageRow(')
+          ..write('seq: $seq, ')
+          ..write('kind: $kind, ')
+          ..write('day: $day, ')
+          ..write('millis: $millis')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(seq, kind, day, millis);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UsageRow &&
+          other.seq == this.seq &&
+          other.kind == this.kind &&
+          other.day == this.day &&
+          other.millis == this.millis);
+}
+
+class UsageEventsCompanion extends UpdateCompanion<UsageRow> {
+  final Value<int> seq;
+  final Value<String> kind;
+  final Value<String> day;
+  final Value<int?> millis;
+  const UsageEventsCompanion({
+    this.seq = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.day = const Value.absent(),
+    this.millis = const Value.absent(),
+  });
+  UsageEventsCompanion.insert({
+    this.seq = const Value.absent(),
+    required String kind,
+    required String day,
+    this.millis = const Value.absent(),
+  }) : kind = Value(kind),
+       day = Value(day);
+  static Insertable<UsageRow> custom({
+    Expression<int>? seq,
+    Expression<String>? kind,
+    Expression<String>? day,
+    Expression<int>? millis,
+  }) {
+    return RawValuesInsertable({
+      if (seq != null) 'seq': seq,
+      if (kind != null) 'kind': kind,
+      if (day != null) 'day': day,
+      if (millis != null) 'millis': millis,
+    });
+  }
+
+  UsageEventsCompanion copyWith({
+    Value<int>? seq,
+    Value<String>? kind,
+    Value<String>? day,
+    Value<int?>? millis,
+  }) {
+    return UsageEventsCompanion(
+      seq: seq ?? this.seq,
+      kind: kind ?? this.kind,
+      day: day ?? this.day,
+      millis: millis ?? this.millis,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (seq.present) {
+      map['seq'] = Variable<int>(seq.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (millis.present) {
+      map['millis'] = Variable<int>(millis.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UsageEventsCompanion(')
+          ..write('seq: $seq, ')
+          ..write('kind: $kind, ')
+          ..write('day: $day, ')
+          ..write('millis: $millis')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$BudgetDatabase extends GeneratedDatabase {
   _$BudgetDatabase(QueryExecutor e) : super(e);
   $BudgetDatabaseManager get managers => $BudgetDatabaseManager(this);
@@ -4269,6 +4777,7 @@ abstract class _$BudgetDatabase extends GeneratedDatabase {
   late final $SettingsTable settings = $SettingsTable(this);
   late final $PostponedPurchasesTable postponedPurchases =
       $PostponedPurchasesTable(this);
+  late final $UsageEventsTable usageEvents = $UsageEventsTable(this);
   late final Index movementsOperation = Index(
     'movements_operation',
     'CREATE INDEX movements_operation ON movements (operation_id)',
@@ -4287,6 +4796,7 @@ abstract class _$BudgetDatabase extends GeneratedDatabase {
     adviceRefusals,
     settings,
     postponedPurchases,
+    usageEvents,
     movementsOperation,
   ];
   @override
@@ -6317,6 +6827,10 @@ typedef $$SettingsTableCreateCompanionBuilder =
       Value<String?> shownTarget,
       Value<int?> shownAmount,
       Value<String?> reconciledOn,
+      Value<bool> isLocked,
+      Value<bool> hidesAmounts,
+      Value<String?> exportedOn,
+      Value<String?> backupLaterOn,
     });
 typedef $$SettingsTableUpdateCompanionBuilder =
     SettingsCompanion Function({
@@ -6328,6 +6842,10 @@ typedef $$SettingsTableUpdateCompanionBuilder =
       Value<String?> shownTarget,
       Value<int?> shownAmount,
       Value<String?> reconciledOn,
+      Value<bool> isLocked,
+      Value<bool> hidesAmounts,
+      Value<String?> exportedOn,
+      Value<String?> backupLaterOn,
     });
 
 class $$SettingsTableFilterComposer
@@ -6376,6 +6894,26 @@ class $$SettingsTableFilterComposer
 
   ColumnFilters<String> get reconciledOn => $composableBuilder(
     column: $table.reconciledOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isLocked => $composableBuilder(
+    column: $table.isLocked,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hidesAmounts => $composableBuilder(
+    column: $table.hidesAmounts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get exportedOn => $composableBuilder(
+    column: $table.exportedOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get backupLaterOn => $composableBuilder(
+    column: $table.backupLaterOn,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6428,6 +6966,26 @@ class $$SettingsTableOrderingComposer
     column: $table.reconciledOn,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isLocked => $composableBuilder(
+    column: $table.isLocked,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hidesAmounts => $composableBuilder(
+    column: $table.hidesAmounts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exportedOn => $composableBuilder(
+    column: $table.exportedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get backupLaterOn => $composableBuilder(
+    column: $table.backupLaterOn,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SettingsTableAnnotationComposer
@@ -6468,6 +7026,24 @@ class $$SettingsTableAnnotationComposer
 
   GeneratedColumn<String> get reconciledOn => $composableBuilder(
     column: $table.reconciledOn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isLocked =>
+      $composableBuilder(column: $table.isLocked, builder: (column) => column);
+
+  GeneratedColumn<bool> get hidesAmounts => $composableBuilder(
+    column: $table.hidesAmounts,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get exportedOn => $composableBuilder(
+    column: $table.exportedOn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get backupLaterOn => $composableBuilder(
+    column: $table.backupLaterOn,
     builder: (column) => column,
   );
 }
@@ -6511,6 +7087,10 @@ class $$SettingsTableTableManager
                 Value<String?> shownTarget = const Value.absent(),
                 Value<int?> shownAmount = const Value.absent(),
                 Value<String?> reconciledOn = const Value.absent(),
+                Value<bool> isLocked = const Value.absent(),
+                Value<bool> hidesAmounts = const Value.absent(),
+                Value<String?> exportedOn = const Value.absent(),
+                Value<String?> backupLaterOn = const Value.absent(),
               }) => SettingsCompanion(
                 id: id,
                 startDay: startDay,
@@ -6520,6 +7100,10 @@ class $$SettingsTableTableManager
                 shownTarget: shownTarget,
                 shownAmount: shownAmount,
                 reconciledOn: reconciledOn,
+                isLocked: isLocked,
+                hidesAmounts: hidesAmounts,
+                exportedOn: exportedOn,
+                backupLaterOn: backupLaterOn,
               ),
           createCompanionCallback:
               ({
@@ -6531,6 +7115,10 @@ class $$SettingsTableTableManager
                 Value<String?> shownTarget = const Value.absent(),
                 Value<int?> shownAmount = const Value.absent(),
                 Value<String?> reconciledOn = const Value.absent(),
+                Value<bool> isLocked = const Value.absent(),
+                Value<bool> hidesAmounts = const Value.absent(),
+                Value<String?> exportedOn = const Value.absent(),
+                Value<String?> backupLaterOn = const Value.absent(),
               }) => SettingsCompanion.insert(
                 id: id,
                 startDay: startDay,
@@ -6540,6 +7128,10 @@ class $$SettingsTableTableManager
                 shownTarget: shownTarget,
                 shownAmount: shownAmount,
                 reconciledOn: reconciledOn,
+                isLocked: isLocked,
+                hidesAmounts: hidesAmounts,
+                exportedOn: exportedOn,
+                backupLaterOn: backupLaterOn,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -6799,6 +7391,187 @@ typedef $$PostponedPurchasesTableProcessedTableManager =
       PostponedRow,
       PrefetchHooks Function()
     >;
+typedef $$UsageEventsTableCreateCompanionBuilder =
+    UsageEventsCompanion Function({
+      Value<int> seq,
+      required String kind,
+      required String day,
+      Value<int?> millis,
+    });
+typedef $$UsageEventsTableUpdateCompanionBuilder =
+    UsageEventsCompanion Function({
+      Value<int> seq,
+      Value<String> kind,
+      Value<String> day,
+      Value<int?> millis,
+    });
+
+class $$UsageEventsTableFilterComposer
+    extends Composer<_$BudgetDatabase, $UsageEventsTable> {
+  $$UsageEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get millis => $composableBuilder(
+    column: $table.millis,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UsageEventsTableOrderingComposer
+    extends Composer<_$BudgetDatabase, $UsageEventsTable> {
+  $$UsageEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get millis => $composableBuilder(
+    column: $table.millis,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UsageEventsTableAnnotationComposer
+    extends Composer<_$BudgetDatabase, $UsageEventsTable> {
+  $$UsageEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get seq =>
+      $composableBuilder(column: $table.seq, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get millis =>
+      $composableBuilder(column: $table.millis, builder: (column) => column);
+}
+
+class $$UsageEventsTableTableManager
+    extends
+        RootTableManager<
+          _$BudgetDatabase,
+          $UsageEventsTable,
+          UsageRow,
+          $$UsageEventsTableFilterComposer,
+          $$UsageEventsTableOrderingComposer,
+          $$UsageEventsTableAnnotationComposer,
+          $$UsageEventsTableCreateCompanionBuilder,
+          $$UsageEventsTableUpdateCompanionBuilder,
+          (
+            UsageRow,
+            BaseReferences<_$BudgetDatabase, $UsageEventsTable, UsageRow>,
+          ),
+          UsageRow,
+          PrefetchHooks Function()
+        > {
+  $$UsageEventsTableTableManager(_$BudgetDatabase db, $UsageEventsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UsageEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UsageEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UsageEventsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> seq = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> day = const Value.absent(),
+                Value<int?> millis = const Value.absent(),
+              }) => UsageEventsCompanion(
+                seq: seq,
+                kind: kind,
+                day: day,
+                millis: millis,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> seq = const Value.absent(),
+                required String kind,
+                required String day,
+                Value<int?> millis = const Value.absent(),
+              }) => UsageEventsCompanion.insert(
+                seq: seq,
+                kind: kind,
+                day: day,
+                millis: millis,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UsageEventsTable, UsageRow>(table),
+                  BaseReferences<_$BudgetDatabase, $UsageEventsTable, UsageRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UsageEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BudgetDatabase,
+      $UsageEventsTable,
+      UsageRow,
+      $$UsageEventsTableFilterComposer,
+      $$UsageEventsTableOrderingComposer,
+      $$UsageEventsTableAnnotationComposer,
+      $$UsageEventsTableCreateCompanionBuilder,
+      $$UsageEventsTableUpdateCompanionBuilder,
+      (UsageRow, BaseReferences<_$BudgetDatabase, $UsageEventsTable, UsageRow>),
+      UsageRow,
+      PrefetchHooks Function()
+    >;
 
 class $BudgetDatabaseManager {
   final _$BudgetDatabase _db;
@@ -6821,4 +7594,6 @@ class $BudgetDatabaseManager {
       $$SettingsTableTableManager(_db, _db.settings);
   $$PostponedPurchasesTableTableManager get postponedPurchases =>
       $$PostponedPurchasesTableTableManager(_db, _db.postponedPurchases);
+  $$UsageEventsTableTableManager get usageEvents =>
+      $$UsageEventsTableTableManager(_db, _db.usageEvents);
 }

@@ -40,9 +40,11 @@ Movement transfer(int amount, Day on, Pocket to) => Movement(
   to: to,
 );
 
-/// Uses every field of every type at least once. With [v1], only what the
-/// first version of the database could hold: `v1.db` was made from it.
-BudgetSnapshot fullSnapshot({bool v1 = false}) {
+/// Uses every field of every type at least once. With an older
+/// [schema], only what it could hold: `v1.db` and `v2.db` were made from it.
+BudgetSnapshot fullSnapshot({int schema = 3}) {
+  final v1 = schema == 1;
+  final v3 = schema >= 3;
   const fun = Pocket.envelope('fun');
   const moto = Pocket.project('moto');
   final april = Day(2027, 4, 1);
@@ -225,7 +227,17 @@ BudgetSnapshot fullSnapshot({bool v1 = false}) {
       shownOn: Day(2027, 5, 1),
       shown: const Advice(AdviceRule.lateReserve, 'rent', 15000),
       reconciledOn: v1 ? null : Day(2027, 4, 3),
+      isLocked: v3,
+      hidesAmounts: v3,
+      exportedOn: v3 ? Day(2027, 4, 4) : null,
+      backupLaterOn: v3 ? Day(2027, 4, 5) : null,
     ),
+    usage: [
+      if (v3) ...[
+        UsageEvent(UsageKind.entry, Day(2027, 4, 6), millis: 5200),
+        UsageEvent(UsageKind.afford, Day(2027, 4, 5)),
+      ],
+    ],
     postponed: [
       if (!v1) ...[
         PostponedPurchase(
@@ -273,7 +285,10 @@ List<Object?> describe(BudgetSnapshot s) => [
   '${s.refusedAdvice}',
   '${s.settings.startDay}|${s.settings.closedThrough}|${s.settings.shownOn}|'
       '${s.settings.shown?.key}|${s.settings.shown?.amount}|'
-      '${s.settings.reconciledOn}',
+      '${s.settings.reconciledOn}|${s.settings.isLocked}|'
+      '${s.settings.hidesAmounts}|${s.settings.exportedOn}|'
+      '${s.settings.backupLaterOn}',
+  for (final u in s.usage) '${u.kind}|${u.on}|${u.millis}',
   for (final p in s.postponed)
     '${p.id}|${p.name}|${p.price}|${p.envelopeId}|${p.remindOn}',
 ];
