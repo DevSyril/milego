@@ -1,0 +1,197 @@
+import 'dart:ui' show Tristate;
+
+import 'package:budget_engine/budget_engine.dart';
+import 'package:budget_storage/budget_storage.dart';
+import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:milego/app.dart';
+import 'package:milego/core/today.dart';
+import 'package:milego/data/launcher.dart';
+import 'package:milego/data/providers.dart';
+
+final testDay = Day(2027, 4, 10);
+
+final class MemoryKeyStore implements DatabaseKeyStore {
+  MemoryKeyStore([this.key]);
+  String? key;
+  bool failsToWrite = false;
+
+  @override
+  Future<String?> read() async => key;
+
+  @override
+  Future<void> write(String key) async {
+    if (failsToWrite) throw StateError('vault');
+    this.key = key;
+  }
+}
+
+/// The app on a small phone, with a real repository in memory.
+final class TestApp {
+  TestApp._(this.tester, this.repository, this._today);
+
+  final WidgetTester tester;
+  final BudgetRepository repository;
+  Day _today;
+
+  Future<BudgetSnapshot> load() => repository.load();
+
+  /// As if the phone was used again on [day].
+  Future<void> goTo(Day day) async {
+    _today = day;
+    for (final s in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapText(String text) => tap(find.text(text));
+
+  Future<void> type(String digits) async {
+    for (final d in digits.split('')) {
+      await tester.tap(find.widgetWithText(InkWell, d).last);
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+  }
+}
+
+Future<TestApp> pumpApp(
+  WidgetTester tester, {
+  BudgetSnapshot? snapshot,
+  Day? today,
+  double textScale = 1,
+  Size size = const Size(360, 640),
+  Brightness brightness = Brightness.light,
+}) async {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  tester.view
+    ..devicePixelRatio = 1
+    ..physicalSize = size;
+  tester.platformDispatcher
+    ..textScaleFactorTestValue = textScale
+    ..platformBrightnessTestValue = brightness;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+  final db = BudgetDatabase(
+    DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true),
+  );
+  addTearDown(db.close);
+  final repository = BudgetRepository(db);
+  if (snapshot != null) await repository.replaceAll(snapshot);
+
+  final app = TestApp._(tester, repository, today ?? testDay);
+  var ids = 0;
+  await tester.pumpWidget(
+    ProviderScope(
+      retry: (_, _) => null,
+      overrides: [
+        clockProvider.overrideWithValue(
+          () => DateTime(app._today.year, app._today.month, app._today.day, 12),
+        ),
+        repositoryProvider.overrideWithValue(repository),
+        newIdProvider.overrideWithValue(() => 'new${ids++}'),
+      ],
+      child: const MilegoApp(home: BudgetGate()),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return app;
+}
+
+/// Money moved without going through a screen.
+Movement movement(
+  MovementKind kind,
+  int amount, {
+  Pocket? from,
+  Pocket? to,
+  Day? on,
+  String? id,
+  String? operationId,
+  String? note,
+}) => Movement(
+  id: id ?? 'm${_movementIds++}',
+  kind: kind,
+  date: on ?? Day(2027, 4, 1),
+  amount: amount,
+  from: from,
+  to: to,
+  note: note,
+  operationId: operationId,
+);
+var _movementIds = 0;
+
+Envelope envelope(
+  String id, {
+  String? name,
+  int position = 0,
+  bool essential = false,
+  EnvelopeType type = EnvelopeType.daily,
+  EnvelopePeriod period = EnvelopePeriod.month,
+  Leftover leftover = Leftover.carryOver,
+  Funding? funding,
+  Day? createdOn,
+}) => Envelope(
+  id: id,
+  name: name ?? id,
+  position: position,
+  createdOn: createdOn ?? Day(2027, 1, 1),
+  essential: essential,
+  type: type,
+  period: period,
+  leftover: leftover,
+  funding: funding,
+);
+
+Project project({int target = 500000, int monthly = 30000, Day? createdOn}) =>
+    Project(
+      id: 'moto',
+      name: 'Moto',
+      target: target,
+      plannedMonthly: monthly,
+      createdOn: createdOn ?? Day(2027, 3, 1),
+      funding: monthly > 0 ? FixedFunding(monthly) : null,
+    );
+
+/// Opens the budget with [unallocated] and gives each envelope its money.
+Journal journalWith({
+  int unallocated = 0,
+  Map<Pocket, int> held = const {},
+  List<Movement> then = const [],
+}) {
+  final total = held.values.fold(unallocated, (sum, a) => sum + a);
+  return Journal([
+    if (total > 0)
+      movement(MovementKind.opening, total, to: Pocket.unallocated),
+    for (final MapEntry(key: pocket, value: amount) in held.entries)
+      movement(
+        MovementKind.allocation,
+        amount,
+        from: Pocket.unallocated,
+        to: pocket,
+      ),
+    ...then,
+  ]);
+}
+
+bool isEnabled(WidgetTester tester, String label) =>
+    tester.getSemantics(find.text(label)).flagsCollection.isEnabled ==
+    Tristate.isTrue;

@@ -1,0 +1,85 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/today.dart';
+import '../../data/launcher.dart';
+import '../../data/providers.dart';
+
+/// Shown when the budget cannot be opened. Nothing is erased from here.
+class RecoveryScreen extends ConsumerWidget {
+  const RecoveryScreen({required this.canStartOver, super.key});
+
+  /// False for a passing problem, such as a full phone.
+  final bool canStartOver;
+
+  Future<void> _startOver(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: const Text('Repartir de zéro ?'),
+        content: const Text(
+          "Tu recommences un budget vide. L'ancien fichier reste sur ce "
+          "téléphone, mais l'appli ne peut pas le lire.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Mettre de côté et repartir'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final file = await ref.read(databaseFileProvider.future);
+    await setAsideDatabase(file, ref.read(todayProvider));
+    ref.invalidate(launchProvider);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            const SizedBox(height: 48),
+            Icon(
+              Icons.lock_outline,
+              size: 48,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(height: 24),
+            Text("Ton budget ne s'ouvre pas", style: text.headlineSmall),
+            const SizedBox(height: 12),
+            Text(
+              canStartOver
+                  ? 'Le fichier est abîmé, ou sa clé a disparu de ce '
+                        "téléphone. Rien n'a été effacé."
+                  : "Vérifie qu'il reste de la place sur ton téléphone, puis "
+                        "réessaie. Rien n'a été effacé.",
+              style: text.bodyLarge,
+            ),
+            const SizedBox(height: 32),
+            FilledButton(
+              onPressed: () => ref.invalidate(launchProvider),
+              child: const Text('Réessayer'),
+            ),
+            if (canStartOver) ...[
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: () => _startOver(context, ref),
+                child: const Text('Repartir de zéro'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
