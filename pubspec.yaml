@@ -1,0 +1,15 @@
+name: milego_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+workspace:
+  - packages/budget_engine
+  - packages/budget_storage
+
+# SQLite3MultipleCiphers encrypts the database. Hooks are read from here only.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
