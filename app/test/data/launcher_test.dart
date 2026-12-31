@@ -138,17 +138,19 @@ void main() {
       reminders = MemoryScheduler();
       final codec = PlainBackupCodec();
       files.picked = await codec.encode(
-        BudgetSnapshot(
-          envelopes: [envelope('food', name: 'Alimentation')],
-          reserves: [
-            Reserve(
-              id: 'r',
-              name: 'Rentrée',
-              target: 10,
-              due: Day(2027, 9, 15),
-            ),
-          ],
-          journal: journalWith(unallocated: 700),
+        BackupContent(
+          BudgetSnapshot(
+            envelopes: [envelope('food', name: 'Alimentation')],
+            reserves: [
+              Reserve(
+                id: 'r',
+                name: 'Rentrée',
+                target: 10,
+                due: Day(2027, 9, 15),
+              ),
+            ],
+            journal: journalWith(unallocated: 700),
+          ),
         ),
         'sept chèvres',
       );

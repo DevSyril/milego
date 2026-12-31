@@ -32,14 +32,57 @@ final class BackupException implements Exception {
   String toString() => 'Backup rejected: ${error.name}';
 }
 
-/// Encrypts [s] into a file only [password] can open. Runs in an isolate.
-Future<Uint8List> encodeBackup(BudgetSnapshot s, String password) async {
+/// A budget with the files of its [photos], by media id.
+final class BackupContent {
+  const BackupContent(this.budget, [this.photos = const {}]);
+
+  final BudgetSnapshot budget;
+  final Map<String, Uint8List> photos;
+}
+
+/// Only keeps the photos the app still shows and has the file of. Videos are
+/// too heavy for a backup.
+Map<String, Object?> contentToJson(BackupContent content) {
+  final kept = [
+    for (final m in content.budget.shownMedia)
+      if (m.kind == MediaKind.photo && content.photos.containsKey(m.id)) m,
+  ];
+  return {
+    ...snapshotToJson(content.budget.withMedia(kept)),
+    'photos': {for (final m in kept) m.id: base64Encode(content.photos[m.id]!)},
+  };
+}
+
+/// Throws [FormatException].
+BackupContent contentFromJson(Map<String, Object?> json) {
+  final budget = snapshotFromJson(json);
+  final Map<String, Uint8List> photos;
+  try {
+    // Older backups have none.
+    final files = json['photos'] as Map<String, Object?>? ?? const {};
+    photos = {
+      for (final m in budget.media)
+        if (files[m.id] case final data?) m.id: base64Decode(data as String),
+    };
+  } on TypeError {
+    throw const FormatException('Invalid photos');
+  }
+  final kept = [
+    for (final m in budget.media)
+      if (photos.containsKey(m.id)) m,
+  ];
+  return BackupContent(budget.withMedia(kept), photos);
+}
+
+/// Encrypts [content] into a file only [password] can open. Runs in an
+/// isolate.
+Future<Uint8List> encodeBackup(BackupContent content, String password) async {
   if (password.isEmpty) throw ArgumentError('The password is empty');
-  return Isolate.run(() => _encode(s, password));
+  return Isolate.run(() => _encode(content, password));
 }
 
 /// Reads and checks a whole backup. Throws [BackupException].
-Future<BudgetSnapshot> decodeBackup(Uint8List bytes, String password) =>
+Future<BackupContent> decodeBackup(Uint8List bytes, String password) =>
     Isolate.run(() => _decode(bytes, password));
 
 final class _Kdf {
@@ -76,13 +119,13 @@ final class _Kdf {
 
 final _cipher = AesGcm.with256bits();
 
-Future<Uint8List> _encode(BudgetSnapshot s, String password) async {
+Future<Uint8List> _encode(BackupContent content, String password) async {
   final random = Random.secure();
   final kdf = _Kdf(19456, 2, 1, [
     for (var i = 0; i < _saltLength; i++) random.nextInt(256),
   ]);
   final box = await _cipher.encrypt(
-    gzip.encode(utf8.encode(jsonEncode(snapshotToJson(s)))),
+    gzip.encode(utf8.encode(jsonEncode(contentToJson(content)))),
     secretKey: await kdf.deriveKey(password),
     aad: kdf.header,
   );
@@ -104,7 +147,7 @@ Future<Uint8List> _encode(BudgetSnapshot s, String password) async {
   );
 }
 
-Future<BudgetSnapshot> _decode(Uint8List bytes, String password) async {
+Future<BackupContent> _decode(Uint8List bytes, String password) async {
   final (kdf, box) = _readFile(bytes);
   final List<int> content;
   try {
@@ -117,7 +160,7 @@ Future<BudgetSnapshot> _decode(Uint8List bytes, String password) async {
     throw const BackupException(BackupError.wrongPasswordOrDamaged);
   }
   try {
-    return snapshotFromJson(
+    return contentFromJson(
       jsonDecode(utf8.decode(gzip.decode(content))) as Map<String, Object?>,
     );
   } on Exception {

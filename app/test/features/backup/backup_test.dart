@@ -136,6 +136,24 @@ void main() {
       expect((await app.load()).settings.exportedOn, isNull);
     });
 
+    testWidgets('des photos trop lourdes sont signalées avant d\'écrire', (
+      tester,
+    ) async {
+      final app = await openExport(tester);
+      await fillExport(app);
+      app.codec.result = Uint8List(maxBackupBytes + 1);
+      await app.tapText('Créer la sauvegarde');
+      expect(
+        find.text(
+          'Tes photos sont trop lourdes pour une sauvegarde. Retires-en '
+          'quelques-unes.',
+        ),
+        findsOneWidget,
+      );
+      expect(app.files.saved, isEmpty);
+      expect((await app.load()).settings.exportedOn, isNull);
+    });
+
     testWidgets('pendant le chiffrement', (tester) async {
       final app = await openExport(tester);
       await fillExport(app);

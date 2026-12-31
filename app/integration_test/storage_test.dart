@@ -46,12 +46,12 @@ void main() {
     expect(latin1.decode(header), isNot(contains('SQLite format')));
 
     watch.reset();
-    final backup = await encodeBackup(snapshot, 'mot de passe');
+    final backup = await encodeBackup(BackupContent(snapshot), 'mot de passe');
     final export = watch.elapsedMilliseconds;
     watch.reset();
     final restored = await decodeBackup(backup, 'mot de passe');
     final import = watch.elapsedMilliseconds;
-    expect(restored.journal.total, snapshot.journal.total);
+    expect(restored.budget.journal.total, snapshot.journal.total);
 
     await db.close();
     await deleteBudgetFiles(file);

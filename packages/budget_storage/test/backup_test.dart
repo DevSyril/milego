@@ -13,8 +13,17 @@ Matcher failsWith(BackupError error) =>
     throwsA(isA<BackupException>().having((e) => e.error, 'error', error));
 
 void main() {
+  final photos = {
+    'z-photo': Uint8List.fromList([for (var i = 0; i < 5000; i++) i % 251]),
+    'a-photo': Uint8List.fromList([0xff, 0xd8, 0]),
+  };
+  final content = BackupContent(fullSnapshot(), photos);
+  final onlyPhotos = fullSnapshot().withMedia([
+    for (final m in fullSnapshot().media)
+      if (photos.containsKey(m.id)) m,
+  ]);
   late Uint8List backup;
-  setUpAll(() async => backup = await encodeBackup(fullSnapshot(), password));
+  setUpAll(() async => backup = await encodeBackup(content, password));
 
   /// The backup with one part of its JSON changed.
   Uint8List altered(void Function(Map<String, dynamic> json) change) {
@@ -31,23 +40,67 @@ void main() {
     expect(describe(exported), describe(full));
 
     final second = await newRepository();
-    await second.replaceAll(
-      await decodeBackup(await encodeBackup(exported, password), password),
+    final read = await decodeBackup(
+      await encodeBackup(BackupContent(exported, photos), password),
+      password,
     );
+    expect(read.photos, photos);
+    await second.replaceAll(read.budget);
     final imported = await second.load();
-    expect(describe(imported), describe(full));
+    // The videos and the photos of an ended project stay behind.
+    expect(describe(imported), describe(onlyPhotos));
     expect(imported.journal.total, full.journal.total);
-    expect(snapshotToJson(imported), snapshotToJson(full));
+    expect(snapshotToJson(imported), snapshotToJson(onlyPhotos));
   });
   test('instantané vide', () async {
-    final bytes = await encodeBackup(BudgetSnapshot.empty, password);
-    expect(
-      describe(await decodeBackup(bytes, password)),
-      describe(BudgetSnapshot.empty),
+    final bytes = await encodeBackup(
+      BackupContent(BudgetSnapshot.empty),
+      password,
     );
+    final read = await decodeBackup(bytes, password);
+    expect(describe(read.budget), describe(BudgetSnapshot.empty));
+    expect(read.photos, isEmpty);
+  });
+  group('photos', () {
+    Map<String, dynamic> json(BackupContent c) =>
+        jsonDecode(jsonEncode(contentToJson(c))) as Map<String, dynamic>;
+
+    test('seules celles des projets en cours, avec leur fichier', () {
+      final read = contentFromJson(
+        json(
+          BackupContent(fullSnapshot(), {
+            'z-photo': photos['z-photo']!,
+            'film': Uint8List(3),
+            'beach': Uint8List(3),
+          }),
+        ),
+      );
+      expect(read.photos.keys, ['z-photo']);
+      expect([for (final m in read.budget.media) m.id], ['z-photo']);
+    });
+    test('une sauvegarde sans photos se lit', () {
+      final old = json(content)..remove('photos');
+      final read = contentFromJson(old);
+      expect(read.photos, isEmpty);
+      expect(read.budget.media, isEmpty);
+    });
+    test('une photo sans fiche est ignorée', () {
+      final odd = json(content);
+      (odd['photos'] as Map)['../budget.db'] = base64Encode([1]);
+      expect(contentFromJson(odd).photos.keys, unorderedEquals(photos.keys));
+    });
+    test('un nom de fichier piégé ou une photo illisible est refusé', () {
+      final path = json(content);
+      (path['media'] as List).first['id'] = '../budget.db';
+      (path['photos'] as Map)['../budget.db'] = base64Encode([1]);
+      expect(() => contentFromJson(path), throwsFormatException);
+      final broken = json(content);
+      (broken['photos'] as Map)['z-photo'] = 3;
+      expect(() => contentFromJson(broken), throwsFormatException);
+    });
   });
   test('deux exports sont différents', () async {
-    expect(await encodeBackup(fullSnapshot(), password), isNot(backup));
+    expect(await encodeBackup(content, password), isNot(backup));
   });
   test('contenu illisible', () {
     final text = utf8.decode(backup);
@@ -57,7 +110,7 @@ void main() {
     }
   });
   test('mot de passe vide refusé à l\'export', () async {
-    await expectLater(encodeBackup(fullSnapshot(), ''), throwsArgumentError);
+    await expectLater(encodeBackup(content, ''), throwsArgumentError);
   });
   test('mauvais mot de passe ou fichier modifié', () async {
     final wrong = failsWith(BackupError.wrongPasswordOrDamaged);

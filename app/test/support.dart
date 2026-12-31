@@ -110,17 +110,21 @@ final class PlainBackupCodec implements BackupCodec {
   Future<void>? delay;
   int encoded = 0;
 
+  /// Given instead of the real one.
+  Uint8List? result;
+
   @override
-  Future<Uint8List> encode(BudgetSnapshot s, String password) async {
+  Future<Uint8List> encode(BackupContent content, String password) async {
     encoded++;
     await delay;
+    if (result case final result?) return result;
     return utf8.encode(
-      jsonEncode({'password': password, 'budget': snapshotToJson(s)}),
+      jsonEncode({'password': password, 'budget': contentToJson(content)}),
     );
   }
 
   @override
-  Future<BudgetSnapshot> decode(Uint8List bytes, String password) async {
+  Future<BackupContent> decode(Uint8List bytes, String password) async {
     final Map<String, Object?> json;
     try {
       json = jsonDecode(utf8.decode(bytes)) as Map<String, Object?>;
@@ -133,7 +137,7 @@ final class PlainBackupCodec implements BackupCodec {
     if (json['password'] != password) {
       throw const BackupException(BackupError.wrongPasswordOrDamaged);
     }
-    return snapshotFromJson(json['budget'] as Map<String, Object?>);
+    return contentFromJson(json['budget'] as Map<String, Object?>);
   }
 }
 

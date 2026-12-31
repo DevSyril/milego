@@ -95,7 +95,10 @@ void main() {
     'réglages': icon(MilegoIcons.settings),
     'sauvegarde': icon(MilegoIcons.settings, ['Sauvegarder mon budget']),
     'import': (app) async {
-      app.files.picked = await app.codec.encode(budget(), 'motdepasse');
+      app.files.picked = await app.codec.encode(
+        BackupContent(budget()),
+        'motdepasse',
+      );
       await icon(MilegoIcons.settings, [
         'Importer une sauvegarde',
         'Choisir le fichier',

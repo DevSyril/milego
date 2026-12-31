@@ -222,6 +222,19 @@ final class BudgetSnapshot {
       if (m.projectId == projectId) m,
   ];
 
+  /// Those of the projects under way or paused: the others are no longer shown
+  /// anywhere.
+  List<ProjectMedia> get shownMedia {
+    final open = {
+      for (final p in projects)
+        if (p.isActive || p.status == ProjectStatus.paused) p.id,
+    };
+    return [
+      for (final m in media)
+        if (open.contains(m.projectId)) m,
+    ];
+  }
+
   /// The main one first, then the oldest first.
   List<Project> get activeProjects {
     final active = projects.where((p) => p.isActive);

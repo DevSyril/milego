@@ -26,7 +26,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   String _repeated = '';
   bool _understood = false;
   bool _working = false;
-  bool _failed = false;
+  String? _error;
 
   int get _missing => minPasswordLength - _password.length;
 
@@ -34,7 +34,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     if (_working) return;
     setState(() {
       _working = true;
-      _failed = false;
+      _error = null;
     });
     final repository = ref.read(repositoryProvider);
     final files = ref.read(backupFilesProvider);
@@ -44,9 +44,10 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     try {
       final s = await repository.load();
       final bytes = await codec.encode(
-        s.withSettings(s.settings.copyWith(exportedOn: today)),
+        BackupContent(s.withSettings(s.settings.copyWith(exportedOn: today))),
         password,
       );
+      if (bytes.length > maxBackupBytes) throw const BackupTooLarge();
       // A backup nobody can read would be worse than none.
       await codec.decode(bytes, password);
       if (!await files.save(backupFileName(today), bytes)) return;
@@ -61,11 +62,20 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
         const SnackBar(content: Text('Ton budget est sauvegardé.')),
       );
       Navigator.pop(context);
+    } on BackupTooLarge {
+      _fail(
+        'Tes photos sont trop lourdes pour une sauvegarde. Retires-en '
+        'quelques-unes.',
+      );
     } on Exception {
-      if (mounted) setState(() => _failed = true);
+      _fail("La sauvegarde n'est pas enregistrée. Réessaie.");
     } finally {
       if (mounted) setState(() => _working = false);
     }
+  }
+
+  void _fail(String error) {
+    if (mounted) setState(() => _error = error);
   }
 
   @override
@@ -124,13 +134,9 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
           const SizedBox(height: 12),
           const LinearProgressIndicator(semanticsLabel: 'Sauvegarde en cours'),
         ],
-        if (_failed) ...[
+        if (_error case final error?) ...[
           const SizedBox(height: 12),
-          Panel(
-            child: ErrorLine(
-              child: Text("La sauvegarde n'est pas enregistrée. Réessaie."),
-            ),
-          ),
+          Panel(child: ErrorLine(child: Text(error))),
         ],
       ],
     );

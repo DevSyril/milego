@@ -5,8 +5,9 @@ import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_file_dialog/flutter_file_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Far more than years of budget: anything bigger is another kind of file.
-const _maxBytes = 20 * 1024 * 1024;
+/// Years of budget with the photos of the projects. Anything bigger is another
+/// kind of file, or would not fit in memory.
+const maxBackupBytes = 64 * 1024 * 1024;
 
 final class BackupTooLarge implements Exception {
   const BackupTooLarge();
@@ -22,10 +23,10 @@ abstract interface class BackupFiles {
 }
 
 abstract interface class BackupCodec {
-  Future<Uint8List> encode(BudgetSnapshot s, String password);
+  Future<Uint8List> encode(BackupContent content, String password);
 
   /// Throws [BackupException].
-  Future<BudgetSnapshot> decode(Uint8List bytes, String password);
+  Future<BackupContent> decode(Uint8List bytes, String password);
 }
 
 final backupFilesProvider = Provider<BackupFiles>((_) => AndroidBackupFiles());
@@ -33,11 +34,11 @@ final backupCodecProvider = Provider<BackupCodec>((_) => _EncryptedCodec());
 
 final class _EncryptedCodec implements BackupCodec {
   @override
-  Future<Uint8List> encode(BudgetSnapshot s, String password) =>
-      encodeBackup(s, password);
+  Future<Uint8List> encode(BackupContent content, String password) =>
+      encodeBackup(content, password);
 
   @override
-  Future<BudgetSnapshot> decode(Uint8List bytes, String password) =>
+  Future<BackupContent> decode(Uint8List bytes, String password) =>
       decodeBackup(bytes, password);
 }
 
@@ -67,7 +68,7 @@ final class AndroidBackupFiles implements BackupFiles {
 /// made for it.
 Future<Uint8List> readPickedCopy(File copy) async {
   try {
-    if (await copy.length() > _maxBytes) throw const BackupTooLarge();
+    if (await copy.length() > maxBackupBytes) throw const BackupTooLarge();
     return await copy.readAsBytes();
   } finally {
     await copy.delete();

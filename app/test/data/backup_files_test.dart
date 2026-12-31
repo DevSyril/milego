@@ -21,7 +21,7 @@ void main() {
   test('un fichier de plus de 20 Mo est refusé, et sa copie effacée', () async {
     final big = copy();
     big.openSync(mode: FileMode.write)
-      ..truncateSync(20 * 1024 * 1024 + 1)
+      ..truncateSync(maxBackupBytes + 1)
       ..closeSync();
     await expectLater(readPickedCopy(big), throwsA(isA<BackupTooLarge>()));
     expect(cache.listSync(), isEmpty);

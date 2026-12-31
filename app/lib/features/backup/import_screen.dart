@@ -35,7 +35,7 @@ class ImportScreen extends ConsumerStatefulWidget {
 class _ImportScreenState extends ConsumerState<ImportScreen> {
   Uint8List? _bytes;
   String _password = '';
-  BudgetSnapshot? _read;
+  BackupContent? _read;
   String? _error;
   bool _working = false;
 
@@ -74,10 +74,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     }
   });
 
-  Future<void> _confirm(BudgetSnapshot backup) async {
+  Future<void> _confirm(BackupContent backup) async {
     // Asked first: a question over the undo message would hide it.
     final today = ref.read(todayProvider);
-    if (isSuspiciousJump(backup.settings.closedThrough, today)) {
+    if (isSuspiciousJump(backup.budget.settings.closedThrough, today)) {
       final confirmed = await confirmDate(
         context,
         today,
@@ -88,7 +88,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     await _replace(backup);
   }
 
-  Future<void> _replace(BudgetSnapshot backup) => _run(() async {
+  Future<void> _replace(BackupContent backup) => _run(() async {
     BudgetSnapshot? before;
     final BudgetRepository repository;
     if (widget.isRecovering) {
@@ -112,7 +112,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       before = await repository.load();
       // The backup may hold reminders this phone never asked about.
       ref.read(permissionRequestProvider.notifier).make();
-      await repository.importBudget(backup, today: ref.read(todayProvider));
+      await repository.importBudget(
+        backup.budget,
+        today: ref.read(todayProvider),
+      );
     });
     if (!saved || !mounted) return;
     if (before case final old? when !isEmptyBudget(old)) {
@@ -218,14 +221,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        BackupPreview(read).title(today),
+                        BackupPreview(read.budget).title(today),
                         style: text.titleLarge!.copyWith(
                           color: context.colors.tintInk,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        BackupPreview(read).content,
+                        BackupPreview(read.budget).content,
                         style: text.bodyLarge!.copyWith(
                           color: context.colors.tintInk,
                         ),
