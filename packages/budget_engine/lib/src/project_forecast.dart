@@ -94,6 +94,25 @@ ProjectForecast forecastProject(Project p, Journal j, Day today) {
       : forecast(ForecastStatus.onTrack, rate);
 }
 
+/// What [p] needs each month to be ready on its deadline, suspensions skipped,
+/// rounded up. All that is missing when less than a month of saving is left.
+/// Null when there is nothing to advise.
+int? monthlyToDeadline(Project p, Journal j, Day today) {
+  final deadline = p.deadline;
+  final missing = p.target - j.balance(p.pocket, asOf: today);
+  if (deadline == null || !p.isActive || missing <= 0) return null;
+  var days = deadline.daysSince(today);
+  for (final s in p.suspensions) {
+    final start = s.start > today ? s.start : today;
+    final until = s.until < deadline ? s.until : deadline;
+    if (until > start) days -= until.daysSince(start);
+  }
+  if (days <= 0) return null;
+  return days < _plannedRateDays
+      ? missing
+      : (missing * _plannedRateDays + days - 1) ~/ days;
+}
+
 Rate? _plannedRate(Project p) => p.plannedMonthly > 0
     ? Rate(p.plannedMonthly, _plannedRateDays, isPlanned: true)
     : null;

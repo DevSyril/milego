@@ -288,6 +288,12 @@ final class TestApp {
     await tapText('Tous les mouvements');
   }
 
+  /// The date the picker proposes: in six months.
+  Future<void> pickDeadline() async {
+    await tapText('Choisir une échéance');
+    await tapText('OK');
+  }
+
   Future<void> back() => tap(find.byType(BackButton));
 
   Future<void> tapText(String text) => tap(find.text(text));

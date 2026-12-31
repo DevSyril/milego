@@ -104,6 +104,7 @@ void main() {
     await app.tapText('Nouveau projet');
     await app.fill('Ton projet', 'Terrain');
     await app.fill('Montant à réunir', '900000');
+    await app.pickDeadline();
     await app.tapText('Créer le projet');
     expect(find.text('Mettre Terrain en pause'), findsOneWidget);
     expect(selected(tester), 1);

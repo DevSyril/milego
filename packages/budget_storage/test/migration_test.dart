@@ -27,7 +27,7 @@ void main() {
     ..execute("PRAGMA cipher = 'chacha20'")
     ..execute("PRAGMA key = 'raw:$testKey'");
 
-  for (final schema in [1, 2, 3, 4]) {
+  for (final schema in [1, 2, 3, 4, 5]) {
     test('un budget au schéma $schema est retrouvé à l\'identique', () async {
       useFile(schema);
       for (var opening = 0; opening < 2; opening++) {
@@ -39,10 +39,10 @@ void main() {
       }
     });
 
-    test('la structure migrée depuis $schema est celle du schéma 5', () async {
+    test('la structure migrée depuis $schema est celle du schéma 6', () async {
       final verifier = SchemaVerifier(GeneratedHelper());
       final db = BudgetDatabase(await verifier.startAt(schema));
-      await verifier.migrateAndValidate(db, 5);
+      await verifier.migrateAndValidate(db, 6);
       await db.close();
     });
 
@@ -50,7 +50,7 @@ void main() {
       useFile(schema);
       // The last step will fail: this column is already there.
       raw()
-        ..execute('ALTER TABLE projects ADD COLUMN description TEXT')
+        ..execute('ALTER TABLE projects ADD COLUMN deadline TEXT')
         ..close();
       await expectLater(
         openBudgetDatabase(file, key: testKey),
@@ -67,7 +67,7 @@ void main() {
     });
   }
 
-  test('en mémoire, une base neuve a le schéma 5', () async {
+  test('en mémoire, une base neuve a le schéma 6', () async {
     final db = BudgetDatabase(NativeDatabase.memory());
     expect(
       describe(await BudgetRepository(db).load()),

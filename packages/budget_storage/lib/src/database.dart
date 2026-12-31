@@ -68,6 +68,7 @@ class Projects extends Table {
   TextColumn get fundingKind => text()();
   IntColumn get fundingValue => integer().nullable()();
   TextColumn get description => text().withDefault(const Constant(''))();
+  TextColumn get deadline => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -192,7 +193,7 @@ class BudgetDatabase extends _$BudgetDatabase {
   BudgetDatabase(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   /// All or nothing: an interrupted migration leaves the old file readable.
   @override
@@ -233,6 +234,9 @@ class BudgetDatabase extends _$BudgetDatabase {
       await m.createTable(schema.suspensions);
       await m.createTable(schema.projectMediaItems);
       await m.addColumn(schema.projects, schema.projects.description);
+    },
+    from5To6: (m, schema) async {
+      await m.addColumn(schema.projects, schema.projects.deadline);
     },
   );
 }

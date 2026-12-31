@@ -301,6 +301,7 @@ _Json _project(Project p) => {
   'plannedMonthly': p.plannedMonthly,
   'createdOn': '${p.createdOn}',
   'resumedOn': p.resumedOn?.toString(),
+  'deadline': p.deadline?.toString(),
   'status': p.status.name,
   'funding': _funding(p.funding),
   'milestones': [
@@ -320,6 +321,7 @@ Project _projectFrom(_Json j) => Project(
   plannedMonthly: j['plannedMonthly'] as int,
   createdOn: Day.parse(j['createdOn'] as String),
   resumedOn: _dayOrNull(j['resumedOn']),
+  deadline: _dayOrNull(j['deadline']),
   status: enumFrom(ProjectStatus.values, j['status'] as String, 'status'),
   funding: _fundingFrom(j['funding']),
   milestones: [

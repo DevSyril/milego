@@ -40,6 +40,7 @@ void main() {
       'Moto',
     );
     await fill(app, 'Montant à réunir', '500000');
+    await app.pickDeadline();
     await fill(app, 'Cotisation par mois', '20000');
     await app.tapText('Continuer');
     expect(find.text('Voici ta répartition'), findsOneWidget);
@@ -49,6 +50,7 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     final s = await app.load();
     expect(s.journal.balance(Pocket.unallocated), 10000);
+    expect(s.mainProject!.deadline, isNotNull);
     expect(s.journal.balance(s.mainProject!.pocket), 20000);
     final rent = s.envelopes.singleWhere((e) => e.name == 'Loyer');
     expect(rent.type, EnvelopeType.singlePayment);

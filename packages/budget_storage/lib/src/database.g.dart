@@ -1971,6 +1971,17 @@ class $ProjectsTable extends Projects
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _deadlineMeta = const VerificationMeta(
+    'deadline',
+  );
+  @override
+  late final GeneratedColumn<String> deadline = GeneratedColumn<String>(
+    'deadline',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1983,6 +1994,7 @@ class $ProjectsTable extends Projects
     fundingKind,
     fundingValue,
     description,
+    deadline,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2079,6 +2091,12 @@ class $ProjectsTable extends Projects
         ),
       );
     }
+    if (data.containsKey('deadline')) {
+      context.handle(
+        _deadlineMeta,
+        deadline.isAcceptableOrUnknown(data['deadline']!, _deadlineMeta),
+      );
+    }
     return context;
   }
 
@@ -2128,6 +2146,10 @@ class $ProjectsTable extends Projects
         DriftSqlType.string,
         data['${effectivePrefix}description'],
       )!,
+      deadline: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deadline'],
+      ),
     );
   }
 
@@ -2148,6 +2170,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
   final String fundingKind;
   final int? fundingValue;
   final String description;
+  final String? deadline;
   const ProjectRow({
     required this.id,
     required this.name,
@@ -2159,6 +2182,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     required this.fundingKind,
     this.fundingValue,
     required this.description,
+    this.deadline,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2177,6 +2201,9 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
       map['funding_value'] = Variable<int>(fundingValue);
     }
     map['description'] = Variable<String>(description);
+    if (!nullToAbsent || deadline != null) {
+      map['deadline'] = Variable<String>(deadline);
+    }
     return map;
   }
 
@@ -2196,6 +2223,9 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
           ? const Value.absent()
           : Value(fundingValue),
       description: Value(description),
+      deadline: deadline == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deadline),
     );
   }
 
@@ -2215,6 +2245,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
       fundingKind: serializer.fromJson<String>(json['fundingKind']),
       fundingValue: serializer.fromJson<int?>(json['fundingValue']),
       description: serializer.fromJson<String>(json['description']),
+      deadline: serializer.fromJson<String?>(json['deadline']),
     );
   }
   @override
@@ -2231,6 +2262,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
       'fundingKind': serializer.toJson<String>(fundingKind),
       'fundingValue': serializer.toJson<int?>(fundingValue),
       'description': serializer.toJson<String>(description),
+      'deadline': serializer.toJson<String?>(deadline),
     };
   }
 
@@ -2245,6 +2277,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     String? fundingKind,
     Value<int?> fundingValue = const Value.absent(),
     String? description,
+    Value<String?> deadline = const Value.absent(),
   }) => ProjectRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -2256,6 +2289,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     fundingKind: fundingKind ?? this.fundingKind,
     fundingValue: fundingValue.present ? fundingValue.value : this.fundingValue,
     description: description ?? this.description,
+    deadline: deadline.present ? deadline.value : this.deadline,
   );
   ProjectRow copyWithCompanion(ProjectsCompanion data) {
     return ProjectRow(
@@ -2277,6 +2311,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
       description: data.description.present
           ? data.description.value
           : this.description,
+      deadline: data.deadline.present ? data.deadline.value : this.deadline,
     );
   }
 
@@ -2292,7 +2327,8 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
           ..write('status: $status, ')
           ..write('fundingKind: $fundingKind, ')
           ..write('fundingValue: $fundingValue, ')
-          ..write('description: $description')
+          ..write('description: $description, ')
+          ..write('deadline: $deadline')
           ..write(')'))
         .toString();
   }
@@ -2309,6 +2345,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     fundingKind,
     fundingValue,
     description,
+    deadline,
   );
   @override
   bool operator ==(Object other) =>
@@ -2323,7 +2360,8 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
           other.status == this.status &&
           other.fundingKind == this.fundingKind &&
           other.fundingValue == this.fundingValue &&
-          other.description == this.description);
+          other.description == this.description &&
+          other.deadline == this.deadline);
 }
 
 class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
@@ -2337,6 +2375,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
   final Value<String> fundingKind;
   final Value<int?> fundingValue;
   final Value<String> description;
+  final Value<String?> deadline;
   final Value<int> rowid;
   const ProjectsCompanion({
     this.id = const Value.absent(),
@@ -2349,6 +2388,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     this.fundingKind = const Value.absent(),
     this.fundingValue = const Value.absent(),
     this.description = const Value.absent(),
+    this.deadline = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProjectsCompanion.insert({
@@ -2362,6 +2402,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     required String fundingKind,
     this.fundingValue = const Value.absent(),
     this.description = const Value.absent(),
+    this.deadline = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -2381,6 +2422,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     Expression<String>? fundingKind,
     Expression<int>? fundingValue,
     Expression<String>? description,
+    Expression<String>? deadline,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2394,6 +2436,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
       if (fundingKind != null) 'funding_kind': fundingKind,
       if (fundingValue != null) 'funding_value': fundingValue,
       if (description != null) 'description': description,
+      if (deadline != null) 'deadline': deadline,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2409,6 +2452,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     Value<String>? fundingKind,
     Value<int?>? fundingValue,
     Value<String>? description,
+    Value<String?>? deadline,
     Value<int>? rowid,
   }) {
     return ProjectsCompanion(
@@ -2422,6 +2466,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
       fundingKind: fundingKind ?? this.fundingKind,
       fundingValue: fundingValue ?? this.fundingValue,
       description: description ?? this.description,
+      deadline: deadline ?? this.deadline,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2459,6 +2504,9 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     if (description.present) {
       map['description'] = Variable<String>(description.value);
     }
+    if (deadline.present) {
+      map['deadline'] = Variable<String>(deadline.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2478,6 +2526,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
           ..write('fundingKind: $fundingKind, ')
           ..write('fundingValue: $fundingValue, ')
           ..write('description: $description, ')
+          ..write('deadline: $deadline, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6458,6 +6507,7 @@ typedef $$ProjectsTableCreateCompanionBuilder =
       required String fundingKind,
       Value<int?> fundingValue,
       Value<String> description,
+      Value<String?> deadline,
       Value<int> rowid,
     });
 typedef $$ProjectsTableUpdateCompanionBuilder =
@@ -6472,6 +6522,7 @@ typedef $$ProjectsTableUpdateCompanionBuilder =
       Value<String> fundingKind,
       Value<int?> fundingValue,
       Value<String> description,
+      Value<String?> deadline,
       Value<int> rowid,
     });
 
@@ -6593,6 +6644,11 @@ class $$ProjectsTableFilterComposer
 
   ColumnFilters<String> get description => $composableBuilder(
     column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deadline => $composableBuilder(
+    column: $table.deadline,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6730,6 +6786,11 @@ class $$ProjectsTableOrderingComposer
     column: $table.description,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get deadline => $composableBuilder(
+    column: $table.deadline,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ProjectsTableAnnotationComposer
@@ -6778,6 +6839,9 @@ class $$ProjectsTableAnnotationComposer
     column: $table.description,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get deadline =>
+      $composableBuilder(column: $table.deadline, builder: (column) => column);
 
   Expression<T> milestonesRefs<T extends Object>(
     Expression<T> Function($$MilestonesTableAnnotationComposer a) f,
@@ -6898,6 +6962,7 @@ class $$ProjectsTableTableManager
                 Value<String> fundingKind = const Value.absent(),
                 Value<int?> fundingValue = const Value.absent(),
                 Value<String> description = const Value.absent(),
+                Value<String?> deadline = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProjectsCompanion(
                 id: id,
@@ -6910,6 +6975,7 @@ class $$ProjectsTableTableManager
                 fundingKind: fundingKind,
                 fundingValue: fundingValue,
                 description: description,
+                deadline: deadline,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6924,6 +6990,7 @@ class $$ProjectsTableTableManager
                 required String fundingKind,
                 Value<int?> fundingValue = const Value.absent(),
                 Value<String> description = const Value.absent(),
+                Value<String?> deadline = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProjectsCompanion.insert(
                 id: id,
@@ -6936,6 +7003,7 @@ class $$ProjectsTableTableManager
                 fundingKind: fundingKind,
                 fundingValue: fundingValue,
                 description: description,
+                deadline: deadline,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

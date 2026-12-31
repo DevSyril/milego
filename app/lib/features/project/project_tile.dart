@@ -2,6 +2,7 @@ import 'package:budget_engine/budget_engine.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
+import '../../core/hourglass.dart';
 import '../../core/layout.dart';
 import '../../core/masking.dart';
 import '../../core/milego_colors.dart';
@@ -113,7 +114,38 @@ class ProjectStanding extends StatelessWidget {
           ),
         ),
         SizedBox(height: isLarge ? 2 : 10),
-        if (card.status == ForecastStatus.onTrack && arrival != null) ...[
+        if (card.deadline case final deadline?) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Date(
+                      countdownText(deadline, today),
+                      style: on(
+                        deadline.daysSince(today) > 1
+                            ? isLarge
+                                  ? text.displayLarge!
+                                  : context.moreText.dateL
+                            : text.headlineSmall!,
+                      ),
+                    ),
+                    Text(
+                      countdownDetail(deadline, today),
+                      style: soft(text.bodyMedium!),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Hourglass(elapsed: card.elapsed ?? 0, height: isLarge ? 72 : 60),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(underCountdownText(card, today), style: on(text.bodyMedium!)),
+        ] else if (card.status == ForecastStatus.onTrack &&
+            arrival != null) ...[
           Text('Arrivée estimée', style: soft(text.bodyMedium!)),
           _Date(
             formatDate(arrival, today: today),
@@ -144,7 +176,8 @@ class ProjectStanding extends StatelessWidget {
                     : "Projet à l'arrêt",
             }, style: on(text.headlineSmall!)),
           ),
-        if (card.status == ForecastStatus.suspended) ...[
+        if (card.deadline == null &&
+            card.status == ForecastStatus.suspended) ...[
           const SizedBox(height: 4),
           Text(resumeText(card, today), style: soft(text.bodyMedium!)),
         ],

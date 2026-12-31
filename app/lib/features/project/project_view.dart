@@ -17,6 +17,8 @@ final class ProjectCard {
     required this.target,
     this.stops = const [],
     this.resumesOn,
+    this.deadline,
+    this.elapsed,
   });
 
   final String name;
@@ -40,8 +42,74 @@ final class ProjectCard {
   /// The day a suspended project starts again.
   final Day? resumesOn;
 
+  /// Null when there is none, or nothing left to wait for.
+  final Day? deadline;
+
+  /// How much of the time until [deadline] is gone, from 0 to 1.
+  final double? elapsed;
+
   /// From 0 to 1.
   double get progress => (saved / target).clamp(0, 1);
+}
+
+/// The time left, in large.
+String countdownText(Day deadline, Day today) =>
+    switch (deadline.daysSince(today)) {
+      < 0 => 'Échéance passée',
+      0 => "C'est aujourd'hui",
+      1 => 'Demain',
+      final days => '$days jours',
+    };
+
+/// What goes below [countdownText].
+String countdownDetail(Day deadline, Day today) =>
+    switch (deadline.daysSince(today)) {
+      -1 => 'depuis hier',
+      < 0 && final days => 'depuis ${-days} jours',
+      <= 1 => 'Échéance le ${formatDate(deadline, today: today)}',
+      _ => 'avant le ${formatDate(deadline, today: today)}',
+    };
+
+/// The estimated arrival of a project with a deadline, compared with it while
+/// it is not over. Otherwise what stops it.
+String underCountdownText(ProjectCard card, Day today) {
+  final arrival = card.arrival;
+  switch (card.status) {
+    case ForecastStatus.reached:
+      return 'Objectif atteint';
+    case ForecastStatus.inactive:
+      return 'En pause';
+    case ForecastStatus.suspended:
+      return 'Suspendu · ${resumeText(card, today)}';
+    case ForecastStatus.stalled:
+      return card.needsPlan
+          ? "Indique une cotisation pour voir ta date d'arrivée"
+          : "Projet à l'arrêt";
+    case ForecastStatus.onTrack:
+      break;
+  }
+  if (arrival == null) return '';
+  final deadline = card.deadline!;
+  return [
+    'Arrivée estimée : ${formatDate(arrival, today: today)}',
+    if (deadline >= today)
+      switch (arrival.daysSince(deadline)) {
+        0 => "à l'heure",
+        1 => '1 jour trop tard',
+        -1 => "1 jour d'avance",
+        final late when late > 0 => '$late jours trop tard',
+        final early => "${-early} jours d'avance",
+      },
+  ].join(' · ');
+}
+
+/// What [p] needs to be ready in time. Null when there is nothing to say.
+String? neededText(Project p, Journal journal, Day today) {
+  final amount = monthlyToDeadline(p, journal, today);
+  if (amount == null) return null;
+  final missing = p.target - journal.balance(p.pocket, asOf: today);
+  return "Pour être à l'heure : ${formatFrancs(amount)} "
+      "${amount >= missing ? "d'ici là" : 'par mois'}";
 }
 
 /// Where a project stands, in a few words.
@@ -82,6 +150,8 @@ final class ProjectView {
     required this.card,
     required this.remaining,
     required this.rateText,
+    required this.needed,
+    required this.advisedMonthly,
     required this.milestones,
     required this.recent,
   });
@@ -92,6 +162,12 @@ final class ProjectView {
 
   /// Null without a pace.
   final String? rateText;
+
+  /// What it takes to be ready in time, when it will not be.
+  final String? needed;
+
+  /// A larger contribution that would be enough. Null without one.
+  final int? advisedMonthly;
   final List<MilestoneLine> milestones;
 
   /// The last ten, most recent first.
@@ -134,6 +210,10 @@ ProjectView? projectViewOf(BudgetSnapshot s, Day today, [Project? project]) {
   final perDay = rate == null
       ? null
       : '${formatFrancs(rate.amount ~/ rate.days)} par jour';
+  final deadline = p.deadline;
+  final arrival = forecast.arrival;
+  final isLate = deadline != null && (arrival == null || arrival > deadline);
+  final monthly = isLate ? monthlyToDeadline(p, s.journal, today) : null;
   final recent = [
     for (final m in s.journal.movements)
       if (m.to == p.pocket)
@@ -155,8 +235,17 @@ ProjectView? projectViewOf(BudgetSnapshot s, Day today, [Project? project]) {
       target: p.target,
       stops: [for (final m in p.milestones) m.amount / p.target],
       resumesOn: p.isSuspendedOn(today) ? p.suspensionOn(today)!.until : null,
+      deadline: forecast.status == ForecastStatus.reached ? null : deadline,
+      elapsed: p.elapsedOn(today),
     ),
     remaining: forecast.remaining,
+    needed: isLate ? neededText(p, s.journal, today) : null,
+    advisedMonthly:
+        monthly != null &&
+            monthly < forecast.remaining &&
+            monthly > p.plannedMonthly
+        ? monthly
+        : null,
     rateText: rate == null
         ? null
         : rate.isPlanned

@@ -23,6 +23,7 @@ import 'calendar_view.dart';
   CalendarMark.milestoneExpected => (MilegoIcons.flag, 'Palier prévu'),
   CalendarMark.suspended => (MilegoIcons.pause, 'Suspension'),
   CalendarMark.resumed => (MilegoIcons.play, 'Reprise'),
+  CalendarMark.deadline => (MilegoIcons.bell, 'Échéance'),
   CalendarMark.arrival => (MilegoIcons.trophy, 'Arrivée'),
 };
 

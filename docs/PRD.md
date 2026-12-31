@@ -173,11 +173,13 @@ Exemple : pour un revenu de 150 000 F, avec 15 000 F de réserves, un loyer fixe
 - Jusqu'à 5 paliers, chacun avec un nom et un montant.
 - **Reprise après une pause :** le projet repart comme un projet neuf. Les délais de cette section comptent depuis la reprise.
 - **Suspension :** un projet peut s'arrêter entre deux dates. Pendant ce temps, il ne reçoit aucune part des revenus et son argent ne bouge pas. Il reprend tout seul à la date choisie, comme après une pause. Il compte toujours parmi les 3 projets actifs. S'il est le principal, le plus ancien projet actif non suspendu le remplace jusqu'à la reprise.
+- **Échéance :** demandée pour tout nouveau projet, facultative pour les plus anciens. Un sablier et un compte à rebours en jours la montrent dans l'onglet Projet et sur l'accueil. Elle ne bouge ni pendant une suspension ni pendant une pause. Une fois passée, l'appli propose une nouvelle date, et le projet continue.
+- **Cotisation conseillée** = montant restant × 30 ÷ jours jusqu'à l'échéance, sans les jours suspendus, arrondi au franc supérieur. À moins de 30 jours, c'est tout le montant restant. Elle n'est montrée que si l'arrivée estimée dépasse l'échéance, et l'appli ne l'applique jamais seule.
 - **Fin du projet :** l'appli demande le prix payé. Il est enregistré comme une dépense du projet, et le reste revient dans « À répartir ».
 - **Description :** texte facultatif de 500 caractères au plus.
 - **Photos et vidéos :** 10 au plus par projet, et 100 Mo au plus par vidéo. L'appli ne voit que les fichiers choisis. Les copies restent dans son espace privé, sans le chiffrement du budget. Elles sont effacées au lancement qui suit la fin ou l'archivage du projet ; la galerie n'est jamais touchée.
 - **Carrousel :** une carte par projet, le principal en premier. La première photo sert de couverture.
-- **Calendrier :** mois par mois, les versements, les retraits, les paliers atteints ou prévus, les suspensions et l'arrivée. Toucher un jour montre son détail.
+- **Calendrier :** mois par mois, les versements, les retraits, les paliers atteints ou prévus, les suspensions, l'échéance et l'arrivée. Toucher un jour montre son détail.
 - La répartition d'un revenu ne propose jamais plus que ce qui manque au projet.
 - **Date d'arrivée** = aujourd'hui + (montant restant ÷ rythme du projet), arrondi au jour supérieur.
 
@@ -411,7 +413,7 @@ Le choix se fera après un test en français sur de vrais appareils : qualité, 
 
 ### 19.3 Plusieurs projets
 - Fait : voir la section 9.6 et `docs/superpowers/specs/2026-12-30-plusieurs-projets-design.md`.
-- Fait aussi : description, photos et vidéos, calendrier, suspension et carrousel. Voir `docs/superpowers/specs/2026-12-31-projets-vivants-design.md`.
+- Fait aussi : description, photos et vidéos, calendrier, suspension et carrousel. Voir `docs/superpowers/specs/2026-12-31-projets-vivants-design.md`. L'échéance : `docs/superpowers/specs/2026-12-31-echeance-projet-design.md`.
 
 ## 20. Lot 4 : projets partagés
 

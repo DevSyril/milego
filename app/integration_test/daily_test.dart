@@ -78,10 +78,12 @@ void main() {
     await tap(find.text('Continuer'));
     await fill('Ton projet', 'Moto');
     await fill('Montant à réunir', '500000');
+    await tap(find.text('Choisir une échéance'));
+    await tap(find.text('OK'));
     await fill('Cotisation par mois', '10000');
     await tap(find.text('Continuer'));
     await tap(find.text('Commencer'));
-    await until(find.text('Arrivée estimée'));
+    await until(find.textContaining('Arrivée estimée'));
 
     await tap(find.byTooltip('Nouvelle dépense'));
     await tap(find.widgetWithText(InkWell, '5').last);
@@ -95,11 +97,11 @@ void main() {
     await fill('Montant reçu', '20000');
     await tap(find.text('Continuer'));
     await tap(find.text('Confirmer'));
-    await until(find.text('Arrivée estimée'));
+    await until(find.textContaining('Arrivée estimée'));
 
     await close();
     await openApp();
-    await until(find.text('Arrivée estimée'));
+    await until(find.textContaining('Arrivée estimée'));
 
     await close();
     final ready = await launch(file: file, keys: keys) as LaunchReady;

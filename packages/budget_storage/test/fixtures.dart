@@ -43,10 +43,11 @@ Movement transfer(int amount, Day on, Pocket to) => Movement(
 /// Uses every field of every type at least once. With an older
 /// [schema], only what it could hold: `v1.db`,
 /// `v2.db`, `v3.db` and `v4.db` were made from it.
-BudgetSnapshot fullSnapshot({int schema = 5}) {
+BudgetSnapshot fullSnapshot({int schema = 6}) {
   final v1 = schema == 1;
   final v3 = schema >= 3;
   final v5 = schema >= 5;
+  final v6 = schema >= 6;
   const fun = Pocket.envelope('fun');
   const moto = Pocket.project('moto');
   final april = Day(2027, 4, 1);
@@ -200,6 +201,7 @@ BudgetSnapshot fullSnapshot({int schema = 5}) {
         milestones: [
           for (var i = 5; i >= 1; i--) Milestone('Palier $i', i * 1000),
         ],
+        deadline: v6 ? Day(2028, 8, 15) : null,
         description: v5 ? "Une Honda d'occasion 🏍️\nrévisée par Édem" : '',
         suspensions: [
           if (v5) ...[
@@ -317,7 +319,7 @@ List<Object?> describe(BudgetSnapshot s) => [
     '${p.id}|${p.name}|${p.target}|${p.plannedMonthly}|${p.createdOn}|'
         '${p.resumedOn}|${p.status}|${describeFunding(p.funding)}|'
         '${[for (final m in p.milestones) '${m.name}=${m.amount}']}|'
-        '${p.description}|'
+        '${p.description}|${p.deadline}|'
         '${[for (final s in p.suspensions) '${s.start}>${s.until}']}',
   for (final m in s.media) '${m.id}|${m.projectId}|${m.kind}|${m.position}',
   for (final c in s.challenges)

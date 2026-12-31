@@ -11,6 +11,7 @@ enum CalendarMark {
   milestoneExpected,
   suspended,
   resumed,
+  deadline,
   arrival,
 }
 
@@ -111,6 +112,9 @@ ProjectCalendarView calendarViewOf(BudgetSnapshot s, Project p, Day today) {
         CalendarEvent(CalendarMark.milestoneExpected, 'Palier ${m.name} prévu'),
       );
     }
+  }
+  if (p.deadline case final day?) {
+    add(day, const CalendarEvent(CalendarMark.deadline, 'Échéance'));
   }
   for (final s in p.suspensions) {
     add(

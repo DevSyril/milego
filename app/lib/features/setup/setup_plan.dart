@@ -24,13 +24,33 @@ const envelopeTemplates = [
 
 /// What the user typed about a project.
 final class ProjectDraft {
-  const ProjectDraft({this.name = '', this.target = 0, this.monthly = 0});
+  const ProjectDraft({
+    this.name = '',
+    this.target = 0,
+    this.monthly = 0,
+    this.deadline,
+  });
 
   final String name;
   final int target;
   final int monthly;
+  final Day? deadline;
 
-  bool get isComplete => name.trim().isNotEmpty && target > 0;
+  /// Enough for a project made before deadlines existed.
+  bool get hasTarget => name.trim().isNotEmpty && target > 0;
+  bool get isComplete => hasTarget && deadline != null;
+
+  ProjectDraft copyWith({
+    String? name,
+    int? target,
+    int? monthly,
+    Day? deadline,
+  }) => ProjectDraft(
+    name: name ?? this.name,
+    target: target ?? this.target,
+    monthly: monthly ?? this.monthly,
+    deadline: deadline ?? this.deadline,
+  );
 
   Project build({required Day today, required NewId newId}) => Project(
     id: newId(),
@@ -38,6 +58,7 @@ final class ProjectDraft {
     target: target,
     plannedMonthly: monthly,
     createdOn: today,
+    deadline: deadline,
     funding: monthly > 0 ? FixedFunding(monthly) : null,
   );
 }

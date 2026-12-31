@@ -139,6 +139,34 @@ class ProjectDetails extends ConsumerWidget {
             style: text.bodyMedium,
           ),
         ],
+        if (view.needed case final needed?) ...[
+          const SizedBox(height: 4),
+          Text(needed, style: text.bodyMedium),
+        ],
+        if (view.advisedMonthly case final monthly?)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => openScreen(
+                context,
+                ProjectForm(editing: p, monthly: monthly),
+              ),
+              child: const Text('Ajuster ma cotisation'),
+            ),
+          ),
+        if (view.remaining > 0 && (p.daysLeftOn(today) ?? -1) < 0)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => openScreen(context, ProjectForm(editing: p)),
+              icon: const Icon(MilegoIcons.calendar, size: 20),
+              label: Text(
+                p.deadline == null
+                    ? 'Choisir une échéance'
+                    : 'Choisir une nouvelle échéance',
+              ),
+            ),
+          ),
         const SizedBox(height: 18),
         if (isNarrow) ...[
           main,

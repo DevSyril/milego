@@ -34,7 +34,10 @@ final class _MilestoneDraft {
 
 /// Creates a project, or changes [editing].
 class ProjectForm extends ConsumerStatefulWidget implements Rises {
-  const ProjectForm({this.editing, super.key});
+  const ProjectForm({this.editing, this.monthly, super.key});
+
+  /// A contribution to propose instead of the present one.
+  final int? monthly;
 
   final Project? editing;
 
@@ -47,7 +50,8 @@ class _ProjectFormState extends ConsumerState<ProjectForm> {
     final p? => ProjectDraft(
       name: p.name,
       target: p.target,
-      monthly: p.plannedMonthly,
+      monthly: widget.monthly ?? p.plannedMonthly,
+      deadline: p.deadline,
     ),
     null => const ProjectDraft(),
   };
@@ -76,6 +80,7 @@ class _ProjectFormState extends ConsumerState<ProjectForm> {
       name: built.name,
       description: description,
       target: built.target,
+      deadline: built.deadline,
       plannedMonthly: built.plannedMonthly,
       // A share of the income was not set from this amount.
       funding: editing.funding is PercentFunding ? null : built.funding,
@@ -120,7 +125,11 @@ class _ProjectFormState extends ConsumerState<ProjectForm> {
 
   @override
   Widget build(BuildContext context) {
-    final creating = widget.editing == null;
+    final editing = widget.editing;
+    final creating = editing == null;
+    final isReady = editing != null && editing.deadline == null
+        ? _draft.hasTarget
+        : _draft.isComplete;
     final milestonesAreValid = _milestones.every(
       (m) => m.isBlank || m.isComplete && _errorOf(m) == null,
     );
@@ -129,13 +138,12 @@ class _ProjectFormState extends ConsumerState<ProjectForm> {
       isClosing: true,
       bottom: BottomAction(
         label: creating ? 'Créer le projet' : 'Enregistrer',
-        onPressed: _draft.isComplete && milestonesAreValid && !_saving
-            ? _save
-            : null,
+        onPressed: isReady && milestonesAreValid && !_saving ? _save : null,
       ),
       children: [
         ProjectFields(
           draft: _draft,
+          editing: editing,
           onChanged: (v) => setState(() => _draft = v),
         ),
         const SizedBox(height: 12),

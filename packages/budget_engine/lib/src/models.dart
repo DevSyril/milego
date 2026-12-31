@@ -162,6 +162,7 @@ final class Project {
     required this.plannedMonthly,
     required this.createdOn,
     this.resumedOn,
+    this.deadline,
     this.status = ProjectStatus.active,
     this.description = '',
     List<Milestone> milestones = const [],
@@ -194,6 +195,9 @@ final class Project {
 
   /// Last time the project started again after a pause.
   final Day? resumedOn;
+
+  /// When the money should be there. Null for older projects.
+  final Day? deadline;
   final ProjectStatus status;
   final String description;
   final List<Milestone> milestones;
@@ -204,6 +208,17 @@ final class Project {
   final Funding funding;
 
   Pocket get pocket => Pocket.project(id);
+  /// Negative once the deadline is over. Null without one.
+  int? daysLeftOn(Day today) => deadline?.daysSince(today);
+
+  /// How much of the time is gone, from 0 to 1. Null without a deadline.
+  double? elapsedOn(Day today) {
+    final d = deadline;
+    if (d == null) return null;
+    final total = d.daysSince(createdOn);
+    return total <= 0 ? 1 : (today.daysSince(createdOn) / total).clamp(0, 1);
+  }
+
   bool get isActive => status == ProjectStatus.active;
 
   /// The suspension under way, else the next one.
@@ -256,6 +271,7 @@ final class Project {
     int? target,
     int? plannedMonthly,
     Day? resumedOn,
+    Day? deadline,
     ProjectStatus? status,
     String? description,
     List<Milestone>? milestones,
@@ -269,6 +285,7 @@ final class Project {
           plannedMonthly: plannedMonthly ?? this.plannedMonthly,
           createdOn: createdOn,
           resumedOn: resumedOn ?? this.resumedOn,
+          deadline: deadline ?? this.deadline,
           status: status ?? this.status,
           description: description ?? this.description,
           milestones: milestones ?? this.milestones,

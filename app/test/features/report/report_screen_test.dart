@@ -89,9 +89,7 @@ void main() {
     expect(find.text('50${nb}000${nb}F reçus'), findsOneWidget);
     expect(find.text('Salaire'), findsOneWidget);
     expect(
-      find.text(
-        "25${nb}000${nb}F de plus qu'au même moment du mois d'avant.",
-      ),
+      find.text("25${nb}000${nb}F de plus qu'au même moment du mois d'avant."),
       findsOneWidget,
     );
     expect(find.text('Cadeaux'), findsNothing);

@@ -174,6 +174,7 @@ void main() {
       (p as Map)
         ..remove('resumedOn')
         ..remove('description')
+        ..remove('deadline')
         ..remove('suspensions');
     }
     json.remove('media');
