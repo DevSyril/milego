@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,7 @@ import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../data/backup_files.dart';
+import '../../data/media_files.dart';
 import '../../data/providers.dart';
 import 'backup_view.dart';
 import 'password_field.dart';
@@ -39,12 +42,22 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     final repository = ref.read(repositoryProvider);
     final files = ref.read(backupFilesProvider);
     final codec = ref.read(backupCodecProvider);
+    final media = ref.read(mediaFilesProvider);
     final today = ref.read(todayProvider);
     final password = _password;
     try {
       final s = await repository.load();
+      final photos = <String, Uint8List>{};
+      for (final m in s.shownMedia) {
+        if (m.kind != MediaKind.photo) continue;
+        // One that is gone does not stop the rest.
+        if (await media.read(m.id) case final bytes?) photos[m.id] = bytes;
+      }
       final bytes = await codec.encode(
-        BackupContent(s.withSettings(s.settings.copyWith(exportedOn: today))),
+        BackupContent(
+          s.withSettings(s.settings.copyWith(exportedOn: today)),
+          photos,
+        ),
         password,
       );
       if (bytes.length > maxBackupBytes) throw const BackupTooLarge();
@@ -80,6 +93,13 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final hasVideos =
+        ref
+            .watch(snapshotProvider)
+            .value
+            ?.shownMedia
+            .any((m) => m.kind == MediaKind.video) ??
+        false;
     final differs = _repeated.isNotEmpty && _repeated != _password;
     final isReady =
         _missing <= 0 && _repeated == _password && _understood && !_working;
@@ -97,6 +117,14 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
             color: context.colors.softInk,
           ),
         ),
+        if (hasVideos) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Les photos de tes projets sont dans la sauvegarde, pas les '
+            'vidéos.',
+            style: context.text.bodyLarge,
+          ),
+        ],
         const SizedBox(height: 12),
         PasswordField(
           label: 'Mot de passe',

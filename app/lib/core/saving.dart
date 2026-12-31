@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:budget_storage/budget_storage.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,7 +16,7 @@ Future<bool> trySavingWith(
     await write();
     return true;
   } catch (e) {
-    final isStorage = e is StorageException;
+    final isStorage = e is StorageException || e is FileSystemException;
     if (messenger.mounted) {
       messenger
         ..removeCurrentSnackBar()

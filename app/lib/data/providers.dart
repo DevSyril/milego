@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import 'key_store.dart';
 import 'launcher.dart';
+import 'media_files.dart';
 
 final keyStoreProvider = Provider<DatabaseKeyStore>((_) => SecureKeyStore());
 
@@ -26,6 +27,11 @@ final launchProvider = FutureProvider<LaunchResult>((ref) async {
       await result.close();
     } else {
       ref.onDispose(result.close);
+      try {
+        await sweepMedia(file, await result.repository.load());
+      } on Exception {
+        // What is left only takes some room, until the next launch.
+      }
     }
   }
   return result;

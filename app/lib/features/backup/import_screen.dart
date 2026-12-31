@@ -16,6 +16,7 @@ import '../../core/today.dart';
 import '../../core/undo.dart';
 import '../../data/backup_files.dart';
 import '../../data/launcher.dart';
+import '../../data/media_files.dart';
 import '../../data/providers.dart';
 import '../../reminders/reminder_keeper.dart';
 import 'backup_view.dart';
@@ -107,11 +108,15 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       repository = ref.read(repositoryProvider);
     }
     if (!mounted) return;
+    final media = ref.read(mediaFilesProvider);
     final saved = await trySaving(context, () async {
       // While recovering too: the old budget may have opened after all.
       before = await repository.load();
       // The backup may hold reminders this phone never asked about.
       ref.read(permissionRequestProvider.notifier).make();
+      for (final MapEntry(key: id, value: bytes) in backup.photos.entries) {
+        await media.write(id, bytes);
+      }
       await repository.importBudget(
         backup.budget,
         today: ref.read(todayProvider),

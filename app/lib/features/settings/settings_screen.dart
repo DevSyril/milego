@@ -12,6 +12,7 @@ import '../../core/saving.dart';
 import '../../core/theme.dart';
 import '../../core/today.dart';
 import '../../data/launcher.dart';
+import '../../data/media_files.dart';
 import '../../data/providers.dart';
 import '../../lock/authenticator.dart';
 import '../../lock/lock_gate.dart';
@@ -30,11 +31,13 @@ class SettingsScreen extends ConsumerWidget {
     );
     if (confirmed != true) return;
     final repository = ref.read(repositoryProvider);
+    final media = ref.read(mediaFilesProvider);
     final file = await ref.read(databaseFileProvider.future);
     if (!context.mounted) return;
     final deleted = await trySaving(context, () async {
       deleteSetAsideDatabases(file);
       await repository.deleteEverything();
+      await media.sweep(const {});
     });
     if (deleted && context.mounted) {
       ScaffoldMessenger.of(context).clearSnackBars();

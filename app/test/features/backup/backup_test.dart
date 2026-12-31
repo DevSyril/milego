@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:budget_engine/budget_engine.dart';
@@ -134,6 +135,92 @@ void main() {
         findsOneWidget,
       );
       expect((await app.load()).settings.exportedOn, isNull);
+    });
+
+    ProjectMedia media(String id, MediaKind kind) => ProjectMedia(
+      id: id,
+      projectId: 'moto',
+      kind: kind,
+      position: id.length,
+    );
+    BudgetSnapshot withMedia(List<ProjectMedia> media) => BudgetSnapshot(
+      envelopes: [food],
+      journal: journalWith(held: {food.pocket: 1000}),
+      projects: [project()],
+      media: media,
+    );
+    const videosStay =
+        'Les photos de tes projets sont dans la sauvegarde, pas les vidéos.';
+
+    testWidgets('les photos reviennent avec le budget, pas les vidéos', (
+      tester,
+    ) async {
+      final app = await pumpApp(
+        tester,
+        snapshot: withMedia([
+          media('a', MediaKind.photo),
+          media('film', MediaKind.video),
+          media('absent', MediaKind.photo),
+        ]),
+        size: const Size(360, 1000),
+      );
+      app.media.files.addAll({'a': testPhoto, 'film': testPhoto});
+      await app.tap(find.byTooltip('Réglages'));
+      await app.tapText('Sauvegarder mon budget');
+      expect(find.text(videosStay), findsOneWidget);
+      await fillExport(app);
+      await app.tapText('Créer la sauvegarde');
+
+      await app.tapText('Tout supprimer');
+      await app.fill('Écris SUPPRIMER', 'SUPPRIMER');
+      await app.tapText('Supprimer mes données');
+      expect(app.media.files, isEmpty);
+      final read = await app.codec.decode(
+        app.files.saved.values.single,
+        password,
+      );
+      expect(read.photos.keys, ['a']);
+    });
+
+    testWidgets('sans vidéo, rien de plus à lire', (tester) async {
+      await openExport(tester);
+      expect(find.text(videosStay), findsNothing);
+    });
+
+    testWidgets('annuler un import retrouve aussi les photos', (tester) async {
+      final backup = BackupContent(withMedia([media('b', MediaKind.photo)]), {
+        'b': testPhoto,
+      });
+      final app = await openImport(
+        tester,
+        await PlainBackupCodec().encode(backup, password),
+        current: withMedia([media('a', MediaKind.photo)]),
+      );
+      app.media.files['a'] = testPhoto;
+      await read(app);
+      await app.tapText('Remplacer mon budget');
+      expect([for (final m in (await app.load()).media) m.id], ['b']);
+      expect(app.media.files.keys, containsAll(['a', 'b']));
+      await app.tapText('Annuler');
+      expect([for (final m in (await app.load()).media) m.id], ['a']);
+      expect(app.media.files.keys, contains('a'));
+    });
+
+    testWidgets('plus de place pour les photos : rien n\'est remplacé', (
+      tester,
+    ) async {
+      final backup = BackupContent(withMedia([media('b', MediaKind.photo)]), {
+        'b': testPhoto,
+      });
+      final app = await openImport(
+        tester,
+        await PlainBackupCodec().encode(backup, password),
+      );
+      app.media.error = const FileSystemException('full');
+      await read(app);
+      await app.tapText('Remplacer mon budget');
+      expect(find.textContaining("Ce n'est pas enregistré."), findsOneWidget);
+      expect((await app.load()).projects, isEmpty);
     });
 
     testWidgets('des photos trop lourdes sont signalées avant d\'écrire', (

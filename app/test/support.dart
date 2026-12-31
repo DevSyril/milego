@@ -15,6 +15,7 @@ import 'package:milego/core/milego_icons.dart';
 import 'package:milego/core/today.dart';
 import 'package:milego/data/backup_files.dart';
 import 'package:milego/data/key_store.dart';
+import 'package:milego/data/media_files.dart';
 import 'package:milego/data/providers.dart';
 import 'package:milego/lock/authenticator.dart';
 import 'package:milego/reminders/reminder_keeper.dart';
@@ -141,6 +142,52 @@ final class PlainBackupCodec implements BackupCodec {
   }
 }
 
+/// One white pixel, that Flutter can really decode.
+final testPhoto = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/'
+  'PchI7wAAAABJRU5ErkJggg==',
+);
+
+final class MemoryMediaFiles implements MediaFiles {
+  final files = <String, Uint8List>{};
+  Object? error;
+
+  @override
+  Future<void> keep(String id, File picked) => write(id, testPhoto);
+
+  @override
+  Future<void> write(String id, Uint8List bytes) async {
+    if (error case final e?) throw e;
+    files[id] = bytes;
+  }
+
+  @override
+  Future<Uint8List?> read(String id) async => files[id];
+
+  @override
+  File file(String id) => File('/nonexistent/$id');
+
+  @override
+  ImageProvider image(String id) =>
+      MemoryImage(files[id] ?? Uint8List.fromList([0]));
+
+  @override
+  Future<void> sweep(Set<String> kept) async =>
+      files.removeWhere((id, _) => !kept.contains(id));
+}
+
+/// The phone's gallery. An empty [picked] means that the user gave up.
+final class MemoryMediaPicker implements MediaPicker {
+  List<PickedMedia> picked = const [];
+  final limits = <int>[];
+
+  @override
+  Future<List<PickedMedia>> pick({required int limit}) async {
+    limits.add(limit);
+    return picked;
+  }
+}
+
 /// The app on a small phone, with a real repository in memory.
 final class TestApp {
   TestApp._(this.tester, this.repository, this._db, this._today);
@@ -151,6 +198,8 @@ final class TestApp {
   final files = MemoryBackupFiles();
   final codec = PlainBackupCodec();
   final authenticator = MemoryAuthenticator();
+  final media = MemoryMediaFiles();
+  final gallery = MemoryMediaPicker();
   Duration _time = const Duration(hours: 12);
   final BudgetDatabase _db;
   Day _today;
@@ -297,6 +346,8 @@ Future<TestApp> pumpApp(
         authenticatorProvider.overrideWithValue(app.authenticator),
         backupFilesProvider.overrideWithValue(app.files),
         backupCodecProvider.overrideWithValue(app.codec),
+        mediaFilesProvider.overrideWithValue(app.media),
+        mediaPickerProvider.overrideWithValue(app.gallery),
         newIdProvider.overrideWithValue(() => 'new${ids++}'),
       ],
       child: const MilegoApp(home: ReminderKeeper(child: BudgetGate())),
