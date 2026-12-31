@@ -27,6 +27,7 @@ import '../envelopes/envelope_screen.dart';
 import '../envelopes/move_money_screen.dart';
 import '../income/income_screen.dart';
 import '../opening/curtain.dart';
+import '../project/project_carousel.dart';
 import '../project/project_form.dart';
 import '../project/project_tile.dart';
 import '../settings/settings_screen.dart';
@@ -72,7 +73,17 @@ class HomeScreen extends ConsumerWidget {
                       for (final p in duePurchases(s, today)) PostponedCard(p),
                       CurtainTarget(
                         child: project != null
-                            ? ProjectTile(project, today, onTap: onProject)
+                            ? ProjectTile(
+                                project,
+                                today,
+                                onTap: () {
+                                  // The first card is this project.
+                                  ref
+                                      .read(selectedProjectProvider.notifier)
+                                      .choose(null);
+                                  onProject();
+                                },
+                              )
                             : NoProjectTile(
                                 onCreate: () =>
                                     openScreen(context, const ProjectForm()),

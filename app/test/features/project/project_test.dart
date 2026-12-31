@@ -248,7 +248,7 @@ void main() {
     final p = project();
     final app = await open(tester, budget(p, saved: 3000));
     // Tall enough for the undo message not to cover the buttons.
-    tester.view.physicalSize = const Size(360, 1600);
+    tester.view.physicalSize = const Size(360, 2400);
     await tester.pumpAndSettle();
     await app.tapText("Retirer de l'argent");
     await fill(app, 'Montant', '3000');

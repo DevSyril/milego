@@ -74,6 +74,21 @@ void main() {
     'enveloppe': icon(MilegoIcons.mail, ['Loisirs']),
     'réserve': icon(MilegoIcons.mail, ['Rentrée']),
     'projet': icon(MilegoIcons.flag),
+    'projets en carrousel, jour choisi': (app) async {
+      await app.repository.saveProject(
+        Project(
+          id: 'land',
+          name: 'Terrain',
+          target: 900000,
+          plannedMonthly: 20000,
+          createdOn: Day(2027, 3, 1),
+          description: 'Un terrain à Tsévié.',
+          suspensions: [Suspension(testDay, Day(2027, 4, 20))],
+        ),
+      );
+      await icon(MilegoIcons.flag, ['Terrain', '12'])(app);
+    },
+    'suspendre': icon(MilegoIcons.flag, ['Suspendre pour une période']),
     'fin du projet': icon(MilegoIcons.flag, ['Terminer le projet']),
     'modifier le projet': icon(MilegoIcons.flag, ['Ajuster le projet']),
     'bilan': icon(MilegoIcons.chartNoAxesColumn),

@@ -3,6 +3,7 @@ import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:milego/core/milego_icons.dart';
+import 'package:milego/features/project/project_carousel.dart';
 
 import '../../support.dart';
 
@@ -22,6 +23,9 @@ Project named(
   status: status,
   funding: monthly > 0 ? FixedFunding(monthly) : null,
 );
+
+int selected(WidgetTester tester) =>
+    tester.widget<ProjectCarousel>(find.byType(ProjectCarousel)).selected;
 
 void main() {
   final moto = named('Moto');
@@ -68,13 +72,13 @@ void main() {
     tester,
   ) async {
     final app = await open(tester, budget([moto]));
-    expect(find.text('Autres projets'), findsNothing);
+    expect(find.byType(ProjectCarousel), findsNothing);
     expect(find.text('Projet principal'), findsNothing);
     await app.tapText('Nouveau projet');
     expect(find.text('Créer le projet'), findsOneWidget);
   });
 
-  testWidgets('ouvrir un autre projet et en faire le principal', (
+  testWidgets('choisir un autre projet et en faire le principal', (
     tester,
   ) async {
     final app = await open(tester, budget([moto, computer, trip]));
@@ -84,7 +88,9 @@ void main() {
     await app.tapText('Ordinateur');
     await app.tapText('En faire le projet principal');
     expect((await app.load()).mainProject!.id, 'ordinateur');
-    expect(find.text('Autres projets'), findsOneWidget);
+    // Its card is now the first one, and still the chosen one.
+    expect(selected(tester), 0);
+    expect(find.text('Mettre Ordinateur en pause'), findsOneWidget);
     // The one in pause cannot be the main one.
     await app.tapText('Voyage');
     expect(find.text('Reprendre'), findsOneWidget);
@@ -120,25 +126,25 @@ void main() {
     );
   });
 
-  testWidgets('terminer un autre projet referme sa page', (tester) async {
+  testWidgets('terminer le projet choisi revient au premier', (tester) async {
     final app = await open(tester, budget([moto, computer]));
     await app.tapText('Ordinateur');
     await app.tapText('Terminer le projet');
     await app.tapText('Terminer');
-    expect(find.text('Autres projets'), findsNothing);
-    expect(find.text('Cotiser'), findsOneWidget);
+    expect(find.byType(ProjectCarousel), findsNothing);
+    expect(find.text('Moto'), findsOneWidget);
     await app.tapText('Annuler');
-    expect(find.text('Autres projets'), findsOneWidget);
+    expect(find.byType(ProjectCarousel), findsOneWidget);
     expect((await app.load()).mainProject!.id, 'moto');
   });
 
-  testWidgets('archiver un autre projet referme sa page', (tester) async {
+  testWidgets('archiver le projet choisi revient au premier', (tester) async {
     final app = await open(tester, budget([moto, computer], saved: 0));
     await app.tapText('Ordinateur');
     await app.tapText('Archiver');
     await app.tapText('Archiver le projet');
-    expect(find.text('Autres projets'), findsNothing);
-    expect(find.text('Cotiser'), findsOneWidget);
+    expect(find.byType(ProjectCarousel), findsNothing);
+    expect(find.text('Moto'), findsOneWidget);
   });
 
   testWidgets('un revenu sert tous les projets actifs', (tester) async {

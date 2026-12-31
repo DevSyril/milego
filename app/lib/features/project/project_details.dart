@@ -17,6 +17,7 @@ import '../envelopes/archive_pocket.dart';
 import '../envelopes/move_money_screen.dart';
 import 'finish_project_screen.dart';
 import 'project_actions.dart';
+import 'project_calendar.dart';
 import 'project_form.dart';
 import 'project_view.dart';
 import 'suspend_screen.dart';
@@ -25,29 +26,25 @@ import 'suspend_screen.dart';
 class ProjectDetails extends ConsumerWidget {
   const ProjectDetails(
     this.view, {
-    this.others,
-    this.onCreate,
+    required this.isAlone,
+    required this.onCreate,
     this.onMakeMain,
-    this.onClosed,
     super.key,
   });
 
   final ProjectView view;
 
-  /// The other projects, below the main actions.
-  final Widget? others;
-  final VoidCallback? onCreate;
+  /// Whether there is no other project.
+  final bool isAlone;
+  final VoidCallback onCreate;
 
   /// Null when it cannot become the main project.
   final VoidCallback? onMakeMain;
 
-  /// Once the project is finished or archived.
-  final VoidCallback? onClosed;
-
   Future<void> _archive(BuildContext context, WidgetRef ref) async {
     final p = view.project;
     final repository = ref.read(repositoryProvider);
-    final archived = await archivePocket(
+    await archivePocket(
       context,
       ref,
       pocket: p.pocket,
@@ -63,15 +60,6 @@ class ProjectDetails extends ConsumerWidget {
         const [],
       ),
     );
-    if (archived) onClosed?.call();
-  }
-
-  Future<void> _finish(BuildContext context) async {
-    final done = await openScreen<bool>(
-      context,
-      FinishProjectScreen(view.project),
-    );
-    if (done ?? false) onClosed?.call();
   }
 
   @override
@@ -111,7 +99,8 @@ class ProjectDetails extends ConsumerWidget {
     final isNarrow =
         isLargeText(context) || MediaQuery.sizeOf(context).width < 340;
 
-    return Column(
+    final margin = EdgeInsets.symmetric(horizontal: pageMargin(context));
+    final top = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (view.card.saved < 0)
@@ -155,7 +144,16 @@ class ProjectDetails extends ConsumerWidget {
               ],
             ),
           ),
-        ?others,
+        if (p.description.isNotEmpty) ...[
+          const SectionTitle('Description'),
+          Panel(child: Text(p.description, style: text.bodyLarge)),
+        ],
+        const SectionTitle('Calendrier'),
+      ],
+    );
+    final bottom = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         if (view.milestones.isNotEmpty) ...[
           const SectionTitle('Paliers'),
           ListCard(
@@ -201,12 +199,11 @@ class ProjectDetails extends ConsumerWidget {
                 label: 'En faire le projet principal',
                 onTap: onMakeMain,
               ),
-            if (onCreate case final onCreate?)
-              ListRow.action(
-                icon: MilegoIcons.plus,
-                label: 'Nouveau projet',
-                onTap: onCreate,
-              ),
+            ListRow.action(
+              icon: MilegoIcons.plus,
+              label: 'Nouveau projet',
+              onTap: onCreate,
+            ),
             ListRow.action(
               icon: MilegoIcons.arrowLeftRight,
               label: "Retirer de l'argent",
@@ -232,7 +229,7 @@ class ProjectDetails extends ConsumerWidget {
               ListRow.action(
                 icon: MilegoIcons.pause,
                 // Below other projects, it says which one.
-                label: others == null
+                label: isAlone
                     ? 'Mettre en pause'
                     : 'Mettre ${p.name} en pause',
                 onTap: () => save(p.pause(today)),
@@ -240,7 +237,9 @@ class ProjectDetails extends ConsumerWidget {
             ListRow.action(
               icon: MilegoIcons.circleCheck,
               label: 'Terminer le projet',
-              onTap: view.card.saved >= 0 ? () => _finish(context) : null,
+              onTap: view.card.saved >= 0
+                  ? () => openScreen(context, FinishProjectScreen(p))
+                  : null,
             ),
             ListRow.action(
               icon: MilegoIcons.archive,
@@ -249,6 +248,18 @@ class ProjectDetails extends ConsumerWidget {
             ),
           ],
         ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(padding: margin, child: top),
+        // Seven days need the whole width to be large enough to touch.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: ProjectCalendar(p),
+        ),
+        Padding(padding: margin, child: bottom),
       ],
     );
   }

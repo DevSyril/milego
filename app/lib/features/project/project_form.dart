@@ -16,8 +16,10 @@ import '../../core/today.dart';
 import '../../data/providers.dart';
 import '../setup/project_fields.dart';
 import '../setup/setup_plan.dart';
+import 'project_carousel.dart';
 
 const _maxMilestones = 5;
+const _maxDescription = 500;
 
 final class _MilestoneDraft {
   _MilestoneDraft([this.name = '', this.amount = 0]);
@@ -53,6 +55,7 @@ class _ProjectFormState extends ConsumerState<ProjectForm> {
     for (final m in widget.editing?.milestones ?? const <Milestone>[])
       _MilestoneDraft(m.name, m.amount),
   ];
+  late String _description = widget.editing?.description ?? '';
   bool _saving = false;
 
   Project _build() {
@@ -65,9 +68,13 @@ class _ProjectFormState extends ConsumerState<ProjectForm> {
       newId: ref.read(newIdProvider),
     );
     final editing = widget.editing;
-    if (editing == null) return built.copyWith(milestones: milestones);
+    final description = _description.trim();
+    if (editing == null) {
+      return built.copyWith(milestones: milestones, description: description);
+    }
     return editing.copyWith(
       name: built.name,
+      description: description,
       target: built.target,
       plannedMonthly: built.plannedMonthly,
       // A share of the income was not set from this amount.
@@ -99,6 +106,8 @@ class _ProjectFormState extends ConsumerState<ProjectForm> {
       if (!mounted) return;
       if (saved) {
         Touch.saved();
+        // The tab shows the project just made.
+        ref.read(selectedProjectProvider.notifier).choose(project.id);
         Navigator.pop(context);
       } else {
         setState(() => _saving = false);
@@ -128,6 +137,20 @@ class _ProjectFormState extends ConsumerState<ProjectForm> {
         ProjectFields(
           draft: _draft,
           onChanged: (v) => setState(() => _draft = v),
+        ),
+        const SizedBox(height: 12),
+        TextFormField(
+          initialValue: _description,
+          maxLength: _maxDescription,
+          minLines: 2,
+          maxLines: 6,
+          buildCounter: quietCounter,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            labelText: 'Description',
+            hintText: 'Pourquoi ce projet compte pour toi, si tu veux.',
+          ),
+          onChanged: (v) => _description = v,
         ),
         const SizedBox(height: 28),
         Text('Paliers', style: context.text.titleLarge),
