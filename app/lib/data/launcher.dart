@@ -5,6 +5,7 @@ import 'package:budget_storage/budget_storage.dart';
 import 'package:path/path.dart' as p;
 
 import 'key_store.dart';
+import 'media_files.dart';
 
 export 'key_store.dart' show DatabaseKeyStore;
 
@@ -61,7 +62,12 @@ Future<LaunchResult> launch({
     db = await openBudgetDatabase(file, key: key);
     final ready = LaunchReady(db);
     // Damaged pages only show up when they are read.
-    await ready.repository.load();
+    final s = await ready.repository.load();
+    try {
+      await sweepMedia(file, s);
+    } on FileSystemException {
+      // What is left only takes some room, until the next launch.
+    }
     return ready;
   } on StorageException catch (e) {
     await db?.close();

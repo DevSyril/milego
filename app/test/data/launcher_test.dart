@@ -41,6 +41,15 @@ void main() {
     await ready.close();
   });
 
+  test('une photo que plus rien ne montre disparaît au lancement', () async {
+    final keys = MemoryKeyStore(await createBudget());
+    final orphan = File('${dir.path}/media/orphan')
+      ..createSync(recursive: true);
+    final ready = await launch(file: file, keys: keys) as LaunchReady;
+    expect(orphan.existsSync(), isFalse);
+    await ready.close();
+  });
+
   test('sans coffre utilisable, aucun fichier n\'est créé', () async {
     final keys = MemoryKeyStore()..failsToWrite = true;
     await expectLater(launch(file: file, keys: keys), throwsStateError);
