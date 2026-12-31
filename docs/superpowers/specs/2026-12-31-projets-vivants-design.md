@@ -19,10 +19,11 @@
 ## Sauvegarde
 - Les photos, réduites, sont dans le fichier de sauvegarde. Les vidéos n'y sont pas : l'app le dit au moment de l'export.
 - Une ancienne sauvegarde, sans ces données, s'importe toujours.
+- Seuls les projets en cours ou en pause gardent leurs médias. Ceux d'un projet terminé ou archivé, devenus invisibles, sont effacés de l'app au lancement suivant ; l'app le dit avant de terminer ou d'archiver. Les originaux de la galerie ne sont jamais touchés.
 
 ## Contraintes
 - Toujours ni `INTERNET`, ni permission de stockage.
-- Les montants restent masqués dans le calendrier quand l'utilisateur les masque.
+- « Masquer les montants » garde sa portée actuelle : l'accueil et le bilan. L'onglet Projet, calendrier compris, montre les montants comme aujourd'hui.
 - Taille de texte du système, TalkBack et animations réduites respectés. Aucune information portée par la seule couleur.
 
 ## Hors périmètre
