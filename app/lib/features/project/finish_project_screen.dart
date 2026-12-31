@@ -19,6 +19,7 @@ import '../../core/today.dart';
 import '../../core/undo.dart';
 import '../../data/providers.dart';
 import '../envelopes/move_money_screen.dart';
+import 'project_media.dart';
 
 /// Asks what the project really cost, then closes it.
 class FinishProjectScreen extends ConsumerStatefulWidget implements Rises {
@@ -176,6 +177,10 @@ class _FinishProjectScreenState extends ConsumerState<FinishProjectScreen>
             '${formatFrancs(left)} reviendront dans À répartir.',
             style: context.text.bodyLarge,
           ),
+        ],
+        if (s.mediaOf(widget.project.id).isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(mediaErasedText, style: context.text.bodyLarge),
         ],
       ],
     );

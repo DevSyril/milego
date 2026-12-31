@@ -14,7 +14,7 @@ import 'move_money_screen.dart';
 /// when it is archived.
 ///
 /// Money put back in an envelope or a reserve reopens it, but not a [project]:
-/// its undo has to bring both back.
+/// its undo has to bring both back. The [warning] is said in any case.
 Future<bool> archivePocket(
   BuildContext context,
   WidgetRef ref, {
@@ -26,6 +26,7 @@ Future<bool> archivePocket(
   required String notDone,
   required Future<void> Function() archive,
   Project? project,
+  String? warning,
 }) async {
   final repository = ref.read(repositoryProvider);
   final left = (await repository.load()).journal.balance(pocket);
@@ -49,10 +50,14 @@ Future<bool> archivePocket(
     builder: (context) => MilegoDialog(
       title: title,
       content: Text(
-        left > 0
-            ? "Il y reste ${formatFrancs(left)}. Choisis d'abord où va cet "
-                  'argent.'
-            : consequence,
+        [
+          if (left > 0)
+            "Il y reste ${formatFrancs(left)}. Choisis d'abord où va cet "
+                'argent.'
+          else
+            consequence,
+          ?warning,
+        ].join('\n\n'),
       ),
       actions: [
         TextButton(

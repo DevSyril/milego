@@ -88,6 +88,21 @@ void main() {
       );
       await icon(MilegoIcons.flag, ['Terrain', '12'])(app);
     },
+    'photos et vidéos': (app) async {
+      final id = (await app.load()).projects.first.id;
+      await app.repository.addMedia(id, [
+        ('a', MediaKind.photo),
+        ('b', MediaKind.video),
+      ]);
+      await icon(MilegoIcons.flag)(app);
+      await app.tester.ensureVisible(find.text('Vidéo'));
+      await app.tester.pumpAndSettle();
+    },
+    'vidéo en grand': (app) async {
+      final id = (await app.load()).projects.first.id;
+      await app.repository.addMedia(id, [('b', MediaKind.video)]);
+      await icon(MilegoIcons.flag, ['Vidéo'])(app);
+    },
     'suspendre': icon(MilegoIcons.flag, ['Suspendre pour une période']),
     'fin du projet': icon(MilegoIcons.flag, ['Terminer le projet']),
     'modifier le projet': icon(MilegoIcons.flag, ['Ajuster le projet']),

@@ -1,4 +1,5 @@
 import 'package:budget_engine/budget_engine.dart';
+import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,6 +19,7 @@ import '../envelopes/move_money_screen.dart';
 import 'finish_project_screen.dart';
 import 'project_actions.dart';
 import 'project_calendar.dart';
+import 'project_media.dart';
 import 'project_form.dart';
 import 'project_view.dart';
 import 'suspend_screen.dart';
@@ -44,6 +46,7 @@ class ProjectDetails extends ConsumerWidget {
   Future<void> _archive(BuildContext context, WidgetRef ref) async {
     final p = view.project;
     final repository = ref.read(repositoryProvider);
+    final s = ref.read(snapshotProvider).value ?? BudgetSnapshot.empty;
     await archivePocket(
       context,
       ref,
@@ -53,6 +56,7 @@ class ProjectDetails extends ConsumerWidget {
       title: 'Archiver ${p.name} ?',
       consequence:
           "Tu pourras créer un autre projet. L'historique garde celui-ci.",
+      warning: s.mediaOf(p.id).isEmpty ? null : mediaErasedText,
       action: 'Archiver le projet',
       notDone: "il n'est pas archivé",
       archive: () => repository.closeProject(
@@ -148,6 +152,7 @@ class ProjectDetails extends ConsumerWidget {
           const SectionTitle('Description'),
           Panel(child: Text(p.description, style: text.bodyLarge)),
         ],
+        ProjectMediaSection(p),
         const SectionTitle('Calendrier'),
       ],
     );
