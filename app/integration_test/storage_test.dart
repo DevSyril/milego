@@ -83,6 +83,7 @@ void main() {
       'DROP TABLE suspensions',
       'DROP TABLE project_media_items',
       'ALTER TABLE projects DROP COLUMN description',
+      'ALTER TABLE projects DROP COLUMN deadline',
       'PRAGMA user_version = 4',
     ]) {
       await db.customStatement(sql);
@@ -94,6 +95,7 @@ void main() {
     final project = (await repository.load()).projects.single;
     expect(project.name, 'Moto');
     expect(project.description, isEmpty);
+    expect(project.deadline, isNull);
 
     final files = FileMediaFiles.nextTo(file);
     final picked = File('${dir.path}/picked')..writeAsBytesSync([1, 2, 3]);
