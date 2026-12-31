@@ -4,9 +4,9 @@ import 'package:budget_storage/budget_storage.dart';
 import '../data/providers.dart';
 import '../features/entry/overspend.dart';
 
-/// Days before a due date when a reserve is recalled.
-const _reserveDays = [7, 1];
-const _reserveHour = 9;
+/// Days before a due date when a reserve or a project is recalled.
+const _dueDays = [7, 1];
+const _dueHour = 9;
 const _purchaseHour = 18;
 const _backupHour = 18;
 
@@ -70,9 +70,9 @@ List<Reminder> remindersOf(BudgetSnapshot s, DateTime now) {
         'Si tu perds ton téléphone, tu retrouveras tout.',
       ),
     for (final r in s.reserves)
-      for (final days in _reserveDays)
+      for (final days in _dueDays)
         (
-          _at(r.due.addDays(-days), _reserveHour),
+          _at(r.due.addDays(-days), _dueHour),
           days == 1
               ? '${r.name} arrive demain'
               : '${r.name} arrive dans $days jours',
@@ -86,6 +86,18 @@ List<Reminder> remindersOf(BudgetSnapshot s, DateTime now) {
             : 'Toujours envie de ${p.name} ?',
         "Regarde si tu peux te l'offrir.",
       ),
+    // A suspended project too: its deadline does not move.
+    for (final p in s.activeProjects)
+      if (p.deadline case final deadline?
+          when s.journal.balance(p.pocket) < p.target)
+        for (final days in _dueDays)
+          (
+            _at(deadline.addDays(-days), _dueHour),
+            days == 1
+                ? "${p.name} : l'échéance est demain"
+                : '${p.name} : plus que $days jours',
+            'Regarde où en est ton projet.',
+          ),
   ];
   return [
     // Numbered before the past ones are left out, so a number keeps its

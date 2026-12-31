@@ -22,11 +22,34 @@ PostponedPurchase wish(Day on, {String? name}) => PostponedPurchase(
 BudgetSnapshot budget({
   List<Reserve> reserves = const [],
   List<PostponedPurchase> postponed = const [],
+  List<Project> projects = const [],
+  int saved = 0,
 }) => BudgetSnapshot(
   envelopes: [envelope('fun', name: 'Loisirs')],
   reserves: reserves,
   postponed: postponed,
-  journal: journalWith(held: {const Pocket.envelope('fun'): 20000}),
+  projects: projects,
+  journal: journalWith(
+    held: {
+      const Pocket.envelope('fun'): 20000,
+      for (final p in projects) p.pocket: saved,
+    },
+  ),
+);
+
+Project moto(
+  Day? deadline, {
+  ProjectStatus status = ProjectStatus.active,
+  List<Suspension> stops = const [],
+}) => Project(
+  id: 'moto',
+  name: 'Moto',
+  target: 90000,
+  plannedMonthly: 0,
+  createdOn: Day(2027, 4, 1),
+  deadline: deadline,
+  status: status,
+  suspensions: stops,
 );
 
 /// Every budget also has the reminder of its backup.
@@ -81,15 +104,50 @@ void main() {
       expect(unnamed.title, 'Ton achat remis à plus tard');
     });
 
+    test('échéance d\'un projet : à J-7 et J-1, à 9 h', () {
+      final r = remindersOf(budget(projects: [moto(Day(2027, 4, 20))]), now);
+      expect(
+        [for (final x in r) (x.at, x.title)],
+        [
+          (DateTime(2027, 4, 13, 9), 'Moto : plus que 7 jours'),
+          (DateTime(2027, 4, 19, 9), "Moto : l'échéance est demain"),
+        ],
+      );
+      expect(r.map((x) => x.id).toSet(), hasLength(2));
+    });
+
+    test('un projet suspendu garde ses rappels : le temps continue', () {
+      final stop = Suspension(Day(2027, 4, 10), Day(2027, 5, 10));
+      final p = moto(Day(2027, 4, 20), stops: [stop]);
+      expect(remindersOf(budget(projects: [p]), now), hasLength(2));
+    });
+
+    test('rien pour un projet sans échéance, réuni, arrêté ou fini', () {
+      final due = Day(2027, 4, 20);
+      expect(remindersOf(budget(projects: [moto(null)]), now), isEmpty);
+      expect(
+        remindersOf(budget(projects: [moto(due)], saved: 90000), now),
+        isEmpty,
+      );
+      for (final status in ProjectStatus.values) {
+        if (status == ProjectStatus.active) continue;
+        expect(
+          remindersOf(budget(projects: [moto(due, status: status)]), now),
+          isEmpty,
+        );
+      }
+    });
+
     test('aucun montant dans les textes', () {
       final all = remindersOf(
         budget(
           reserves: [reserve(Day(2027, 5, 20))],
           postponed: [wish(Day(2027, 4, 12))],
+          projects: [moto(Day(2027, 5, 20))],
         ),
         now,
       );
-      expect(all, hasLength(3));
+      expect(all, hasLength(5));
       for (final r in all) {
         expect('${r.title} ${r.body}', isNot(matches(RegExp(r'\d\s*F'))));
         expect('${r.title} ${r.body}', isNot(contains('000')));

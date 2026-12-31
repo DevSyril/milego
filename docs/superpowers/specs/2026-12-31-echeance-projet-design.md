@@ -15,12 +15,13 @@ Sentir le temps passer jusqu'à une date choisie, pour rester motivé à cotiser
 - **Suspension et pause :** l'échéance ne bouge pas, le compte à rebours continue.
 - **Échéance passée :** « Échéance passée », « depuis 3 jours », et le choix d'une nouvelle date. Le projet continue.
 - **Objectif atteint :** plus de compte à rebours.
+- **Rappels :** 7 jours et 1 jour avant l'échéance, à 9 h, sans montant. Aucun si l'objectif est atteint ou le projet en pause.
 - **Calendrier :** l'échéance est un événement.
 - **Sauvegarde :** l'échéance y est. Les anciennes sauvegardes s'importent toujours.
 
 ## Hors sujet
 
-Rappels avant l'échéance ; changement automatique de la cotisation.
+Changement automatique de la cotisation.
 
 ## Approches
 
