@@ -73,7 +73,7 @@ Pour chaque nouvelle version, augmente le nombre après le `+` dans `app/pubspec
 > 2. Au premier lancement, réponds aux quatre questions. Trois minutes suffisent.
 > 3. Note tes dépenses avec le bouton **+**, comme elles viennent.
 > 4. Avant un achat, essaie **« Je peux me l'offrir ? »**.
-> 5. Fais une sauvegarde dans *Réglages* dès la première semaine. Le mot de passe est à toi seul : personne ne peut le retrouver.
+> 5. Fais une sauvegarde dans *Réglages* dès la première semaine. Le mot de passe est à toi seul : personne ne peut le retrouver. Les photos de tes projets sont dans la sauvegarde, pas les vidéos.
 >
 > Milego n'utilise pas Internet. Tes chiffres restent sur ton téléphone, et je ne les vois pas.
 >

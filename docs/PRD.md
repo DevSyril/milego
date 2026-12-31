@@ -172,7 +172,12 @@ Exemple : pour un revenu de 150 000 F, avec 15 000 F de réserves, un loyer fixe
 - Jusqu'à 3 projets actifs, dont un **principal**, suivi par l'accueil et le coach. Un projet peut être mis en pause, terminé ou archivé. Si le principal s'arrête, le plus ancien projet actif prend sa place.
 - Jusqu'à 5 paliers, chacun avec un nom et un montant.
 - **Reprise après une pause :** le projet repart comme un projet neuf. Les délais de cette section comptent depuis la reprise.
+- **Suspension :** un projet peut s'arrêter entre deux dates. Pendant ce temps, il ne reçoit aucune part des revenus et son argent ne bouge pas. Il reprend tout seul à la date choisie, comme après une pause. Il compte toujours parmi les 3 projets actifs. S'il est le principal, le plus ancien projet actif non suspendu le remplace jusqu'à la reprise.
 - **Fin du projet :** l'appli demande le prix payé. Il est enregistré comme une dépense du projet, et le reste revient dans « À répartir ».
+- **Description :** texte facultatif de 500 caractères au plus.
+- **Photos et vidéos :** 10 au plus par projet, et 100 Mo au plus par vidéo. L'appli ne voit que les fichiers choisis. Les copies restent dans son espace privé, sans le chiffrement du budget. Elles sont effacées au lancement qui suit la fin ou l'archivage du projet ; la galerie n'est jamais touchée.
+- **Carrousel :** une carte par projet, le principal en premier. La première photo sert de couverture.
+- **Calendrier :** mois par mois, les versements, les retraits, les paliers atteints ou prévus, les suspensions et l'arrivée. Toucher un jour montre son détail.
 - La répartition d'un revenu ne propose jamais plus que ce qui manque au projet.
 - **Date d'arrivée** = aujourd'hui + (montant restant ÷ rythme du projet), arrondi au jour supérieur.
 
@@ -181,6 +186,9 @@ Exemple : pour un revenu de 150 000 F, avec 15 000 F de réserves, un loyer fixe
 | Projet créé il y a moins de 3 mois calendaires | Cotisation mensuelle prévue ÷ 30 |
 | Projet créé il y a 3 mois calendaires ou plus | Total des cotisations ÷ jours écoulés, sur les 3 derniers mois calendaires |
 | Projet à l'arrêt | Aucune date : « Projet à l'arrêt » et une action proposée |
+| Projet suspendu | Cotisation mensuelle prévue ÷ 30, comptée à partir de la reprise. Aucune date sans cotisation prévue |
+
+Une suspension à venir repousse aussi la date d'arrivée de sa durée.
 
 **Projet à l'arrêt :** projet actif sans cotisation depuis 35 jours, comptés depuis sa création s'il n'en a reçu aucune, ou dont le rythme est nul. Ce délai évite une fausse alerte entre deux salaires mensuels. L'accueil, le projet et le coach utilisent cette même définition.
 
@@ -252,6 +260,7 @@ Exemple : l'appli compte 50 000 F, dont 8 000 F à répartir. L'utilisateur a r�
 - Verrouillage facultatif par biométrie ou code.
 - Montants masquables sur l'accueil.
 - Export et import d'un fichier chiffré par un mot de passe choisi par l'utilisateur. L'appli prévient que ce mot de passe est irrécupérable.
+- Les photos des projets sont dans ce fichier, de 64 Mo au plus. Les vidéos n'y sont pas, et l'appli le dit.
 - Suppression de toutes les données depuis les réglages.
 
 ## 10. Écran d'accueil
@@ -288,7 +297,7 @@ Ces choix sont des propositions.
 | Montants | Entiers en francs CFA, jamais de nombres à virgule flottante |
 | Moteur de calcul | Module Dart pur, sans dépendance à Flutter, entièrement testé |
 | Notifications | Locales uniquement |
-| Permissions | Notifications et biométrie ; aucun accès réseau |
+| Permissions | Notifications et biométrie ; aucun accès réseau, ni à la galerie : Android ne donne que les photos et vidéos choisies |
 
 **Entités :** `Envelope`, `Reserve`, `Project`, `Milestone`, `Transaction`, `Allocation`, `AllocationRule`, `Advice`, `Challenge`, `Settings`.
 
@@ -402,6 +411,7 @@ Le choix se fera après un test en français sur de vrais appareils : qualité, 
 
 ### 19.3 Plusieurs projets
 - Fait : voir la section 9.6 et `docs/superpowers/specs/2026-12-30-plusieurs-projets-design.md`.
+- Fait aussi : description, photos et vidéos, calendrier, suspension et carrousel. Voir `docs/superpowers/specs/2026-12-31-projets-vivants-design.md`.
 
 ## 20. Lot 4 : projets partagés
 

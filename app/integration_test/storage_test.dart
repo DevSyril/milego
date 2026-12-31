@@ -6,6 +6,7 @@ import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:milego/data/key_store.dart';
+import 'package:milego/data/media_files.dart';
 import 'package:path_provider/path_provider.dart';
 
 void main() {
@@ -57,5 +58,52 @@ void main() {
     await deleteBudgetFiles(file);
     // ignore: avoid_print
     print('TIMINGS open+load=$opening export=$export import=$import ms');
+  });
+
+  testWidgets('une base du schéma 4 s\'ouvre, puis garde une photo', (
+    tester,
+  ) async {
+    final key = generateDatabaseKey();
+    final dir = Directory('${(await getTemporaryDirectory()).path}/schema4');
+    if (dir.existsSync()) dir.deleteSync(recursive: true);
+    dir.createSync();
+    final file = File('${dir.path}/budget.db');
+    final moto = Project(
+      id: 'moto',
+      name: 'Moto',
+      target: 100000,
+      plannedMonthly: 10000,
+      createdOn: Day(2027, 4, 1),
+    );
+
+    // Back to what the previous version of the app wrote.
+    var db = await openBudgetDatabase(file, key: key);
+    await BudgetRepository(db).saveProject(moto);
+    for (final sql in [
+      'DROP TABLE suspensions',
+      'DROP TABLE project_media_items',
+      'ALTER TABLE projects DROP COLUMN description',
+      'PRAGMA user_version = 4',
+    ]) {
+      await db.customStatement(sql);
+    }
+    await db.close();
+
+    db = await openBudgetDatabase(file, key: key);
+    final repository = BudgetRepository(db);
+    final project = (await repository.load()).projects.single;
+    expect(project.name, 'Moto');
+    expect(project.description, isEmpty);
+
+    final files = FileMediaFiles.nextTo(file);
+    final picked = File('${dir.path}/picked')..writeAsBytesSync([1, 2, 3]);
+    await files.keep('photo', picked);
+    expect(picked.existsSync(), isFalse);
+    await repository.addMedia('moto', [('photo', MediaKind.photo)]);
+    await sweepMedia(file, await repository.load());
+    expect(await files.read('photo'), [1, 2, 3]);
+
+    await db.close();
+    dir.deleteSync(recursive: true);
   });
 }
