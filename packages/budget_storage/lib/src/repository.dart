@@ -39,6 +39,14 @@ final class BudgetRepository {
     final milestones = await (_db.select(
       _db.milestones,
     )..orderBy([(t) => OrderingTerm(expression: t.position)])).get();
+    final suspensions = await _db.select(_db.suspensions).get();
+    final media =
+        await (_db.select(_db.projectMediaItems)..orderBy([
+              (t) => OrderingTerm(expression: t.projectId),
+              (t) => OrderingTerm(expression: t.position),
+              (t) => OrderingTerm(expression: t.id),
+            ]))
+            .get();
     final challenges =
         await (_db.select(_db.challenges)..orderBy([
               (t) => OrderingTerm(expression: t.weekStart),
@@ -79,11 +87,19 @@ final class BudgetRepository {
       ],
       projects: [
         for (final r in projects)
-          projectFrom(r, [
-            for (final m in milestones)
-              if (m.projectId == r.id) m,
-          ]),
+          projectFrom(
+            r,
+            [
+              for (final m in milestones)
+                if (m.projectId == r.id) m,
+            ],
+            [
+              for (final s in suspensions)
+                if (s.projectId == r.id) s,
+            ],
+          ),
       ],
+      media: media.map(mediaFrom).toList(),
       challenges: [for (final r in challenges) challengeFrom(r)],
       refusedAdvice: {for (final r in refusals) r.key: Day.parse(r.refusedOn)},
       postponed: [for (final r in postponed) postponedFrom(r)],
@@ -256,8 +272,47 @@ final class BudgetRepository {
     await (_db.delete(
       _db.milestones,
     )..where((t) => t.projectId.equals(p.id))).go();
-    await _db.batch((b) => b.insertAll(_db.milestones, milestoneRows(p)));
+    await (_db.delete(
+      _db.suspensions,
+    )..where((t) => t.projectId.equals(p.id))).go();
+    await _db.batch((b) {
+      b.insertAll(_db.milestones, milestoneRows(p));
+      b.insertAll(_db.suspensions, suspensionRows(p));
+    });
   });
+
+  /// Adds photos and videos after the others. At most [maxProjectMedia].
+  Future<void> addMedia(String projectId, List<(String, MediaKind)> added) =>
+      _transaction(() async {
+        final present = (await load()).mediaOf(projectId);
+        if (present.length + added.length > maxProjectMedia) {
+          throw StateError('Too many photos and videos');
+        }
+        final next = present.isEmpty ? 0 : present.last.position + 1;
+        await _db.batch(
+          (b) => b.insertAll(_db.projectMediaItems, [
+            for (final (i, (id, kind)) in added.indexed)
+              mediaRow(
+                ProjectMedia(
+                  id: id,
+                  projectId: projectId,
+                  kind: kind,
+                  position: next + i,
+                ),
+              ),
+          ]),
+        );
+      });
+
+  /// Its file stays, so that [restoreMedia] can undo this.
+  Future<void> removeMedia(String id) => _transaction(
+    () =>
+        (_db.delete(_db.projectMediaItems)..where((t) => t.id.equals(id))).go(),
+  );
+
+  Future<void> restoreMedia(ProjectMedia m) => _transaction(
+    () => _db.into(_db.projectMediaItems).insertOnConflictUpdate(mediaRow(m)),
+  );
 
   /// Records the last [movements] of [p], saved with its new status.
   Future<void> closeProject(Project p, List<Movement> movements) =>
@@ -378,7 +433,7 @@ final class BudgetRepository {
       await record(
         closePeriods(
           envelopes: s.envelopes,
-          project: s.mainProject,
+          project: s.mainProjectOn(today),
           journal: s.journal,
           closedThrough: closedThrough ?? created.first.addDays(-1),
           today: today,
@@ -422,6 +477,8 @@ final class BudgetRepository {
         _db.envelopes,
         _db.reserves,
         _db.milestones,
+        _db.suspensions,
+        _db.projectMediaItems,
         _db.projects,
         _db.challenges,
         _db.adviceRefusals,
@@ -442,6 +499,8 @@ final class BudgetRepository {
       ]);
       b.insertAll(_db.projects, s.projects.map(projectRow));
       b.insertAll(_db.milestones, s.projects.expand(milestoneRows));
+      b.insertAll(_db.suspensions, s.projects.expand(suspensionRows));
+      b.insertAll(_db.projectMediaItems, s.media.map(mediaRow));
       b.insertAll(_db.challenges, [
         for (final c in s.challenges) challengeRow(c.challenge, c.state),
       ]);

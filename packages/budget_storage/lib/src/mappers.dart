@@ -87,7 +87,11 @@ Reserve reserveFrom(ReserveRow r) => Reserve(
   repeat: enumFrom(Repeat.values, r.repeat, 'reserves.repeat'),
 );
 
-Project projectFrom(ProjectRow r, List<MilestoneRow> milestones) => Project(
+Project projectFrom(
+  ProjectRow r,
+  List<MilestoneRow> milestones,
+  List<SuspensionRow> suspensions,
+) => Project(
   id: r.id,
   name: r.name,
   target: r.target,
@@ -97,6 +101,18 @@ Project projectFrom(ProjectRow r, List<MilestoneRow> milestones) => Project(
   status: enumFrom(ProjectStatus.values, r.status, 'projects.status'),
   funding: fundingFrom(r.fundingKind, r.fundingValue),
   milestones: [for (final m in milestones) Milestone(m.name, m.amount)],
+  description: r.description,
+  suspensions: [
+    for (final s in suspensions)
+      Suspension(Day.parse(s.start), Day.parse(s.until)),
+  ],
+);
+
+ProjectMedia mediaFrom(MediaRow r) => ProjectMedia(
+  id: r.id,
+  projectId: r.projectId,
+  kind: enumFrom(MediaKind.values, r.kind, 'project_media_items.kind'),
+  position: r.position,
 );
 
 StoredChallenge challengeFrom(ChallengeRow r) => StoredChallenge(
@@ -172,8 +188,26 @@ ProjectsCompanion projectRow(Project p) {
     status: p.status.name,
     fundingKind: kind,
     fundingValue: Value(value),
+    description: Value(p.description),
   );
 }
+
+List<SuspensionsCompanion> suspensionRows(Project p) => [
+  for (final s in p.suspensions)
+    SuspensionsCompanion.insert(
+      projectId: p.id,
+      start: '${s.start}',
+      until: '${s.until}',
+    ),
+];
+
+ProjectMediaItemsCompanion mediaRow(ProjectMedia m) =>
+    ProjectMediaItemsCompanion.insert(
+      id: m.id,
+      projectId: m.projectId,
+      kind: m.kind.name,
+      position: m.position,
+    );
 
 List<MilestonesCompanion> milestoneRows(Project p) => [
   for (final (i, m) in p.milestones.indexed)

@@ -32,6 +32,15 @@ Map<String, Object?> snapshotToJson(BudgetSnapshot s) => {
     for (final u in s.usage)
       {'kind': u.kind.name, 'on': '${u.on}', 'millis': u.millis},
   ],
+  'media': [
+    for (final m in s.media)
+      {
+        'id': m.id,
+        'projectId': m.projectId,
+        'kind': m.kind.name,
+        'position': m.position,
+      },
+  ],
   'settings': {
     'startDay': s.settings.startDay,
     'closedThrough': s.settings.closedThrough?.toString(),
@@ -106,6 +115,16 @@ BudgetSnapshot _snapshot(_Json json) {
             millis: u['millis'] as int?,
           ),
     ],
+    media: [
+      if (json['media'] != null)
+        for (final m in _list(json, 'media'))
+          ProjectMedia(
+            id: m['id'] as String,
+            projectId: m['projectId'] as String,
+            kind: enumFrom(MediaKind.values, m['kind'] as String, 'media'),
+            position: m['position'] as int,
+          ),
+    ],
     settings: BudgetSettings(
       startDay: startDay,
       closedThrough: _dayOrNull(settings['closedThrough']),
@@ -149,10 +168,20 @@ void _check(BudgetSnapshot s) {
       (c.challenge.envelopeId, c.challenge.week.start),
   ];
   final postponed = [for (final p in s.postponed) p.id];
+  final media = [for (final m in s.media) m.id];
   if (known.length != pockets.length ||
       challenges.toSet().length != challenges.length ||
-      postponed.toSet().length != postponed.length) {
+      postponed.toSet().length != postponed.length ||
+      media.toSet().length != media.length) {
     throw const FormatException('Duplicate id');
+  }
+  for (final m in s.media) {
+    if (!known.contains(Pocket.project(m.projectId))) {
+      throw const FormatException('Media of an unknown project');
+    }
+    if (s.mediaOf(m.projectId).length > maxProjectMedia) {
+      throw const FormatException('Too many photos and videos');
+    }
   }
   for (final m in s.journal.movements) {
     if (![m.from, m.to].nonNulls.every(known.contains)) {
@@ -277,6 +306,11 @@ _Json _project(Project p) => {
   'milestones': [
     for (final m in p.milestones) {'name': m.name, 'amount': m.amount},
   ],
+  'description': p.description,
+  'suspensions': [
+    for (final s in p.suspensions)
+      {'start': '${s.start}', 'until': '${s.until}'},
+  ],
 };
 
 Project _projectFrom(_Json j) => Project(
@@ -291,6 +325,15 @@ Project _projectFrom(_Json j) => Project(
   milestones: [
     for (final m in _list(j, 'milestones'))
       Milestone(m['name'] as String, m['amount'] as int),
+  ],
+  description: j['description'] as String? ?? '',
+  suspensions: [
+    if (j['suspensions'] != null)
+      for (final s in _list(j, 'suspensions'))
+        Suspension(
+          Day.parse(s['start'] as String),
+          Day.parse(s['until'] as String),
+        ),
   ],
 );
 

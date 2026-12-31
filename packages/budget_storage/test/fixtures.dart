@@ -42,10 +42,11 @@ Movement transfer(int amount, Day on, Pocket to) => Movement(
 
 /// Uses every field of every type at least once. With an older
 /// [schema], only what it could hold: `v1.db`,
-/// `v2.db` and `v3.db` were made from it.
-BudgetSnapshot fullSnapshot({int schema = 4}) {
+/// `v2.db`, `v3.db` and `v4.db` were made from it.
+BudgetSnapshot fullSnapshot({int schema = 5}) {
   final v1 = schema == 1;
   final v3 = schema >= 3;
+  final v5 = schema >= 5;
   const fun = Pocket.envelope('fun');
   const moto = Pocket.project('moto');
   final april = Day(2027, 4, 1);
@@ -199,6 +200,13 @@ BudgetSnapshot fullSnapshot({int schema = 4}) {
         milestones: [
           for (var i = 5; i >= 1; i--) Milestone('Palier $i', i * 1000),
         ],
+        description: v5 ? "Une Honda d'occasion 🏍️\nrévisée par Édem" : '',
+        suspensions: [
+          if (v5) ...[
+            Suspension(Day(2028, 1, 1), Day(2028, 2, 1)),
+            Suspension(Day(2027, 2, 1), Day(2027, 2, 10)),
+          ],
+        ],
       ),
     ],
     challenges: [
@@ -220,6 +228,34 @@ BudgetSnapshot fullSnapshot({int schema = 4}) {
         ),
         ChallengeState.active,
       ),
+    ],
+    media: [
+      if (v5) ...[
+        ProjectMedia(
+          id: 'z-photo',
+          projectId: 'moto',
+          kind: MediaKind.photo,
+          position: 0,
+        ),
+        ProjectMedia(
+          id: 'film',
+          projectId: 'moto',
+          kind: MediaKind.video,
+          position: 1,
+        ),
+        ProjectMedia(
+          id: 'a-photo',
+          projectId: 'moto',
+          kind: MediaKind.photo,
+          position: 3,
+        ),
+        ProjectMedia(
+          id: 'beach',
+          projectId: 'trip',
+          kind: MediaKind.photo,
+          position: 0,
+        ),
+      ],
     ],
     refusedAdvice: {'fastEnvelope:fun': Day(2027, 4, 2)},
     settings: BudgetSettings(
@@ -280,7 +316,10 @@ List<Object?> describe(BudgetSnapshot s) => [
   for (final p in s.projects)
     '${p.id}|${p.name}|${p.target}|${p.plannedMonthly}|${p.createdOn}|'
         '${p.resumedOn}|${p.status}|${describeFunding(p.funding)}|'
-        '${[for (final m in p.milestones) '${m.name}=${m.amount}']}',
+        '${[for (final m in p.milestones) '${m.name}=${m.amount}']}|'
+        '${p.description}|'
+        '${[for (final s in p.suspensions) '${s.start}>${s.until}']}',
+  for (final m in s.media) '${m.id}|${m.projectId}|${m.kind}|${m.position}',
   for (final c in s.challenges)
     '${c.challenge.envelopeId}|${c.challenge.week}|${c.challenge.reference}|'
         '${c.challenge.target}|${c.state}',

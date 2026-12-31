@@ -1959,6 +1959,18 @@ class $ProjectsTable extends Projects
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1970,6 +1982,7 @@ class $ProjectsTable extends Projects
     status,
     fundingKind,
     fundingValue,
+    description,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2057,6 +2070,15 @@ class $ProjectsTable extends Projects
         ),
       );
     }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2102,6 +2124,10 @@ class $ProjectsTable extends Projects
         DriftSqlType.int,
         data['${effectivePrefix}funding_value'],
       ),
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
     );
   }
 
@@ -2121,6 +2147,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
   final String status;
   final String fundingKind;
   final int? fundingValue;
+  final String description;
   const ProjectRow({
     required this.id,
     required this.name,
@@ -2131,6 +2158,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     required this.status,
     required this.fundingKind,
     this.fundingValue,
+    required this.description,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2148,6 +2176,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     if (!nullToAbsent || fundingValue != null) {
       map['funding_value'] = Variable<int>(fundingValue);
     }
+    map['description'] = Variable<String>(description);
     return map;
   }
 
@@ -2166,6 +2195,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
       fundingValue: fundingValue == null && nullToAbsent
           ? const Value.absent()
           : Value(fundingValue),
+      description: Value(description),
     );
   }
 
@@ -2184,6 +2214,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
       status: serializer.fromJson<String>(json['status']),
       fundingKind: serializer.fromJson<String>(json['fundingKind']),
       fundingValue: serializer.fromJson<int?>(json['fundingValue']),
+      description: serializer.fromJson<String>(json['description']),
     );
   }
   @override
@@ -2199,6 +2230,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
       'status': serializer.toJson<String>(status),
       'fundingKind': serializer.toJson<String>(fundingKind),
       'fundingValue': serializer.toJson<int?>(fundingValue),
+      'description': serializer.toJson<String>(description),
     };
   }
 
@@ -2212,6 +2244,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     String? status,
     String? fundingKind,
     Value<int?> fundingValue = const Value.absent(),
+    String? description,
   }) => ProjectRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -2222,6 +2255,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     status: status ?? this.status,
     fundingKind: fundingKind ?? this.fundingKind,
     fundingValue: fundingValue.present ? fundingValue.value : this.fundingValue,
+    description: description ?? this.description,
   );
   ProjectRow copyWithCompanion(ProjectsCompanion data) {
     return ProjectRow(
@@ -2240,6 +2274,9 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
       fundingValue: data.fundingValue.present
           ? data.fundingValue.value
           : this.fundingValue,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
     );
   }
 
@@ -2254,7 +2291,8 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
           ..write('resumedOn: $resumedOn, ')
           ..write('status: $status, ')
           ..write('fundingKind: $fundingKind, ')
-          ..write('fundingValue: $fundingValue')
+          ..write('fundingValue: $fundingValue, ')
+          ..write('description: $description')
           ..write(')'))
         .toString();
   }
@@ -2270,6 +2308,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     status,
     fundingKind,
     fundingValue,
+    description,
   );
   @override
   bool operator ==(Object other) =>
@@ -2283,7 +2322,8 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
           other.resumedOn == this.resumedOn &&
           other.status == this.status &&
           other.fundingKind == this.fundingKind &&
-          other.fundingValue == this.fundingValue);
+          other.fundingValue == this.fundingValue &&
+          other.description == this.description);
 }
 
 class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
@@ -2296,6 +2336,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
   final Value<String> status;
   final Value<String> fundingKind;
   final Value<int?> fundingValue;
+  final Value<String> description;
   final Value<int> rowid;
   const ProjectsCompanion({
     this.id = const Value.absent(),
@@ -2307,6 +2348,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     this.status = const Value.absent(),
     this.fundingKind = const Value.absent(),
     this.fundingValue = const Value.absent(),
+    this.description = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProjectsCompanion.insert({
@@ -2319,6 +2361,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     required String status,
     required String fundingKind,
     this.fundingValue = const Value.absent(),
+    this.description = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -2337,6 +2380,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     Expression<String>? status,
     Expression<String>? fundingKind,
     Expression<int>? fundingValue,
+    Expression<String>? description,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2349,6 +2393,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
       if (status != null) 'status': status,
       if (fundingKind != null) 'funding_kind': fundingKind,
       if (fundingValue != null) 'funding_value': fundingValue,
+      if (description != null) 'description': description,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2363,6 +2408,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     Value<String>? status,
     Value<String>? fundingKind,
     Value<int?>? fundingValue,
+    Value<String>? description,
     Value<int>? rowid,
   }) {
     return ProjectsCompanion(
@@ -2375,6 +2421,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
       status: status ?? this.status,
       fundingKind: fundingKind ?? this.fundingKind,
       fundingValue: fundingValue ?? this.fundingValue,
+      description: description ?? this.description,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2409,6 +2456,9 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     if (fundingValue.present) {
       map['funding_value'] = Variable<int>(fundingValue.value);
     }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2427,6 +2477,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
           ..write('status: $status, ')
           ..write('fundingKind: $fundingKind, ')
           ..write('fundingValue: $fundingValue, ')
+          ..write('description: $description, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4820,6 +4871,582 @@ class UsageEventsCompanion extends UpdateCompanion<UsageRow> {
   }
 }
 
+class $SuspensionsTable extends Suspensions
+    with TableInfo<$SuspensionsTable, SuspensionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SuspensionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  @override
+  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
+    'project_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES projects (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _startMeta = const VerificationMeta('start');
+  @override
+  late final GeneratedColumn<String> start = GeneratedColumn<String>(
+    'start',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _untilMeta = const VerificationMeta('until');
+  @override
+  late final GeneratedColumn<String> until = GeneratedColumn<String>(
+    'until',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [projectId, start, until];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'suspensions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SuspensionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_projectIdMeta);
+    }
+    if (data.containsKey('start')) {
+      context.handle(
+        _startMeta,
+        start.isAcceptableOrUnknown(data['start']!, _startMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startMeta);
+    }
+    if (data.containsKey('until')) {
+      context.handle(
+        _untilMeta,
+        until.isAcceptableOrUnknown(data['until']!, _untilMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_untilMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {projectId, start};
+  @override
+  SuspensionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SuspensionRow(
+      projectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}project_id'],
+      )!,
+      start: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start'],
+      )!,
+      until: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}until'],
+      )!,
+    );
+  }
+
+  @override
+  $SuspensionsTable createAlias(String alias) {
+    return $SuspensionsTable(attachedDatabase, alias);
+  }
+}
+
+class SuspensionRow extends DataClass implements Insertable<SuspensionRow> {
+  final String projectId;
+  final String start;
+  final String until;
+  const SuspensionRow({
+    required this.projectId,
+    required this.start,
+    required this.until,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['project_id'] = Variable<String>(projectId);
+    map['start'] = Variable<String>(start);
+    map['until'] = Variable<String>(until);
+    return map;
+  }
+
+  SuspensionsCompanion toCompanion(bool nullToAbsent) {
+    return SuspensionsCompanion(
+      projectId: Value(projectId),
+      start: Value(start),
+      until: Value(until),
+    );
+  }
+
+  factory SuspensionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SuspensionRow(
+      projectId: serializer.fromJson<String>(json['projectId']),
+      start: serializer.fromJson<String>(json['start']),
+      until: serializer.fromJson<String>(json['until']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'projectId': serializer.toJson<String>(projectId),
+      'start': serializer.toJson<String>(start),
+      'until': serializer.toJson<String>(until),
+    };
+  }
+
+  SuspensionRow copyWith({String? projectId, String? start, String? until}) =>
+      SuspensionRow(
+        projectId: projectId ?? this.projectId,
+        start: start ?? this.start,
+        until: until ?? this.until,
+      );
+  SuspensionRow copyWithCompanion(SuspensionsCompanion data) {
+    return SuspensionRow(
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      start: data.start.present ? data.start.value : this.start,
+      until: data.until.present ? data.until.value : this.until,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SuspensionRow(')
+          ..write('projectId: $projectId, ')
+          ..write('start: $start, ')
+          ..write('until: $until')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(projectId, start, until);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SuspensionRow &&
+          other.projectId == this.projectId &&
+          other.start == this.start &&
+          other.until == this.until);
+}
+
+class SuspensionsCompanion extends UpdateCompanion<SuspensionRow> {
+  final Value<String> projectId;
+  final Value<String> start;
+  final Value<String> until;
+  final Value<int> rowid;
+  const SuspensionsCompanion({
+    this.projectId = const Value.absent(),
+    this.start = const Value.absent(),
+    this.until = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SuspensionsCompanion.insert({
+    required String projectId,
+    required String start,
+    required String until,
+    this.rowid = const Value.absent(),
+  }) : projectId = Value(projectId),
+       start = Value(start),
+       until = Value(until);
+  static Insertable<SuspensionRow> custom({
+    Expression<String>? projectId,
+    Expression<String>? start,
+    Expression<String>? until,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (projectId != null) 'project_id': projectId,
+      if (start != null) 'start': start,
+      if (until != null) 'until': until,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SuspensionsCompanion copyWith({
+    Value<String>? projectId,
+    Value<String>? start,
+    Value<String>? until,
+    Value<int>? rowid,
+  }) {
+    return SuspensionsCompanion(
+      projectId: projectId ?? this.projectId,
+      start: start ?? this.start,
+      until: until ?? this.until,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (projectId.present) {
+      map['project_id'] = Variable<String>(projectId.value);
+    }
+    if (start.present) {
+      map['start'] = Variable<String>(start.value);
+    }
+    if (until.present) {
+      map['until'] = Variable<String>(until.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SuspensionsCompanion(')
+          ..write('projectId: $projectId, ')
+          ..write('start: $start, ')
+          ..write('until: $until, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProjectMediaItemsTable extends ProjectMediaItems
+    with TableInfo<$ProjectMediaItemsTable, MediaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProjectMediaItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  @override
+  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
+    'project_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES projects (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, projectId, kind, position];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'project_media_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MediaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_projectIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MediaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MediaRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      projectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}project_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $ProjectMediaItemsTable createAlias(String alias) {
+    return $ProjectMediaItemsTable(attachedDatabase, alias);
+  }
+}
+
+class MediaRow extends DataClass implements Insertable<MediaRow> {
+  final String id;
+  final String projectId;
+  final String kind;
+  final int position;
+  const MediaRow({
+    required this.id,
+    required this.projectId,
+    required this.kind,
+    required this.position,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['project_id'] = Variable<String>(projectId);
+    map['kind'] = Variable<String>(kind);
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  ProjectMediaItemsCompanion toCompanion(bool nullToAbsent) {
+    return ProjectMediaItemsCompanion(
+      id: Value(id),
+      projectId: Value(projectId),
+      kind: Value(kind),
+      position: Value(position),
+    );
+  }
+
+  factory MediaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MediaRow(
+      id: serializer.fromJson<String>(json['id']),
+      projectId: serializer.fromJson<String>(json['projectId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'projectId': serializer.toJson<String>(projectId),
+      'kind': serializer.toJson<String>(kind),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  MediaRow copyWith({
+    String? id,
+    String? projectId,
+    String? kind,
+    int? position,
+  }) => MediaRow(
+    id: id ?? this.id,
+    projectId: projectId ?? this.projectId,
+    kind: kind ?? this.kind,
+    position: position ?? this.position,
+  );
+  MediaRow copyWithCompanion(ProjectMediaItemsCompanion data) {
+    return MediaRow(
+      id: data.id.present ? data.id.value : this.id,
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MediaRow(')
+          ..write('id: $id, ')
+          ..write('projectId: $projectId, ')
+          ..write('kind: $kind, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, projectId, kind, position);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MediaRow &&
+          other.id == this.id &&
+          other.projectId == this.projectId &&
+          other.kind == this.kind &&
+          other.position == this.position);
+}
+
+class ProjectMediaItemsCompanion extends UpdateCompanion<MediaRow> {
+  final Value<String> id;
+  final Value<String> projectId;
+  final Value<String> kind;
+  final Value<int> position;
+  final Value<int> rowid;
+  const ProjectMediaItemsCompanion({
+    this.id = const Value.absent(),
+    this.projectId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProjectMediaItemsCompanion.insert({
+    required String id,
+    required String projectId,
+    required String kind,
+    required int position,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       projectId = Value(projectId),
+       kind = Value(kind),
+       position = Value(position);
+  static Insertable<MediaRow> custom({
+    Expression<String>? id,
+    Expression<String>? projectId,
+    Expression<String>? kind,
+    Expression<int>? position,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (projectId != null) 'project_id': projectId,
+      if (kind != null) 'kind': kind,
+      if (position != null) 'position': position,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProjectMediaItemsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? projectId,
+    Value<String>? kind,
+    Value<int>? position,
+    Value<int>? rowid,
+  }) {
+    return ProjectMediaItemsCompanion(
+      id: id ?? this.id,
+      projectId: projectId ?? this.projectId,
+      kind: kind ?? this.kind,
+      position: position ?? this.position,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (projectId.present) {
+      map['project_id'] = Variable<String>(projectId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectMediaItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('projectId: $projectId, ')
+          ..write('kind: $kind, ')
+          ..write('position: $position, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$BudgetDatabase extends GeneratedDatabase {
   _$BudgetDatabase(QueryExecutor e) : super(e);
   $BudgetDatabaseManager get managers => $BudgetDatabaseManager(this);
@@ -4834,6 +5461,9 @@ abstract class _$BudgetDatabase extends GeneratedDatabase {
   late final $PostponedPurchasesTable postponedPurchases =
       $PostponedPurchasesTable(this);
   late final $UsageEventsTable usageEvents = $UsageEventsTable(this);
+  late final $SuspensionsTable suspensions = $SuspensionsTable(this);
+  late final $ProjectMediaItemsTable projectMediaItems =
+      $ProjectMediaItemsTable(this);
   late final Index movementsOperation = Index(
     'movements_operation',
     'CREATE INDEX movements_operation ON movements (operation_id)',
@@ -4853,6 +5483,8 @@ abstract class _$BudgetDatabase extends GeneratedDatabase {
     settings,
     postponedPurchases,
     usageEvents,
+    suspensions,
+    projectMediaItems,
     movementsOperation,
   ];
   @override
@@ -4863,6 +5495,20 @@ abstract class _$BudgetDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('milestones', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'projects',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('suspensions', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'projects',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('project_media_items', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -5811,6 +6457,7 @@ typedef $$ProjectsTableCreateCompanionBuilder =
       required String status,
       required String fundingKind,
       Value<int?> fundingValue,
+      Value<String> description,
       Value<int> rowid,
     });
 typedef $$ProjectsTableUpdateCompanionBuilder =
@@ -5824,6 +6471,7 @@ typedef $$ProjectsTableUpdateCompanionBuilder =
       Value<String> status,
       Value<String> fundingKind,
       Value<int?> fundingValue,
+      Value<String> description,
       Value<int> rowid,
     });
 
@@ -5844,6 +6492,45 @@ final class $$ProjectsTableReferences
     ).filter((f) => f.projectId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_milestonesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SuspensionsTable, List<SuspensionRow>>
+  _suspensionsRefsTable(_$BudgetDatabase db) => MultiTypedResultKey.fromTable(
+    db.suspensions,
+    aliasName: 'projects__id__suspensions__project_id',
+  );
+
+  $$SuspensionsTableProcessedTableManager get suspensionsRefs {
+    final manager = $$SuspensionsTableTableManager(
+      $_db,
+      $_db.suspensions,
+    ).filter((f) => f.projectId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_suspensionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ProjectMediaItemsTable, List<MediaRow>>
+  _projectMediaItemsRefsTable(_$BudgetDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.projectMediaItems,
+        aliasName: 'projects__id__project_media_items__project_id',
+      );
+
+  $$ProjectMediaItemsTableProcessedTableManager get projectMediaItemsRefs {
+    final manager = $$ProjectMediaItemsTableTableManager(
+      $_db,
+      $_db.projectMediaItems,
+    ).filter((f) => f.projectId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _projectMediaItemsRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -5904,6 +6591,11 @@ class $$ProjectsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> milestonesRefs(
     Expression<bool> Function($$MilestonesTableFilterComposer f) f,
   ) {
@@ -5920,6 +6612,56 @@ class $$ProjectsTableFilterComposer
           }) => $$MilestonesTableFilterComposer(
             $db: $db,
             $table: $db.milestones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> suspensionsRefs(
+    Expression<bool> Function($$SuspensionsTableFilterComposer f) f,
+  ) {
+    final $$SuspensionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.suspensions,
+      getReferencedColumn: (t) => t.projectId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SuspensionsTableFilterComposer(
+            $db: $db,
+            $table: $db.suspensions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> projectMediaItemsRefs(
+    Expression<bool> Function($$ProjectMediaItemsTableFilterComposer f) f,
+  ) {
+    final $$ProjectMediaItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.projectMediaItems,
+      getReferencedColumn: (t) => t.projectId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectMediaItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.projectMediaItems,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5983,6 +6725,11 @@ class $$ProjectsTableOrderingComposer
     column: $table.fundingValue,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ProjectsTableAnnotationComposer
@@ -6027,6 +6774,11 @@ class $$ProjectsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
   Expression<T> milestonesRefs<T extends Object>(
     Expression<T> Function($$MilestonesTableAnnotationComposer a) f,
   ) {
@@ -6051,6 +6803,57 @@ class $$ProjectsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> suspensionsRefs<T extends Object>(
+    Expression<T> Function($$SuspensionsTableAnnotationComposer a) f,
+  ) {
+    final $$SuspensionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.suspensions,
+      getReferencedColumn: (t) => t.projectId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SuspensionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.suspensions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> projectMediaItemsRefs<T extends Object>(
+    Expression<T> Function($$ProjectMediaItemsTableAnnotationComposer a) f,
+  ) {
+    final $$ProjectMediaItemsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.projectMediaItems,
+          getReferencedColumn: (t) => t.projectId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ProjectMediaItemsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.projectMediaItems,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$ProjectsTableTableManager
@@ -6066,7 +6869,11 @@ class $$ProjectsTableTableManager
           $$ProjectsTableUpdateCompanionBuilder,
           (ProjectRow, $$ProjectsTableReferences),
           ProjectRow,
-          PrefetchHooks Function({bool milestonesRefs})
+          PrefetchHooks Function({
+            bool milestonesRefs,
+            bool suspensionsRefs,
+            bool projectMediaItemsRefs,
+          })
         > {
   $$ProjectsTableTableManager(_$BudgetDatabase db, $ProjectsTable table)
     : super(
@@ -6090,6 +6897,7 @@ class $$ProjectsTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<String> fundingKind = const Value.absent(),
                 Value<int?> fundingValue = const Value.absent(),
+                Value<String> description = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProjectsCompanion(
                 id: id,
@@ -6101,6 +6909,7 @@ class $$ProjectsTableTableManager
                 status: status,
                 fundingKind: fundingKind,
                 fundingValue: fundingValue,
+                description: description,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6114,6 +6923,7 @@ class $$ProjectsTableTableManager
                 required String status,
                 required String fundingKind,
                 Value<int?> fundingValue = const Value.absent(),
+                Value<String> description = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProjectsCompanion.insert(
                 id: id,
@@ -6125,6 +6935,7 @@ class $$ProjectsTableTableManager
                 status: status,
                 fundingKind: fundingKind,
                 fundingValue: fundingValue,
+                description: description,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -6135,36 +6946,86 @@ class $$ProjectsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({milestonesRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (milestonesRefs) db.milestones],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (milestonesRefs)
-                    await $_getPrefetchedDataByColumns<
-                      ProjectRow,
-                      $ProjectsTable,
-                      MilestoneRow,
-                      $MilestonesTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$ProjectsTableReferences
-                          ._milestonesRefsTable(db),
-                      managerFromTypedResult: (p0) => $$ProjectsTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).milestonesRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'project_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({
+                milestonesRefs = false,
+                suspensionsRefs = false,
+                projectMediaItemsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (milestonesRefs) db.milestones,
+                    if (suspensionsRefs) db.suspensions,
+                    if (projectMediaItemsRefs) db.projectMediaItems,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (milestonesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProjectRow,
+                          $ProjectsTable,
+                          MilestoneRow,
+                          $MilestonesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProjectsTableReferences
+                              ._milestonesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProjectsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).milestonesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'project_id',
+                          typedResults: items,
+                        ),
+                      if (suspensionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProjectRow,
+                          $ProjectsTable,
+                          SuspensionRow,
+                          $SuspensionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProjectsTableReferences
+                              ._suspensionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProjectsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).suspensionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'project_id',
+                          typedResults: items,
+                        ),
+                      if (projectMediaItemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProjectRow,
+                          $ProjectsTable,
+                          MediaRow,
+                          $ProjectMediaItemsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProjectsTableReferences
+                              ._projectMediaItemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProjectsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).projectMediaItemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'project_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -6181,7 +7042,11 @@ typedef $$ProjectsTableProcessedTableManager =
       $$ProjectsTableUpdateCompanionBuilder,
       (ProjectRow, $$ProjectsTableReferences),
       ProjectRow,
-      PrefetchHooks Function({bool milestonesRefs})
+      PrefetchHooks Function({
+        bool milestonesRefs,
+        bool suspensionsRefs,
+        bool projectMediaItemsRefs,
+      })
     >;
 typedef $$MilestonesTableCreateCompanionBuilder =
     MilestonesCompanion Function({
@@ -7649,6 +8514,595 @@ typedef $$UsageEventsTableProcessedTableManager =
       UsageRow,
       PrefetchHooks Function()
     >;
+typedef $$SuspensionsTableCreateCompanionBuilder =
+    SuspensionsCompanion Function({
+      required String projectId,
+      required String start,
+      required String until,
+      Value<int> rowid,
+    });
+typedef $$SuspensionsTableUpdateCompanionBuilder =
+    SuspensionsCompanion Function({
+      Value<String> projectId,
+      Value<String> start,
+      Value<String> until,
+      Value<int> rowid,
+    });
+
+final class $$SuspensionsTableReferences
+    extends BaseReferences<_$BudgetDatabase, $SuspensionsTable, SuspensionRow> {
+  $$SuspensionsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ProjectsTable _projectIdTable(_$BudgetDatabase db) =>
+      db.projects.createAlias('suspensions__project_id__projects__id');
+
+  $$ProjectsTableProcessedTableManager get projectId {
+    final $_column = $_itemColumn<String>('project_id')!;
+
+    final manager = $$ProjectsTableTableManager(
+      $_db,
+      $_db.projects,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_projectIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SuspensionsTableFilterComposer
+    extends Composer<_$BudgetDatabase, $SuspensionsTable> {
+  $$SuspensionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get start => $composableBuilder(
+    column: $table.start,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get until => $composableBuilder(
+    column: $table.until,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProjectsTableFilterComposer get projectId {
+    final $$ProjectsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableFilterComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SuspensionsTableOrderingComposer
+    extends Composer<_$BudgetDatabase, $SuspensionsTable> {
+  $$SuspensionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get start => $composableBuilder(
+    column: $table.start,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get until => $composableBuilder(
+    column: $table.until,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProjectsTableOrderingComposer get projectId {
+    final $$ProjectsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableOrderingComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SuspensionsTableAnnotationComposer
+    extends Composer<_$BudgetDatabase, $SuspensionsTable> {
+  $$SuspensionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get start =>
+      $composableBuilder(column: $table.start, builder: (column) => column);
+
+  GeneratedColumn<String> get until =>
+      $composableBuilder(column: $table.until, builder: (column) => column);
+
+  $$ProjectsTableAnnotationComposer get projectId {
+    final $$ProjectsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SuspensionsTableTableManager
+    extends
+        RootTableManager<
+          _$BudgetDatabase,
+          $SuspensionsTable,
+          SuspensionRow,
+          $$SuspensionsTableFilterComposer,
+          $$SuspensionsTableOrderingComposer,
+          $$SuspensionsTableAnnotationComposer,
+          $$SuspensionsTableCreateCompanionBuilder,
+          $$SuspensionsTableUpdateCompanionBuilder,
+          (SuspensionRow, $$SuspensionsTableReferences),
+          SuspensionRow,
+          PrefetchHooks Function({bool projectId})
+        > {
+  $$SuspensionsTableTableManager(_$BudgetDatabase db, $SuspensionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SuspensionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SuspensionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SuspensionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> projectId = const Value.absent(),
+                Value<String> start = const Value.absent(),
+                Value<String> until = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SuspensionsCompanion(
+                projectId: projectId,
+                start: start,
+                until: until,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String projectId,
+                required String start,
+                required String until,
+                Value<int> rowid = const Value.absent(),
+              }) => SuspensionsCompanion.insert(
+                projectId: projectId,
+                start: start,
+                until: until,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SuspensionsTable, SuspensionRow>(table),
+                  $$SuspensionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({projectId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (projectId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.projectId,
+                                referencedTable: $$SuspensionsTableReferences
+                                    ._projectIdTable(db),
+                                referencedColumn: $$SuspensionsTableReferences
+                                    ._projectIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SuspensionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BudgetDatabase,
+      $SuspensionsTable,
+      SuspensionRow,
+      $$SuspensionsTableFilterComposer,
+      $$SuspensionsTableOrderingComposer,
+      $$SuspensionsTableAnnotationComposer,
+      $$SuspensionsTableCreateCompanionBuilder,
+      $$SuspensionsTableUpdateCompanionBuilder,
+      (SuspensionRow, $$SuspensionsTableReferences),
+      SuspensionRow,
+      PrefetchHooks Function({bool projectId})
+    >;
+typedef $$ProjectMediaItemsTableCreateCompanionBuilder =
+    ProjectMediaItemsCompanion Function({
+      required String id,
+      required String projectId,
+      required String kind,
+      required int position,
+      Value<int> rowid,
+    });
+typedef $$ProjectMediaItemsTableUpdateCompanionBuilder =
+    ProjectMediaItemsCompanion Function({
+      Value<String> id,
+      Value<String> projectId,
+      Value<String> kind,
+      Value<int> position,
+      Value<int> rowid,
+    });
+
+final class $$ProjectMediaItemsTableReferences
+    extends
+        BaseReferences<_$BudgetDatabase, $ProjectMediaItemsTable, MediaRow> {
+  $$ProjectMediaItemsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProjectsTable _projectIdTable(_$BudgetDatabase db) =>
+      db.projects.createAlias('project_media_items__project_id__projects__id');
+
+  $$ProjectsTableProcessedTableManager get projectId {
+    final $_column = $_itemColumn<String>('project_id')!;
+
+    final manager = $$ProjectsTableTableManager(
+      $_db,
+      $_db.projects,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_projectIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ProjectMediaItemsTableFilterComposer
+    extends Composer<_$BudgetDatabase, $ProjectMediaItemsTable> {
+  $$ProjectMediaItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProjectsTableFilterComposer get projectId {
+    final $$ProjectsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableFilterComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectMediaItemsTableOrderingComposer
+    extends Composer<_$BudgetDatabase, $ProjectMediaItemsTable> {
+  $$ProjectMediaItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProjectsTableOrderingComposer get projectId {
+    final $$ProjectsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableOrderingComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectMediaItemsTableAnnotationComposer
+    extends Composer<_$BudgetDatabase, $ProjectMediaItemsTable> {
+  $$ProjectMediaItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  $$ProjectsTableAnnotationComposer get projectId {
+    final $$ProjectsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectMediaItemsTableTableManager
+    extends
+        RootTableManager<
+          _$BudgetDatabase,
+          $ProjectMediaItemsTable,
+          MediaRow,
+          $$ProjectMediaItemsTableFilterComposer,
+          $$ProjectMediaItemsTableOrderingComposer,
+          $$ProjectMediaItemsTableAnnotationComposer,
+          $$ProjectMediaItemsTableCreateCompanionBuilder,
+          $$ProjectMediaItemsTableUpdateCompanionBuilder,
+          (MediaRow, $$ProjectMediaItemsTableReferences),
+          MediaRow,
+          PrefetchHooks Function({bool projectId})
+        > {
+  $$ProjectMediaItemsTableTableManager(
+    _$BudgetDatabase db,
+    $ProjectMediaItemsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProjectMediaItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProjectMediaItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProjectMediaItemsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> projectId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectMediaItemsCompanion(
+                id: id,
+                projectId: projectId,
+                kind: kind,
+                position: position,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String projectId,
+                required String kind,
+                required int position,
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectMediaItemsCompanion.insert(
+                id: id,
+                projectId: projectId,
+                kind: kind,
+                position: position,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProjectMediaItemsTable, MediaRow>(table),
+                  $$ProjectMediaItemsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({projectId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (projectId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.projectId,
+                                referencedTable:
+                                    $$ProjectMediaItemsTableReferences
+                                        ._projectIdTable(db),
+                                referencedColumn:
+                                    $$ProjectMediaItemsTableReferences
+                                        ._projectIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ProjectMediaItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BudgetDatabase,
+      $ProjectMediaItemsTable,
+      MediaRow,
+      $$ProjectMediaItemsTableFilterComposer,
+      $$ProjectMediaItemsTableOrderingComposer,
+      $$ProjectMediaItemsTableAnnotationComposer,
+      $$ProjectMediaItemsTableCreateCompanionBuilder,
+      $$ProjectMediaItemsTableUpdateCompanionBuilder,
+      (MediaRow, $$ProjectMediaItemsTableReferences),
+      MediaRow,
+      PrefetchHooks Function({bool projectId})
+    >;
 
 class $BudgetDatabaseManager {
   final _$BudgetDatabase _db;
@@ -7673,4 +9127,8 @@ class $BudgetDatabaseManager {
       $$PostponedPurchasesTableTableManager(_db, _db.postponedPurchases);
   $$UsageEventsTableTableManager get usageEvents =>
       $$UsageEventsTableTableManager(_db, _db.usageEvents);
+  $$SuspensionsTableTableManager get suspensions =>
+      $$SuspensionsTableTableManager(_db, _db.suspensions);
+  $$ProjectMediaItemsTableTableManager get projectMediaItems =>
+      $$ProjectMediaItemsTableTableManager(_db, _db.projectMediaItems);
 }

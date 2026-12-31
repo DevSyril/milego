@@ -55,6 +55,9 @@ void main() {
     for (final p in full.projects.reversed) {
       await repo.saveProject(p);
     }
+    for (final m in full.media.reversed) {
+      await repo.restoreMedia(m);
+    }
     for (final c in full.challenges.reversed) {
       await repo.saveChallenge(c.challenge, c.state);
     }
@@ -484,6 +487,127 @@ void main() {
       expect(await active(), ['b']);
       await repo.revert(project: p('a'));
       expect(await active(), ['a', 'b']);
+    });
+  });
+
+  group('suspension du principal', () {
+    late BudgetRepository repo;
+    final april = Day(2027, 4, 10);
+    final may = Day(2027, 5, 10);
+    Project p(String id, {int month = 1, Suspension? stop}) => Project(
+      id: id,
+      name: id,
+      target: 1000,
+      plannedMonthly: 0,
+      createdOn: Day(2027, month, 1),
+      suspensions: [?stop],
+    );
+    setUp(() async {
+      repo = await newRepository();
+      await repo.saveProject(p('a', month: 3));
+      await repo.saveProject(p('c', month: 2));
+      await repo.saveProject(p('b'));
+      await repo.saveProject(p('a', month: 3, stop: Suspension(april, may)));
+    });
+
+    test('le plus ancien des autres le remplace jusqu\'à la reprise', () async {
+      final s = await repo.load();
+      expect(s.mainProjectOn(april)!.id, 'b');
+      expect(
+        [for (final p in s.activeProjectsOn(april)) p.id],
+        ['b', 'c', 'a'],
+      );
+      expect(s.mainProjectOn(may)!.id, 'a');
+      expect([for (final p in s.activeProjectsOn(may)) p.id], ['a', 'b', 'c']);
+      expect(s.settings.mainProjectId, 'a');
+    });
+    test('seul, il reste principal', () async {
+      for (final id in ['b', 'c']) {
+        await repo.saveProject(p(id).pause(april));
+      }
+      expect((await repo.load()).mainProjectOn(april)!.id, 'a');
+    });
+    test('il garde sa place parmi les trois', () async {
+      await expectLater(repo.saveProject(p('d')), throwsStateError);
+    });
+    test('les restes vont à son remplaçant', () async {
+      await repo.record([opening(5000, Day(2027, 4, 1))]);
+      await repo.saveEnvelope(
+        Envelope(
+          id: 'fun',
+          name: 'Loisirs',
+          position: 0,
+          createdOn: Day(2027, 4, 1),
+          leftover: Leftover.toProject,
+        ),
+      );
+      await repo.record([
+        transfer(5000, Day(2027, 4, 1), const Pocket.envelope('fun')),
+      ]);
+      await repo.closeEndedPeriods(Day(2027, 5, 1));
+      final journal = (await repo.load()).journal;
+      expect(journal.balance(const Pocket.project('b')), 5000);
+    });
+  });
+
+  group('photos et vidéos', () {
+    late BudgetRepository repo;
+    setUp(() async {
+      repo = await newRepository();
+      await repo.saveProject(project('moto'));
+    });
+    Future<List<String>> ids() async => [
+      for (final m in (await repo.load()).mediaOf('moto')) m.id,
+    ];
+
+    test('dix au plus, sinon rien n\'est écrit', () async {
+      await repo.addMedia('moto', [
+        for (var i = 0; i < 9; i++) ('m$i', MediaKind.photo),
+      ]);
+      await expectLater(
+        repo.addMedia('moto', [('x', MediaKind.photo), ('y', MediaKind.video)]),
+        throwsStateError,
+      );
+      expect(await ids(), hasLength(9));
+      await repo.addMedia('moto', [('x', MediaKind.video)]);
+      expect((await ids()).last, 'x');
+    });
+    test('retirer, puis annuler, rend le même ordre', () async {
+      await repo.addMedia('moto', [
+        for (final id in ['c', 'a', 'b']) (id, MediaKind.photo),
+      ]);
+      final a = (await repo.load()).media[1];
+      await repo.removeMedia('a');
+      expect(await ids(), ['c', 'b']);
+      await repo.restoreMedia(a);
+      expect(await ids(), ['c', 'a', 'b']);
+    });
+    test('un ajout après un retrait va à la fin', () async {
+      await repo.addMedia('moto', [
+        for (final id in ['c', 'a', 'b']) (id, MediaKind.photo),
+      ]);
+      await repo.removeMedia('c');
+      await repo.addMedia('moto', [('d', MediaKind.photo)]);
+      expect(await ids(), ['a', 'b', 'd']);
+    });
+    test('changer le projet garde ses médias', () async {
+      await repo.addMedia('moto', [('a', MediaKind.photo)]);
+      await repo.saveProject(project('moto').copyWith(name: 'Zem'));
+      expect(await ids(), ['a']);
+    });
+    test('un nom de fichier ne peut pas être un chemin', () {
+      for (final id in ['', '../a', 'a/b', 'a.db', 'a' * 65]) {
+        expect(
+          () => ProjectMedia(
+            id: id,
+            projectId: 'moto',
+            kind: MediaKind.photo,
+            position: 0,
+          ),
+          throwsArgumentError,
+          reason: id,
+        );
+      }
     });
   });
 }

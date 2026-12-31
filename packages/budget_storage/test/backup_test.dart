@@ -118,8 +118,12 @@ void main() {
       (r as Map).remove('dueDay');
     }
     for (final p in json['projects'] as List) {
-      (p as Map).remove('resumedOn');
+      (p as Map)
+        ..remove('resumedOn')
+        ..remove('description')
+        ..remove('suspensions');
     }
+    json.remove('media');
     expect(describe(snapshotFromJson(json)), describe(fullSnapshot(schema: 1)));
   });
   test('JSON incohérent refusé', () {
@@ -161,6 +165,20 @@ void main() {
       );
     }
     rejects((j) => (j['usage'] as List).first['millis'] = -1);
+    rejects((j) => (j['media'] as List).first['projectId'] = 'absent');
+    rejects((j) => (j['media'] as List).first['id'] = '../budget.db');
+    rejects((j) => (j['media'] as List).first['kind'] = 'sound');
+    rejects((j) => (j['media'] as List).add((j['media'] as List).first));
+    rejects((j) {
+      final media = j['media'] as List;
+      for (var i = 0; i < 8; i++) {
+        media.add({...media.first as Map<String, dynamic>, 'id': 'more$i'});
+      }
+    });
+    rejects((j) {
+      final suspensions = (j['projects'] as List).last['suspensions'] as List;
+      suspensions.add(suspensions.first);
+    });
     rejects((j) {
       final projects = j['projects'] as List;
       for (var i = 0; i < 3; i++) {

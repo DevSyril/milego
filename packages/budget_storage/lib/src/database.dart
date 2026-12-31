@@ -67,6 +67,31 @@ class Projects extends Table {
   TextColumn get status => text()();
   TextColumn get fundingKind => text()();
   IntColumn get fundingValue => integer().nullable()();
+  TextColumn get description => text().withDefault(const Constant(''))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('SuspensionRow')
+class Suspensions extends Table {
+  TextColumn get projectId =>
+      text().references(Projects, #id, onDelete: KeyAction.cascade)();
+  TextColumn get start => text()();
+  TextColumn get until => text()();
+
+  @override
+  Set<Column> get primaryKey => {projectId, start};
+}
+
+/// A photo or a video of a project. Its file is named after [id].
+@DataClassName('MediaRow')
+class ProjectMediaItems extends Table {
+  TextColumn get id => text()();
+  TextColumn get projectId =>
+      text().references(Projects, #id, onDelete: KeyAction.cascade)();
+  TextColumn get kind => text()();
+  IntColumn get position => integer()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -159,13 +184,15 @@ class UsageEvents extends Table {
     Settings,
     PostponedPurchases,
     UsageEvents,
+    Suspensions,
+    ProjectMediaItems,
   ],
 )
 class BudgetDatabase extends _$BudgetDatabase {
   BudgetDatabase(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   /// All or nothing: an interrupted migration leaves the old file readable.
   @override
@@ -202,5 +229,10 @@ class BudgetDatabase extends _$BudgetDatabase {
     },
     from3To4: (m, schema) =>
         m.addColumn(schema.settings, schema.settings.mainProjectId),
+    from4To5: (m, schema) async {
+      await m.createTable(schema.suspensions);
+      await m.createTable(schema.projectMediaItems);
+      await m.addColumn(schema.projects, schema.projects.description);
+    },
   );
 }

@@ -29,6 +29,34 @@ final class PostponedPurchase {
   final Day remindOn;
 }
 
+enum MediaKind { photo, video }
+
+final _mediaId = RegExp(r'^[A-Za-z0-9-]{1,64}$');
+
+/// A photo or a video of a project. The file is kept outside the database,
+/// named after [id].
+final class ProjectMedia {
+  ProjectMedia({
+    required this.id,
+    required this.projectId,
+    required this.kind,
+    required this.position,
+  }) {
+    // An imported one must not name a file somewhere else.
+    if (_mediaId.stringMatch(id) != id) {
+      throw ArgumentError('Invalid media id');
+    }
+  }
+
+  final String id;
+  final String projectId;
+  final MediaKind kind;
+  final int position;
+}
+
+/// How many photos and videos a project can have.
+const maxProjectMedia = 10;
+
 enum UsageKind { entry, afford }
 
 /// Something the user did, measured on the phone only.
@@ -123,6 +151,7 @@ final class BudgetSnapshot {
     Map<String, Day> refusedAdvice = const {},
     List<PostponedPurchase> postponed = const [],
     List<UsageEvent> usage = const [],
+    List<ProjectMedia> media = const [],
     this.settings = const BudgetSettings(),
   }) : envelopes = List.unmodifiable(envelopes),
        archivedEnvelopes = List.unmodifiable(archivedEnvelopes),
@@ -132,7 +161,8 @@ final class BudgetSnapshot {
        challenges = List.unmodifiable(challenges),
        refusedAdvice = Map.unmodifiable(refusedAdvice),
        postponed = List.unmodifiable(postponed),
-       usage = List.unmodifiable(usage);
+       usage = List.unmodifiable(usage),
+       media = List.unmodifiable(media);
 
   static final empty = BudgetSnapshot(journal: Journal([]));
 
@@ -159,9 +189,20 @@ final class BudgetSnapshot {
 
   /// In the order it was recorded.
   final List<UsageEvent> usage;
+
+  /// Sorted by project, then by position.
+  final List<ProjectMedia> media;
   final BudgetSettings settings;
 
-  BudgetSnapshot withSettings(BudgetSettings settings) => BudgetSnapshot(
+  BudgetSnapshot withSettings(BudgetSettings settings) =>
+      _copyWith(settings: settings);
+
+  BudgetSnapshot withMedia(List<ProjectMedia> media) => _copyWith(media: media);
+
+  BudgetSnapshot _copyWith({
+    BudgetSettings? settings,
+    List<ProjectMedia>? media,
+  }) => BudgetSnapshot(
     journal: journal,
     envelopes: envelopes,
     archivedEnvelopes: archivedEnvelopes,
@@ -172,8 +213,14 @@ final class BudgetSnapshot {
     refusedAdvice: refusedAdvice,
     postponed: postponed,
     usage: usage,
-    settings: settings,
+    media: media ?? this.media,
+    settings: settings ?? this.settings,
   );
+
+  List<ProjectMedia> mediaOf(String projectId) => [
+    for (final m in media)
+      if (m.projectId == projectId) m,
+  ];
 
   /// The main one first, then the oldest first.
   List<Project> get activeProjects {
@@ -184,8 +231,22 @@ final class BudgetSnapshot {
     return [?main, ...active.where((p) => p != main)];
   }
 
-  /// The one the home screen and the coach follow.
+  /// The one the user put first, even while it is suspended: see
+  /// [mainProjectOn].
   Project? get mainProject => activeProjects.firstOrNull;
+
+  /// [activeProjects], with the suspended ones last.
+  List<Project> activeProjectsOn(Day today) {
+    final active = activeProjects;
+    return [
+      ...active.where((p) => p.isRunningOn(today)),
+      ...active.where((p) => !p.isRunningOn(today)),
+    ];
+  }
+
+  /// The one the home screen and the coach follow: while the main project is
+  /// suspended, another one stands in for it.
+  Project? mainProjectOn(Day today) => activeProjectsOn(today).firstOrNull;
 
   Challenge? get activeChallenge => challenges
       .where((c) => c.state == ChallengeState.active)
