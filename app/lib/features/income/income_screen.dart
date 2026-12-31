@@ -60,6 +60,10 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
     _proposal++;
   });
 
+  /// The first day this income pays for, when it is not today.
+  Day? _fundsFrom(BudgetSnapshot s) =>
+      _forNextMonth ? nextBudgetMonth(_on, s.settings.startDay).start : null;
+
   Future<void> _confirm(BudgetSnapshot s, IncomeDraft draft) async {
     if (_saving) return;
     setState(() => _saving = true);
@@ -70,9 +74,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
         unallocated: s.journal.balance(Pocket.unallocated),
         amounts: draft.amounts,
         on: _on,
-        fundsFrom: _forNextMonth
-            ? nextBudgetMonth(_on, s.settings.startDay).start
-            : null,
+        fundsFrom: _fundsFrom(s),
         note: _source,
         newId: ref.read(newIdProvider),
       );
@@ -166,7 +168,8 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
     final pockets = [
       for (final r in s.reserves) r.pocket,
       for (final e in s.envelopes) e.pocket,
-      for (final p in s.activeProjects) p.pocket,
+      for (final p in s.activeProjects)
+        if (p.isRunningOn(_fundsFrom(s) ?? _on)) p.pocket,
     ];
     return [
       if (canFundNextMonth(_on, startDay)) ...[

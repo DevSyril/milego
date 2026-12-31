@@ -159,7 +159,7 @@ class _OverspendSheetState extends ConsumerState<_OverspendSheet> {
                             Text(
                               projectDelayText(
                                 source.projectDelayDays,
-                                name: projectNameIn(s, source.pocket),
+                                name: projectNameIn(s, source.pocket, today),
                               ),
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,

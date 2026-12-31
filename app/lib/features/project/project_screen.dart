@@ -25,7 +25,7 @@ class ProjectScreen extends ConsumerWidget {
     final s = ref.watch(snapshotProvider).value ?? BudgetSnapshot.empty;
     final today = ref.watch(todayProvider);
     final view = projectViewOf(s, today);
-    final others = openProjects(s).skip(1).toList();
+    final others = openProjects(s, today).skip(1).toList();
     final margin = pageMargin(context);
     void create() => startProject(context, ref, s);
     return PlainBars(

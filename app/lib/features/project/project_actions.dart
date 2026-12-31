@@ -30,12 +30,7 @@ Future<void> resumeProject(
   final s = await repository.load();
   if (!context.mounted) return;
   if (!await _makeRoom(context, ref, s) || !context.mounted) return;
-  await trySaving(
-    context,
-    () => repository.saveProject(
-      p.copyWith(status: ProjectStatus.active, resumedOn: today),
-    ),
-  );
+  await trySaving(context, () => repository.saveProject(p.resume(today)));
 }
 
 /// True when one more project can be active, if needed after a pause that the
@@ -83,8 +78,6 @@ Future<bool> _makeRoom(
   );
   if (chosen == null || !context.mounted) return false;
   final repository = ref.read(repositoryProvider);
-  return trySaving(
-    context,
-    () => repository.saveProject(chosen.copyWith(status: ProjectStatus.paused)),
-  );
+  final paused = chosen.pause(ref.read(todayProvider));
+  return trySaving(context, () => repository.saveProject(paused));
 }

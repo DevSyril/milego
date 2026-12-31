@@ -18,7 +18,7 @@ Advice? todaysAdvice(BudgetSnapshot s, Day today) => adviceOfTheDay(
     journal: s.journal,
     envelopes: s.envelopes,
     reserves: s.reserves,
-    project: s.mainProject,
+    project: s.mainProjectOn(today),
     activeChallenge: s.activeChallenge,
     today: today,
     startDay: s.settings.startDay,
@@ -57,7 +57,7 @@ AdviceView adviceViewOf(BudgetSnapshot s, Advice a, Day today) {
       final name = pocketName(s, Pocket.envelope(a.targetId));
       return AdviceView(
         'Il restera sans doute $amount dans $name.',
-        switch (projectNameIn(s, s.mainProject?.pocket)) {
+        switch (projectNameIn(s, s.mainProjectOn(today)?.pocket, today)) {
           null => 'Verser au projet',
           final main => 'Verser à $main',
         },

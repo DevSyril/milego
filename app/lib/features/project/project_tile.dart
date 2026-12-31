@@ -137,18 +137,25 @@ class ProjectStanding extends StatelessWidget {
             child: Text(switch (card.status) {
               ForecastStatus.reached => 'Objectif atteint',
               ForecastStatus.inactive => 'En pause',
+              ForecastStatus.suspended => 'Suspendu',
               _ =>
                 card.needsPlan
                     ? "Indique une cotisation pour voir ta date d'arrivée"
                     : "Projet à l'arrêt",
             }, style: on(text.headlineSmall!)),
           ),
+        if (card.status == ForecastStatus.suspended) ...[
+          const SizedBox(height: 4),
+          Text(resumeText(card, today), style: soft(text.bodyMedium!)),
+        ],
         const SizedBox(height: 4),
         StitchTrack(
           progress: card.progress,
           stops: card.stops,
           height: isLarge ? 42 : 34,
-          isPaused: card.status == ForecastStatus.inactive,
+          isPaused:
+              card.status == ForecastStatus.inactive ||
+              card.status == ForecastStatus.suspended,
         ),
         const SizedBox(height: 4),
         AmountText(

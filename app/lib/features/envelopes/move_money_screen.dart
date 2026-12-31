@@ -81,15 +81,15 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
     if (_saving) return;
     setState(() => _saving = true);
     try {
+      final today = ref.read(todayProvider);
       final project = s.projects.where((p) => p.pocket == to).firstOrNull;
       final open = project == null ? 0 : repayable(project, s.journal);
       var isRepayment = false;
       if (open > 0) {
-        final answer = await _askRepayment(open, projectNameIn(s, to));
+        final answer = await _askRepayment(open, projectNameIn(s, to, today));
         if (answer == null || !mounted) return;
         isRepayment = answer;
       }
-      final today = ref.read(todayProvider);
       final newId = ref.read(newIdProvider);
       final repaid = min(open, _amount);
       final movements = isRepayment
@@ -185,7 +185,9 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
       for (final p in _pockets(s))
         if (p != from &&
             (p.kind != PocketKind.project ||
-                s.activeProjects.any((a) => a.pocket == p)))
+                s.activeProjects.any(
+                  (a) => a.pocket == p && a.isRunningOn(today),
+                )))
           p,
     ];
     final to = _to == from ? null : _to;
@@ -251,14 +253,16 @@ class _MoveMoneyScreenState extends ConsumerState<MoveMoneyScreen> {
           ],
           if (gain != null && !tooMuch) ...[
             const SizedBox(height: 12),
-            _ProjectLine(projectGainText(gain, name: projectNameIn(s, to))),
+            _ProjectLine(
+              projectGainText(gain, name: projectNameIn(s, to, today)),
+            ),
           ],
           if (from?.kind == PocketKind.project && _amount > 0 && !tooMuch) ...[
             const SizedBox(height: 12),
             _ProjectLine(
               projectDelayText(
                 projectDelay(s, from!, _amount, today),
-                name: projectNameIn(s, from),
+                name: projectNameIn(s, from, today),
               ),
             ),
           ],

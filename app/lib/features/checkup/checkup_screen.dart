@@ -226,7 +226,7 @@ class _CheckupScreenState extends ConsumerState<CheckupScreen> {
                 child: Text(
                   projectDelayText(
                     projectDelay(s, pocket, amount, today),
-                    name: projectNameIn(s, pocket),
+                    name: projectNameIn(s, pocket, today),
                   ),
                   style: text.bodyMedium,
                 ),

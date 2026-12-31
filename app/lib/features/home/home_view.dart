@@ -43,7 +43,7 @@ HomeView homeViewOf(BudgetSnapshot s, Day today) {
       journal: s.journal,
       envelopes: s.envelopes,
       reserves: s.reserves,
-      project: s.mainProject,
+      project: s.mainProjectOn(today),
       activeChallenge: s.activeChallenge,
       today: today,
       startDay: startDay,

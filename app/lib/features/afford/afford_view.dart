@@ -36,10 +36,10 @@ final class AffordAnswer {
 
 /// The projects that can complete a purchase, the main one first. Fewer than
 /// two when there is nothing to choose.
-List<Project> projectsToAsk(BudgetSnapshot s, Affordability plan) {
+List<Project> projectsToAsk(BudgetSnapshot s, Affordability plan, Day today) {
   if (plan.fromProject == 0 && plan.missing == 0) return const [];
   return [
-    for (final p in openProjects(s))
+    for (final p in openProjects(s, today))
       if (s.journal.balance(p.pocket) > 0) p,
   ];
 }
@@ -52,8 +52,8 @@ AffordAnswer affordAnswerOf(
   Day today, {
   Project? project,
 }) {
-  final helper = project ?? followedProject(s);
-  final name = projectNameIn(s, helper?.pocket);
+  final helper = project ?? followedProject(s, today);
+  final name = projectNameIn(s, helper?.pocket, today);
   final startDay = s.settings.startDay;
   final plan = checkAffordability(
     price: price,

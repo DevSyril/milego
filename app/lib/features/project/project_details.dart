@@ -19,6 +19,7 @@ import 'finish_project_screen.dart';
 import 'project_actions.dart';
 import 'project_form.dart';
 import 'project_view.dart';
+import 'suspend_screen.dart';
 
 /// What the project needs, and what can be done with it.
 class ProjectDetails extends ConsumerWidget {
@@ -84,13 +85,21 @@ class ProjectDetails extends ConsumerWidget {
       trySaving(context, () => repository.saveProject(changed));
     }
 
+    final isSuspended = p.isActive && p.isSuspendedOn(today);
+    final suspension = p.isActive ? p.suspensionOn(today) : null;
     final main = FilledButton(
       style: _sideBySide,
-      onPressed: p.isActive
-          ? () => openScreen(context, MoveMoneyScreen(to: p.pocket))
-          : () => resumeProject(context, ref, p),
+      onPressed: !p.isActive
+          ? () => resumeProject(context, ref, p)
+          : isSuspended
+          ? () => save(p.endSuspension(today))
+          : () => openScreen(context, MoveMoneyScreen(to: p.pocket)),
       child: Text(
-        p.isActive ? 'Cotiser' : 'Reprendre',
+        !p.isActive
+            ? 'Reprendre'
+            : isSuspended
+            ? 'Reprendre maintenant'
+            : 'Cotiser',
         textAlign: TextAlign.center,
       ),
     );
@@ -120,6 +129,15 @@ class ProjectDetails extends ConsumerWidget {
         if (view.rateText case final rate?) ...[
           const SizedBox(height: 4),
           Text(rate, style: text.bodyMedium),
+        ],
+        if (suspension != null && !isSuspended) ...[
+          const SizedBox(height: 4),
+          Text(
+            'Suspendu à partir du '
+            '${formatDate(suspension.start, today: today)}, reprise le '
+            '${formatDate(suspension.until, today: today)}',
+            style: text.bodyMedium,
+          ),
         ],
         const SizedBox(height: 18),
         if (isNarrow) ...[
@@ -198,12 +216,26 @@ class ProjectDetails extends ConsumerWidget {
             ),
             if (p.isActive)
               ListRow.action(
+                icon: MilegoIcons.calendar,
+                label: suspension == null
+                    ? 'Suspendre pour une période'
+                    : 'Modifier la suspension',
+                onTap: () => openScreen(context, SuspendScreen(p)),
+              ),
+            if (suspension != null && !isSuspended)
+              ListRow.action(
+                icon: MilegoIcons.x,
+                label: 'Annuler la suspension',
+                onTap: () => save(p.endSuspension(today)),
+              ),
+            if (p.isActive)
+              ListRow.action(
                 icon: MilegoIcons.pause,
                 // Below other projects, it says which one.
                 label: others == null
                     ? 'Mettre en pause'
                     : 'Mettre ${p.name} en pause',
-                onTap: () => save(p.copyWith(status: ProjectStatus.paused)),
+                onTap: () => save(p.pause(today)),
               ),
             ListRow.action(
               icon: MilegoIcons.circleCheck,

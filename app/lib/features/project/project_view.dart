@@ -16,6 +16,7 @@ final class ProjectCard {
     required this.saved,
     required this.target,
     this.stops = const [],
+    this.resumesOn,
   });
 
   final String name;
@@ -36,6 +37,9 @@ final class ProjectCard {
   /// The milestones, from 0 to 1.
   final List<double> stops;
 
+  /// The day a suspended project starts again.
+  final Day? resumesOn;
+
   /// From 0 to 1.
   double get progress => (saved / target).clamp(0, 1);
 }
@@ -44,7 +48,8 @@ final class ProjectCard {
 String projectStateText(ProjectCard card, Day today) => switch (card.status) {
   ForecastStatus.reached => 'Objectif atteint',
   ForecastStatus.inactive => 'En pause',
-  ForecastStatus.suspended => 'Suspendu',
+  ForecastStatus.suspended =>
+    'Suspendu, reprend le ${formatDate(card.resumesOn!, today: today)}',
   ForecastStatus.stalled =>
     card.needsPlan ? 'Sans cotisation prévue' : "À l'arrêt",
   ForecastStatus.onTrack => switch (card.arrival) {
@@ -93,19 +98,27 @@ final class ProjectView {
   final List<Contribution> recent;
 }
 
-/// The projects under way: the main one, the other active ones, the paused
-/// ones.
-List<Project> openProjects(BudgetSnapshot s) => [
-  ...s.activeProjects,
+/// When a project suspended on [today] starts again, and what follows.
+String resumeText(ProjectCard card, Day today) => [
+  'Reprend le ${formatDate(card.resumesOn!, today: today)}',
+  if (card.arrival case final day?)
+    'arrivée vers le ${formatDate(day, today: today)}',
+].join(' · ');
+
+/// The projects under way: the main one, the other active ones, the suspended
+/// ones, the paused ones.
+List<Project> openProjects(BudgetSnapshot s, Day today) => [
+  ...s.activeProjectsOn(today),
   ...s.projects.where((p) => p.status == ProjectStatus.paused),
 ];
 
 /// The project put first, active or paused.
-Project? followedProject(BudgetSnapshot s) => openProjects(s).firstOrNull;
+Project? followedProject(BudgetSnapshot s, Day today) =>
+    openProjects(s, today).firstOrNull;
 
 /// The name of the project of [pocket], when "your project" could be another.
-String? projectNameIn(BudgetSnapshot s, Pocket? pocket) {
-  final open = openProjects(s);
+String? projectNameIn(BudgetSnapshot s, Pocket? pocket, Day today) {
+  final open = openProjects(s, today);
   return open.length < 2
       ? null
       : open.where((p) => p.pocket == pocket).firstOrNull?.name;
@@ -113,7 +126,7 @@ String? projectNameIn(BudgetSnapshot s, Pocket? pocket) {
 
 /// [project], or the one put first.
 ProjectView? projectViewOf(BudgetSnapshot s, Day today, [Project? project]) {
-  final p = project ?? followedProject(s);
+  final p = project ?? followedProject(s, today);
   if (p == null) return null;
   final forecast = forecastProject(p, s.journal, today);
   final saved = s.journal.balance(p.pocket);
@@ -141,6 +154,7 @@ ProjectView? projectViewOf(BudgetSnapshot s, Day today, [Project? project]) {
       saved: saved,
       target: p.target,
       stops: [for (final m in p.milestones) m.amount / p.target],
+      resumesOn: p.isSuspendedOn(today) ? p.suspensionOn(today)!.until : null,
     ),
     remaining: forecast.remaining,
     rateText: rate == null
@@ -154,9 +168,9 @@ ProjectView? projectViewOf(BudgetSnapshot s, Day today, [Project? project]) {
           m.name,
           m.amount,
           saved >= m.amount,
-          rate == null || saved >= m.amount
+          saved >= m.amount || !p.isActive
               ? null
-              : today.addDays(rate.daysFor(m.amount - saved)),
+              : forecast.arrivalOf(m.amount - saved),
         ),
     ],
     recent: recent.reversed.take(10).toList(),

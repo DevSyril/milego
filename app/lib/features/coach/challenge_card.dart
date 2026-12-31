@@ -37,7 +37,8 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
     final repository = ref.read(repositoryProvider);
     try {
       final s = await repository.load();
-      final project = s.mainProject;
+      final today = ref.read(todayProvider);
+      final project = _receiver(s, today);
       final movements = !transfer || project == null
           ? const <Movement>[]
           : engine.settleChallenge(
@@ -45,7 +46,7 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
               envelope: e,
               project: project,
               journal: s.journal,
-              today: ref.read(todayProvider),
+              today: today,
               startDay: s.settings.startDay,
               newId: ref.read(newIdProvider),
             );
@@ -58,7 +59,7 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
       showUndo(
         context,
         '${formatFrancs(movements.single.amount)} versés à '
-        '${projectNameIn(s, project!.pocket) ?? 'ton projet'}.',
+        '${projectNameIn(s, project!.pocket, today) ?? 'ton projet'}.',
         () => repository.revert(
           undo: [movements.single.operationId],
           challenge: c,
@@ -67,6 +68,12 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// The project the savings can go to: a suspended one receives nothing.
+  Project? _receiver(BudgetSnapshot s, Day today) {
+    final main = s.mainProjectOn(today);
+    return main != null && main.isRunningOn(today) ? main : null;
   }
 
   @override
@@ -122,12 +129,12 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
         ?.to;
     final sweptTo = switch (swept?.kind) {
       null => null,
-      PocketKind.project => projectNameIn(s, swept) ?? 'ton projet',
+      PocketKind.project => projectNameIn(s, swept, today) ?? 'ton projet',
       _ => 'À répartir',
     };
-    final project = s.mainProject;
+    final project = _receiver(s, today);
     final canTransfer = project != null && share > 0;
-    final name = projectNameIn(s, project?.pocket);
+    final name = projectNameIn(s, project?.pocket, today);
     final toProject = name == null ? 'au projet' : 'à $name';
     final gain = canTransfer
         ? projectGain(s, project, share, today, from: e.pocket)
