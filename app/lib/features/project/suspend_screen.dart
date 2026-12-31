@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:budget_engine/budget_engine.dart';
 import 'package:budget_storage/budget_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,12 +34,15 @@ class _SuspendScreenState extends ConsumerState<SuspendScreen> {
   late Day? _until = _editing?.until;
   bool _saving = false;
 
-  Future<Day?> _pick(Day initial, {required Day first}) async {
+  Future<Day?> _pick(Day? current, {required Day first}) async {
+    // The picker refuses a date out of its bounds: the one chosen before may be
+    // over since midnight, or further than what is offered.
+    final initial = current == null || current < first ? first : current;
     final picked = await showDatePicker(
       context: context,
       initialDate: DateTime(initial.year, initial.month, initial.day),
       firstDate: DateTime(first.year, first.month, first.day),
-      lastDate: DateTime(first.year + 5, 12, 31),
+      lastDate: DateTime(max(first.year + 5, initial.year), 12, 31),
     );
     return picked == null || !mounted
         ? null
@@ -55,11 +60,7 @@ class _SuspendScreenState extends ConsumerState<SuspendScreen> {
 
   Future<void> _pickUntil(Day today) async {
     final first = (_start > today ? _start : today).addDays(1);
-    final until = _until;
-    final picked = await _pick(
-      until != null && until >= first ? until : first,
-      first: first,
-    );
+    final picked = await _pick(_until, first: first);
     if (picked != null) setState(() => _until = picked);
   }
 

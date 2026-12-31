@@ -143,6 +143,33 @@ void main() {
     expect((await app.load()).projects.single.suspensions, isEmpty);
   });
 
+  testWidgets('une suspension lointaine se rapproche', (tester) async {
+    final app = await open(tester, [
+      named('Moto', stop: Suspension(Day(2032, 12, 1), Day(2037, 6, 1))),
+    ]);
+    await app.tapText('Modifier la suspension');
+    await app.tapText('Début : 1er décembre 2032');
+    await app.tapText('décembre 2032');
+    await app.tapText('2027');
+    await app.tapText('15');
+    await app.tapText('OK');
+    await app.tapText('Reprise : 1er juin 2037');
+    expect(tester.takeException(), isNull);
+    await app.tapText('20');
+    await app.tapText('OK');
+    expect(find.text('Reprise : 20 juin 2037'), findsOneWidget);
+  });
+
+  testWidgets('le début se choisit encore après minuit', (tester) async {
+    final app = await open(tester, [named('Moto')]);
+    await app.tapText('Suspendre pour une période');
+    await app.goTo(testDay.addDays(1));
+    await app.tapText("Début : aujourd'hui");
+    expect(tester.takeException(), isNull);
+    await app.tapText('OK');
+    expect(find.text("Début : aujourd'hui"), findsOneWidget);
+  });
+
   testWidgets('commencée, elle garde son début', (tester) async {
     final app = await open(tester, [named('Moto', stop: now)]);
     await app.goTo(Day(2027, 4, 15));

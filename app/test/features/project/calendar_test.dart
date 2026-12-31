@@ -107,7 +107,7 @@ void main() {
       expect(dayOf(v, CalendarMark.milestoneExpected), stop.until.addDays(10));
       expect(dayOf(v, CalendarMark.arrival), stop.until.addDays(80));
       expect(dayOf(v, CalendarMark.suspended), testDay);
-      expect(dayOf(v, CalendarMark.resumed), stop.until);
+      expect(dayOf(v, CalendarMark.suspensionEnd), stop.until);
       expect(v.suspensions, [stop]);
     });
 
@@ -200,6 +200,57 @@ void main() {
         findsOneWidget,
       );
       semantics.dispose();
+    });
+
+    for (final (scale, size) in const [
+      (1.0, Size(320, 1900)),
+      (2.0, Size(320, 2600)),
+    ]) {
+      testWidgets('une case montre tous ses symboles, $scale', (tester) async {
+        await open(
+          tester,
+          p(
+            target: 5000,
+            milestones: [Milestone('Casque', 3000)],
+            stops: [Suspension(april(5), april(8))],
+          ),
+          [put(6000, april(5)), take(500, april(5))],
+          textScale: scale,
+          size: size,
+        );
+        final cell = find.ancestor(
+          of: find.text('5'),
+          matching: find.byType(GestureDetector),
+        );
+        final box = tester.getRect(cell.first);
+        for (final icon in [
+          MilegoIcons.plus,
+          MilegoIcons.minus,
+          MilegoIcons.check,
+          MilegoIcons.pause,
+          MilegoIcons.trophy,
+        ]) {
+          final mark = find.descendant(
+            of: cell.first,
+            matching: find.byIcon(icon),
+          );
+          expect(mark, findsOneWidget);
+          final rect = tester.getRect(mark);
+          expect(box.expandToInclude(rect), box);
+          expect(rect.width, greaterThanOrEqualTo(10));
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('mis en pause, un projet suspendu ne reprend pas', (
+      tester,
+    ) async {
+      final stopped = p(stops: [Suspension(april(5), april(20))]);
+      final app = await open(tester, stopped.pause(testDay), []);
+      await app.tapText('10');
+      expect(find.text('Fin de la suspension'), findsOneWidget);
+      expect(find.text('Reprise'), findsNothing);
     });
 
     testWidgets('un jour suspendu se lit aussi', (tester) async {

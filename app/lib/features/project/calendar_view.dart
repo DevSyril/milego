@@ -10,7 +10,7 @@ enum CalendarMark {
   milestoneReached,
   milestoneExpected,
   suspended,
-  resumed,
+  suspensionEnd,
   deadline,
   arrival,
 }
@@ -121,7 +121,11 @@ ProjectCalendarView calendarViewOf(BudgetSnapshot s, Project p, Day today) {
       s.start,
       const CalendarEvent(CalendarMark.suspended, 'Début de la suspension'),
     );
-    add(s.until, const CalendarEvent(CalendarMark.resumed, 'Reprise'));
+    // Not a return: a pause also ends it.
+    add(
+      s.until,
+      const CalendarEvent(CalendarMark.suspensionEnd, 'Fin de la suspension'),
+    );
   }
   if (reachedOn(p.target) case final day?) {
     add(day, const CalendarEvent(CalendarMark.arrival, 'Objectif atteint'));

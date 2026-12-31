@@ -22,7 +22,7 @@ import 'calendar_view.dart';
   CalendarMark.milestoneReached => (MilegoIcons.check, 'Palier atteint'),
   CalendarMark.milestoneExpected => (MilegoIcons.flag, 'Palier prévu'),
   CalendarMark.suspended => (MilegoIcons.pause, 'Suspension'),
-  CalendarMark.resumed => (MilegoIcons.play, 'Reprise'),
+  CalendarMark.suspensionEnd => (MilegoIcons.play, 'Fin de suspension'),
   CalendarMark.deadline => (MilegoIcons.bell, 'Échéance'),
   CalendarMark.arrival => (MilegoIcons.trophy, 'Arrivée'),
 };
@@ -209,7 +209,7 @@ class _DayCell extends StatelessWidget {
         : events.isEmpty
         ? c.softInk
         : c.ink;
-    final marks = {for (final e in events) e.mark}.take(2).toList();
+    final marks = {for (final e in events) e.mark};
     final cell = SizedBox(
       height: isLargeText(context) ? 66 : 54,
       child: CustomPaint(
@@ -239,17 +239,25 @@ class _DayCell extends StatelessWidget {
                   ),
                 ),
                 if (marks.isNotEmpty)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final mark in marks)
-                        Icon(
-                          _legendOf(mark).$1,
-                          size: 14,
-                          color: isSelected ? c.onAction : c.action,
+                  // Three a line, smaller from the third on.
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(
+                        width: 36,
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          children: [
+                            for (final mark in marks)
+                              Icon(
+                                _legendOf(mark).$1,
+                                size: marks.length > 2 ? 12 : 14,
+                                color: isSelected ? c.onAction : c.action,
+                              ),
+                          ],
                         ),
-                    ],
+                      ),
+                    ),
                   ),
               ],
             ),

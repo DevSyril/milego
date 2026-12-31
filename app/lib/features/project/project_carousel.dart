@@ -51,6 +51,9 @@ class _ProjectCarouselState extends State<ProjectCarousel> {
   /// While it goes to a card by itself, those it passes are not chosen.
   bool _isGoing = false;
 
+  /// Which way it went last: a new one ends the one before.
+  int _way = 0;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -93,12 +96,13 @@ class _ProjectCarouselState extends State<ProjectCarousel> {
       return;
     }
     _isGoing = true;
+    final way = ++_way;
     await controller.animateTo(
       offset,
       duration: Motion.medium,
       curve: Motion.arrive,
     );
-    _isGoing = false;
+    if (way == _way) _isGoing = false;
   }
 
   void _choose(int index) {

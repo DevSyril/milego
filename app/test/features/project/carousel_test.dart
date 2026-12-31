@@ -91,6 +91,33 @@ void main() {
     expect(selected(tester), 1);
   });
 
+  testWidgets('deux choix rapides ne passent pas par les autres cartes', (
+    tester,
+  ) async {
+    await open(tester, three);
+    void choose(int i) => tester
+        .widget<GestureDetector>(
+          find
+              .ancestor(
+                of: find.byType(ProjectCardFace).at(i),
+                matching: find.byType(GestureDetector),
+              )
+              .first,
+        )
+        .onTap!();
+    choose(1);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    choose(2);
+    final seen = <int>{};
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      seen.add(selected(tester));
+    }
+    expect(seen, {2});
+    expect(tester.getTopLeft(find.byType(ProjectCardFace).at(2)).dx, 24);
+  });
+
   testWidgets('chaque carte dit sa place', (tester) async {
     final semantics = tester.ensureSemantics();
     await open(tester, three);
