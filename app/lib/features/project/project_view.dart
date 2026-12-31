@@ -44,6 +44,7 @@ final class ProjectCard {
 String projectStateText(ProjectCard card, Day today) => switch (card.status) {
   ForecastStatus.reached => 'Objectif atteint',
   ForecastStatus.inactive => 'En pause',
+  ForecastStatus.suspended => 'Suspendu',
   ForecastStatus.stalled =>
     card.needsPlan ? 'Sans cotisation prévue' : "À l'arrêt",
   ForecastStatus.onTrack => switch (card.arrival) {

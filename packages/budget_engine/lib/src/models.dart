@@ -131,6 +131,29 @@ final class Milestone {
   final int amount;
 }
 
+/// A planned stop: from [start], until the day the project starts again.
+final class Suspension {
+  Suspension(this.start, this.until) {
+    if (until <= start) {
+      throw ArgumentError.value(until, 'until', 'must be after the start');
+    }
+  }
+  final Day start;
+  final Day until;
+
+  bool contains(Day day) => day >= start && day < until;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Suspension && other.start == start && other.until == until;
+
+  @override
+  int get hashCode => Object.hash(start, until);
+
+  @override
+  String toString() => '$start..<$until';
+}
+
 final class Project {
   Project({
     required this.id,
@@ -140,9 +163,13 @@ final class Project {
     required this.createdOn,
     this.resumedOn,
     this.status = ProjectStatus.active,
+    this.description = '',
     List<Milestone> milestones = const [],
+    List<Suspension> suspensions = const [],
     Funding? funding,
   })  : milestones = List.unmodifiable(milestones),
+        suspensions = List.unmodifiable(
+            [...suspensions]..sort((a, b) => a.start.compareTo(b.start))),
         funding = funding ?? const NoFunding() {
     _requirePositive(target, 'target');
     if (plannedMonthly < 0) {
@@ -151,6 +178,11 @@ final class Project {
     }
     if (milestones.length > 5) {
       throw ArgumentError('A project has at most 5 milestones');
+    }
+    for (var i = 1; i < this.suspensions.length; i++) {
+      if (this.suspensions[i].start < this.suspensions[i - 1].until) {
+        throw ArgumentError('Suspensions must not overlap');
+      }
     }
   }
 
@@ -163,14 +195,61 @@ final class Project {
   /// Last time the project started again after a pause.
   final Day? resumedOn;
   final ProjectStatus status;
+  final String description;
   final List<Milestone> milestones;
+
+  /// Oldest first, never overlapping. A suspended project stays active: it
+  /// starts again by itself.
+  final List<Suspension> suspensions;
   final Funding funding;
 
   Pocket get pocket => Pocket.project(id);
   bool get isActive => status == ProjectStatus.active;
 
-  /// The pace is measured from here.
-  Day get activeSince => resumedOn ?? createdOn;
+  /// The suspension under way, else the next one.
+  Suspension? suspensionOn(Day today) =>
+      suspensions.where((s) => s.until > today).firstOrNull;
+
+  bool isSuspendedOn(Day day) => suspensions.any((s) => s.contains(day));
+
+  /// Whether the project receives money by itself on [day].
+  bool isRunningOn(Day day) => isActive && !isSuspendedOn(day);
+
+  /// The pace is measured from here: the project starts afresh after a stop.
+  Day activeSinceOn(Day today) => suspensions
+      .where((s) => s.until <= today)
+      .map((s) => s.until)
+      .fold(resumedOn ?? createdOn, (a, b) => a > b ? a : b);
+
+  /// Replaces the suspension under way or to come. One under way can only
+  /// keep its [start].
+  Project suspend(Day start, Day until, {required Day today}) {
+    final current = suspensionOn(today);
+    final keepsStart = current != null && current.start == start;
+    if (start < today && !keepsStart) {
+      throw ArgumentError.value(start, 'start', 'must not be in the past');
+    }
+    final others = keepsStart
+        ? suspensions.where((s) => s != current)
+        : endSuspension(today).suspensions;
+    return copyWith(suspensions: [...others, Suspension(start, until)]);
+  }
+
+  /// Starts again on [today], or forgets a suspension that has not started.
+  Project endSuspension(Day today) => copyWith(suspensions: [
+        for (final s in suspensions)
+          if (s.until <= today)
+            s
+          else if (s.start < today)
+            Suspension(s.start, today),
+      ]);
+
+  /// Stops the project until [resume].
+  Project pause(Day today) =>
+      endSuspension(today).copyWith(status: ProjectStatus.paused);
+
+  Project resume(Day today) =>
+      copyWith(status: ProjectStatus.active, resumedOn: today);
 
   Project copyWith({
     String? name,
@@ -178,7 +257,9 @@ final class Project {
     int? plannedMonthly,
     Day? resumedOn,
     ProjectStatus? status,
+    String? description,
     List<Milestone>? milestones,
+    List<Suspension>? suspensions,
     Funding? funding,
   }) =>
       Project(
@@ -189,7 +270,9 @@ final class Project {
           createdOn: createdOn,
           resumedOn: resumedOn ?? this.resumedOn,
           status: status ?? this.status,
+          description: description ?? this.description,
           milestones: milestones ?? this.milestones,
+          suspensions: suspensions ?? this.suspensions,
           funding: funding ?? this.funding);
 }
 

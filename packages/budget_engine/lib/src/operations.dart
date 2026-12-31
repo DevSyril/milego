@@ -340,8 +340,9 @@ List<Movement> closePeriods({
     final id = 'close:${e.id}:$end';
     final left = envelopeAvailable(e, current, end, startDay);
     if (left <= 0 || known.contains(id)) continue;
-    final toProject =
-        e.leftover == Leftover.toProject && project != null && project.isActive;
+    final toProject = e.leftover == Leftover.toProject &&
+        project != null &&
+        project.isRunningOn(end);
     final closing = Movement(
         id: id,
         kind: MovementKind.closing,

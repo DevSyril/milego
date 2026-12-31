@@ -65,7 +65,7 @@ List<Advice> evaluateRules({
       : reducible
           .where((e) => proposeChallenge(e, journal, today) != null)
           .toList();
-  final projectActive = project != null && project.isActive;
+  final projectActive = project != null && project.isRunningOn(today);
 
   return [
     if (month.daysLeft(today) <= _lateReserveDays)

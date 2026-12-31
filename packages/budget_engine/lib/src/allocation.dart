@@ -52,7 +52,7 @@ AllocationProposal proposeAllocation({
       : (a.essential ? -1 : 1));
   final active = [
     for (final p in projects)
-      if (p.isActive) p
+      if (p.isRunningOn(from)) p
   ];
   final funded = <(Pocket, Funding)>[
     for (final e in ordered) (e.pocket, e.funding),

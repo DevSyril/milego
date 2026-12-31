@@ -56,8 +56,8 @@ void main() {
       expect(
           (resumed.id, resumed.name, resumed.target), ('moto', 'Moto', 500000));
       expect(resumed.createdOn, paused.createdOn);
-      expect(resumed.activeSince, Day(2027, 4, 1));
-      expect(paused.activeSince, Day(2026, 6, 1));
+      expect(resumed.activeSinceOn(Day(2027, 4, 10)), Day(2027, 4, 1));
+      expect(paused.activeSinceOn(Day(2027, 4, 10)), Day(2026, 6, 1));
       expect(resumed.plannedMonthly, 30000);
       expect((resumed.funding as FixedFunding).amount, 30000);
       expect(resumed.milestones.single.name, 'Casque');
