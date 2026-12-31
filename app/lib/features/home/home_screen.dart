@@ -52,68 +52,63 @@ class HomeScreen extends ConsumerWidget {
 
     return PlainBars(
       child: Scaffold(
-        body: Stack(
-          children: [
-            SafeArea(
-              bottom: false,
-              child: AmountMask(
-                isOn: isMasked,
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    margin,
-                    4,
-                    margin,
-                    DockScope.clearanceOf(context),
+        body: SafeArea(
+          bottom: false,
+          child: AmountMask(
+            isOn: isMasked,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                margin,
+                4,
+                margin,
+                DockScope.clearanceOf(context),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Header(isMasked: isMasked),
+                  const SizedBox(height: 12),
+                  for (final p in duePurchases(s, today)) PostponedCard(p),
+                  CurtainTarget(
+                    child: project != null
+                        ? ProjectTile(
+                            project,
+                            today,
+                            onTap: () {
+                              // The first card is this project.
+                              ref
+                                  .read(selectedProjectProvider.notifier)
+                                  .choose(null);
+                              onProject();
+                            },
+                          )
+                        : NoProjectTile(
+                            onCreate: () =>
+                                openScreen(context, const ProjectForm()),
+                          ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _Header(isMasked: isMasked),
-                      const SizedBox(height: 12),
-                      for (final p in duePurchases(s, today)) PostponedCard(p),
-                      CurtainTarget(
-                        child: project != null
-                            ? ProjectTile(
-                                project,
-                                today,
-                                onTap: () {
-                                  // The first card is this project.
-                                  ref
-                                      .read(selectedProjectProvider.notifier)
-                                      .choose(null);
-                                  onProject();
-                                },
-                              )
-                            : NoProjectTile(
-                                onCreate: () =>
-                                    openScreen(context, const ProjectForm()),
-                              ),
-                      ),
-                      const SizedBox(height: 12),
-                      _UnallocatedTile(view.unallocated),
-                      if (view.envelopes.isNotEmpty) ...[
-                        const SectionTitle('Enveloppes'),
-                        EnvelopeGrid(
-                          view.envelopes,
-                          onTap: (line) => line.flag == EnvelopeFlag.overspent
-                              ? showOverspendSheet(context, line.envelope)
-                              : openScreen(
-                                  context,
-                                  EnvelopeScreen(line.envelope.id),
-                                ),
-                        ),
-                      ],
-                      const ChallengeCard(),
-                      const CoachCard(),
-                      const CheckupCard(),
-                      const BackupCard(),
-                    ],
-                  ),
-                ),
+                  const SizedBox(height: 12),
+                  _UnallocatedTile(view.unallocated),
+                  if (view.envelopes.isNotEmpty) ...[
+                    const SectionTitle('Enveloppes'),
+                    EnvelopeGrid(
+                      view.envelopes,
+                      onTap: (line) => line.flag == EnvelopeFlag.overspent
+                          ? showOverspendSheet(context, line.envelope)
+                          : openScreen(
+                              context,
+                              EnvelopeScreen(line.envelope.id),
+                            ),
+                    ),
+                  ],
+                  const ChallengeCard(),
+                  const CoachCard(),
+                  const CheckupCard(),
+                  const BackupCard(),
+                ],
               ),
             ),
-            const _BottomFade(),
-          ],
+          ),
         ),
       ),
     );
@@ -150,36 +145,6 @@ class _Header extends ConsumerWidget {
       ),
     ],
   );
-}
-
-/// What scrolls behind the floating buttons goes away softly.
-class _BottomFade extends StatelessWidget {
-  const _BottomFade();
-
-  @override
-  Widget build(BuildContext context) {
-    final ground = context.colors.ground;
-    // Nothing shows between the buttons and the bar.
-    final solid = MediaQuery.paddingOf(context).bottom + dockGap + 12;
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0,
-      height: solid + 64,
-      child: IgnorePointer(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [ground.withValues(alpha: 0), ground, ground],
-              stops: [0, 64 / (solid + 64), 1],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _UnallocatedTile extends StatelessWidget {

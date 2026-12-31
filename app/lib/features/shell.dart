@@ -8,11 +8,19 @@ import '../core/motion.dart';
 import '../core/navigation.dart';
 import '../core/theme.dart';
 import 'afford/afford_screen.dart';
+import 'capsule_bar.dart';
 import 'entry/entry_screen.dart';
 import 'envelopes/envelopes_screen.dart';
 import 'home/home_screen.dart';
 import 'project/project_screen.dart';
 import 'report/report_screen.dart';
+
+const _tabs = [
+  (MilegoIcons.house, 'Accueil'),
+  (MilegoIcons.mail, 'Enveloppes'),
+  (MilegoIcons.flag, 'Projet'),
+  (MilegoIcons.chartNoAxesColumn, 'Bilan'),
+];
 
 /// The tabs, with the expense button always at hand.
 class Shell extends StatefulWidget {
@@ -51,49 +59,38 @@ class _ShellState extends State<Shell> {
       notifier: _dockHeight,
       child: Scaffold(
         extendBody: true,
-        body: _TabFade(
-          key: ValueKey(_tab),
-          isStill: !_hasMoved,
-          child: switch (_tab) {
-            0 => HomeScreen(onProject: () => _show(2)),
-            1 => const EnvelopesScreen(),
-            2 => const ProjectScreen(),
-            _ => const ReportScreen(),
-          },
+        body: Stack(
+          children: [
+            _TabFade(
+              key: ValueKey(_tab),
+              isStill: !_hasMoved,
+              child: switch (_tab) {
+                0 => HomeScreen(onProject: () => _show(2)),
+                1 => const EnvelopesScreen(),
+                2 => const ProjectScreen(),
+                _ => const ReportScreen(),
+              },
+            ),
+            BottomFade(isTall: _tab == 0),
+          ],
         ),
         floatingActionButtonLocation: const _DockLocation(),
         floatingActionButtonAnimator: FloatingActionButtonAnimator.noAnimation,
         floatingActionButton: Measured(
           height: _dockHeight,
-          child: _Dock(asks: _tab == 0),
+          child: _tab == 0
+              ? const _Ask()
+              : SizedBox(width: MediaQuery.sizeOf(context).width),
         ),
-        bottomNavigationBar: ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          child: NavigationBar(
-            selectedIndex: _tab,
-            animationDuration: Motion.of(context, Motion.medium),
-            onDestinationSelected: (tab) {
+        bottomNavigationBar: Builder(
+          builder: (context) => CapsuleBar(
+            tabs: _tabs,
+            selected: _tab,
+            onSelected: (tab) {
               if (tab != _tab) Touch.select();
               _show(tab);
             },
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(MilegoIcons.house),
-                label: 'Accueil',
-              ),
-              NavigationDestination(
-                icon: Icon(MilegoIcons.mail),
-                label: 'Enveloppes',
-              ),
-              NavigationDestination(
-                icon: Icon(MilegoIcons.flag),
-                label: 'Projet',
-              ),
-              NavigationDestination(
-                icon: Icon(MilegoIcons.chartNoAxesColumn),
-                label: 'Bilan',
-              ),
-            ],
+            onAdd: () => enterExpense(context),
           ),
         ),
       ),
@@ -150,11 +147,9 @@ class _DockLocation extends FloatingActionButtonLocation {
   );
 }
 
-class _Dock extends StatelessWidget {
-  const _Dock({required this.asks});
-
-  /// Whether "can I afford it?" is there too.
-  final bool asks;
+/// "Can I afford it?", on the home screen only.
+class _Ask extends StatelessWidget {
+  const _Ask();
 
   @override
   Widget build(BuildContext context) {
@@ -163,44 +158,28 @@ class _Dock extends StatelessWidget {
       width: MediaQuery.sizeOf(context).width,
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: pageMargin(context)),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            if (asks) ...[
-              Expanded(
-                child: Builder(
-                  builder: (button) => FilledButton(
-                    style: buttonStyle(
-                      c,
-                      face: c.question,
-                      on: Colors.white,
-                      minHeight: 60,
-                      radius: Radii.envelope,
-                    ),
-                    onPressed: () {
-                      Touch.select();
-                      openScreen(
-                        context,
-                        const AffordScreen(),
-                        from: button,
-                        face: c.question,
-                      );
-                    },
-                    child: const Text(
-                      "Je peux me l'offrir ?",
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-            ],
-            FloatingActionButton(
-              tooltip: 'Nouvelle dépense',
-              onPressed: () => enterExpense(context),
-              child: const Icon(MilegoIcons.plus),
+        child: Builder(
+          builder: (button) => FilledButton(
+            style: buttonStyle(
+              c,
+              face: c.question,
+              on: Colors.white,
+              radius: Radii.envelope,
             ),
-          ],
+            onPressed: () {
+              Touch.select();
+              openScreen(
+                context,
+                const AffordScreen(),
+                from: button,
+                face: c.question,
+              );
+            },
+            child: const Text(
+              "Je peux me l'offrir ?",
+              textAlign: TextAlign.center,
+            ),
+          ),
         ),
       ),
     );

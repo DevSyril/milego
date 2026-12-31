@@ -141,7 +141,8 @@ void main() {
           tester,
           brightness: brightness,
           textScale: scale,
-          size: scale == 1 ? const Size(360, 1200) : const Size(360, 640),
+          // High enough for the floating button not to cut a line of text.
+          size: scale == 1 ? const Size(360, 1260) : const Size(360, 640),
           snapshot: budget(
             unallocated: 5000,
             project: project(),

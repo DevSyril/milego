@@ -1,10 +1,10 @@
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// How far the floating buttons are from the bar below them.
+/// How far the floating button is from the bar below them.
 const dockGap = 12.0;
 
-/// The height of the buttons that float above the tabs, for what scrolls
+/// The height of what floats above the tabs, if anything, for what scrolls
 /// behind: its last item has to clear them.
 class DockScope extends InheritedNotifier<ValueNotifier<double>> {
   const DockScope({
@@ -20,7 +20,7 @@ class DockScope extends InheritedNotifier<ValueNotifier<double>> {
         ?.notifier
         ?.value;
     return MediaQuery.paddingOf(context).bottom +
-        (dock == null ? 0 : dockGap + dock) +
+        (dock == null || dock == 0 ? 0 : dockGap + dock) +
         20;
   }
 }

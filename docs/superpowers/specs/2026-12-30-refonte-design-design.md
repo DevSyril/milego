@@ -193,7 +193,7 @@ Quatre fichiers statiques d'environ 40 Ko : `Outfit-Regular` (400), `-Medium` (5
 | `r14` | 14 | Champ dans une carte |
 | `r18` | 18 | Choix, message, champ seul |
 | `r20` | 20 | Boutons, ligne de modèle |
-| `r22` | 22 | Bas d'une enveloppe, bouton + |
+| `r22` | 22 | Bas d'une enveloppe, bouton Question |
 | `r24` | 24 | Cartes |
 | `r32` | 32 | Carte projet, panneau de réponse, haut d'une feuille, dialogue |
 | `r36` | 36 | Bas de l'aplat de l'onglet Projet |
@@ -434,8 +434,8 @@ Le tout reste dans le `Semantics(liveRegion: true)` actuel ; frise et barre en s
 
 - **Barre haute :** 56, fond `fond`, sans élévation au défilement. Retour : bouton rond de 48 (`arrow-left`), via `ActionIconThemeData`, pour garder le widget `BackButton`. Dans Dépense, la même icône devient `x`. Titre `barre`, à gauche.
 - **Titres d'onglet** (Enveloppes, Historique) : `titreL` dans la page, à 12 sous la zone sûre. Pas d'`AppBar`.
-- **Barre d'onglets (`NavigationBar`) :** hauteur 72 et zone sûre, `surface`, coins hauts de 28, pastille 62 × 34 en `action`, icône active `surAction`, texte `encre` 600.
-- **Boutons flottants :** 12 au-dessus de la barre d'onglets. Accueil : Question et Plus, écart de 10. Autres onglets : Plus à droite. La marge du bas est mesurée, jamais fixe : barre, zone sûre, boutons et texte agrandi compris. **Une fois la page défilée jusqu'au bout, le dernier élément est entièrement au-dessus des boutons**, à l'accueil comme sur Projet.
+- **Barre d'onglets (`CapsuleBar`) :** capsule flottante de 60 avec le + à côté. Voir `2026-12-31-barre-capsule-design.md`.
+- **Boutons flottants :** accueil seulement : Question, 12 au-dessus de la barre d'onglets. La marge du bas est mesurée, jamais fixe : barre, zone sûre, boutons et texte agrandi compris. **Une fois la page défilée jusqu'au bout, le dernier élément est entièrement au-dessus des boutons**, à l'accueil comme sur Projet.
 - **Feuille :** `surface` en clair et en sombre, rayon haut 32, poignée 36 × 4 en `controle`, marges 24. Voile `#0B1F18` à 40 %.
 - **Dialogue (`AlertDialog`) :** `surface`, rayon 32, marges 24, titre `titreM`, bouton texte puis bouton principal. À partir d'une échelle de texte de 1,3, les boutons s'empilent.
 - **Message (`SnackBar`) :** flottant, `message`, rayon 18, marges 16, action en 600. Il se place au-dessus des boutons flottants. 6 secondes, inchangé.
