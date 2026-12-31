@@ -80,6 +80,7 @@ void main() {
     expect(find.text('3 sur 10'), findsOneWidget);
     expect(await kinds(app), [photo, photo, video]);
     expect(app.media.files, hasLength(3));
+    expect(app.gallery.cleanings, 1);
   });
 
   testWidgets('la couverture est la première photo, pas une vidéo', (
@@ -143,6 +144,7 @@ void main() {
     await app.tapText(add);
     expect(find.textContaining("Ce n'est pas enregistré."), findsOneWidget);
     expect(await kinds(app), isEmpty);
+    expect(app.gallery.cleanings, 1);
   });
 
   testWidgets('renoncer ne change rien', (tester) async {
@@ -162,6 +164,19 @@ void main() {
     await app.tapText('Annuler');
     expect((await app.load()).mediaOf('moto').first.id, 'm0');
     expect(app.media.files, contains('m0'));
+  });
+
+  testWidgets('en ajouter une ferme l\'annulation d\'un retrait', (
+    tester,
+  ) async {
+    final app = await open(tester, media: List.filled(10, photo));
+    await app.tap(tiles.first);
+    await app.tap(find.byTooltip('Retirer'));
+    expect(find.text('Annuler'), findsOneWidget);
+    choose(app, [photo]);
+    await app.tapText(add);
+    expect(find.text('Annuler'), findsNothing);
+    expect(find.text('10 sur 10'), findsOneWidget);
   });
 
   testWidgets('une photo illisible laisse une case neutre', (tester) async {

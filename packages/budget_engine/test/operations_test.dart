@@ -47,7 +47,7 @@ List<Movement> close(Journal j, Envelope e, Day on,
         {Project? into, Day? closedThrough}) =>
     closePeriods(
         envelopes: [e],
-        project: into,
+        projectOn: (_) => into,
         journal: j,
         closedThrough: closedThrough ?? Day(2027, 3, 31),
         today: on,

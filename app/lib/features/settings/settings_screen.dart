@@ -32,12 +32,14 @@ class SettingsScreen extends ConsumerWidget {
     if (confirmed != true) return;
     final repository = ref.read(repositoryProvider);
     final media = ref.read(mediaFilesProvider);
+    final picker = ref.read(mediaPickerProvider);
     final file = await ref.read(databaseFileProvider.future);
     if (!context.mounted) return;
     final deleted = await trySaving(context, () async {
       deleteSetAsideDatabases(file);
       await repository.deleteEverything();
       await media.sweep(const {});
+      await picker.clean();
     });
     if (deleted && context.mounted) {
       ScaffoldMessenger.of(context).clearSnackBars();

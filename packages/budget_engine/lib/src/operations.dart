@@ -310,12 +310,13 @@ List<Movement> reconcile({
 }
 
 /// Handles what is left in each envelope for every period that ended after
-/// [closedThrough] and before [today], oldest first.
+/// [closedThrough] and before [today], oldest first. [projectOn] is the main
+/// project on the last day of a period.
 ///
 /// Movement ids are derived from the period, so a period is closed once.
 List<Movement> closePeriods({
   required List<Envelope> envelopes,
-  Project? project,
+  Project? Function(Day end)? projectOn,
   required Journal journal,
   required Day closedThrough,
   required Day today,
@@ -340,6 +341,7 @@ List<Movement> closePeriods({
     final id = 'close:${e.id}:$end';
     final left = envelopeAvailable(e, current, end, startDay);
     if (left <= 0 || known.contains(id)) continue;
+    final project = projectOn?.call(end);
     final toProject = e.leftover == Leftover.toProject &&
         project != null &&
         project.isRunningOn(end);

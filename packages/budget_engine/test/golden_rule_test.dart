@@ -107,7 +107,7 @@ void main() {
           today = today.addDays(random.nextInt(10));
           final closing = closePeriods(
               envelopes: envelopes,
-              project: project,
+              projectOn: (_) => project,
               journal: j,
               closedThrough: closedThrough,
               today: today,

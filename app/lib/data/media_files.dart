@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import 'providers.dart';
 
@@ -50,7 +51,10 @@ final class FileMediaFiles implements MediaFiles {
   @override
   Future<void> write(String id, Uint8List bytes) async {
     await _dir.create(recursive: true);
-    await file(id).writeAsBytes(bytes, flush: true);
+    // Beside it first: a full phone must not damage a photo already there.
+    final part = File('${file(id).path}.part');
+    await part.writeAsBytes(bytes, flush: true);
+    await part.rename(file(id).path);
   }
 
   @override
@@ -95,6 +99,9 @@ final class PickedMedia {
 abstract interface class MediaPicker {
   /// Empty when the user gives up.
   Future<List<PickedMedia>> pick({required int limit});
+
+  /// Deletes every copy that choosing left behind.
+  Future<void> clean();
 }
 
 /// Android's own picker: the app only sees what the user chose.
@@ -112,24 +119,48 @@ final class GalleryPicker implements MediaPicker {
     return [
       // Older phones ignore the limit.
       for (final f in picked.take(limit))
-        PickedMedia(
-          File(f.path),
-          _isVideo(f) ? MediaKind.video : MediaKind.photo,
-        ),
+        PickedMedia(File(f.path), mediaKindOf(f.path, f.mimeType)),
     ];
   }
 
-  static bool _isVideo(XFile f) =>
-      f.mimeType?.startsWith('video/') ??
+  @override
+  Future<void> clean() async =>
+      deletePickedCopies(await getTemporaryDirectory());
+}
+
+/// Android rarely says the type, and names videos in many ways: what is not
+/// known as a photo is one.
+MediaKind mediaKindOf(String path, [String? mimeType]) {
+  final isPhoto =
+      mimeType?.startsWith('image/') ??
       const {
-        '.mp4',
-        '.m4v',
-        '.mov',
-        '.3gp',
-        '.webm',
-        '.mkv',
-        '.avi',
-      }.contains(p.extension(f.path).toLowerCase());
+        '.jpg',
+        '.jpeg',
+        '.png',
+        '.webp',
+        '.gif',
+        '.heic',
+        '.heif',
+        '.avif',
+        '.bmp',
+      }.contains(p.extension(path).toLowerCase());
+  return isPhoto ? MediaKind.photo : MediaKind.video;
+}
+
+final _uuid = RegExp(r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$');
+
+/// The picker copies each original to a folder of [cache] named by a UUID,
+/// then a reduced photo beside, and leaves them there.
+Future<void> deletePickedCopies(Directory cache) async {
+  if (!await cache.exists()) return;
+  await for (final f in cache.list()) {
+    final name = p.basename(f.path);
+    if (f is Directory && _uuid.hasMatch(name)) {
+      await f.delete(recursive: true);
+    } else if (f is File && name.startsWith('scaled_')) {
+      await f.delete();
+    }
+  }
 }
 
 /// Only read below [launchProvider], once the budget is open.

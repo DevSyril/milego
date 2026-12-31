@@ -57,6 +57,22 @@ void main() {
     await app.tapText('OK');
   }
 
+  testWidgets('avec deux projets, l\'écran reste sur celui qu\'on arrête', (
+    tester,
+  ) async {
+    final app = await open(tester, [named('Moto'), named('Études', month: 3)]);
+    await app.tapText('Suspendre pour une période');
+    await pick(app, 'Choisir la date de reprise', '20');
+    await app.tapText('Suspendre');
+    expect(find.text('Mettre Moto en pause'), findsOneWidget);
+    await app.tapText('Reprendre maintenant');
+    expect(find.text('Mettre Moto en pause'), findsOneWidget);
+    await app.tapText('Mettre Moto en pause');
+    expect(find.text('Reprendre'), findsOneWidget);
+    await app.tapText('Reprendre');
+    expect(find.text('Mettre Moto en pause'), findsOneWidget);
+  });
+
   testWidgets('suspendre du jour jusqu\'à une date', (tester) async {
     final app = await open(tester, [named('Moto')]);
     await app.tapText('Suspendre pour une période');

@@ -179,6 +179,9 @@ final class MemoryMediaFiles implements MediaFiles {
 /// The phone's gallery. An empty [picked] means that the user gave up.
 final class MemoryMediaPicker implements MediaPicker {
   List<PickedMedia> picked = const [];
+
+  /// How many times the copies were deleted.
+  int cleanings = 0;
   final limits = <int>[];
 
   @override
@@ -186,6 +189,9 @@ final class MemoryMediaPicker implements MediaPicker {
     limits.add(limit);
     return picked;
   }
+
+  @override
+  Future<void> clean() async => cleanings++;
 }
 
 /// The app on a small phone, with a real repository in memory.

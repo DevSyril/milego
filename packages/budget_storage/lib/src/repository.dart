@@ -310,9 +310,12 @@ final class BudgetRepository {
         (_db.delete(_db.projectMediaItems)..where((t) => t.id.equals(id))).go(),
   );
 
-  Future<void> restoreMedia(ProjectMedia m) => _transaction(
-    () => _db.into(_db.projectMediaItems).insertOnConflictUpdate(mediaRow(m)),
-  );
+  Future<void> restoreMedia(ProjectMedia m) => _transaction(() async {
+    if ((await load()).mediaOf(m.projectId).length >= maxProjectMedia) {
+      throw StateError('Too many photos and videos');
+    }
+    await _db.into(_db.projectMediaItems).insertOnConflictUpdate(mediaRow(m));
+  });
 
   /// Records the last [movements] of [p], saved with its new status.
   Future<void> closeProject(Project p, List<Movement> movements) =>
@@ -433,7 +436,7 @@ final class BudgetRepository {
       await record(
         closePeriods(
           envelopes: s.envelopes,
-          project: s.mainProjectOn(today),
+          projectOn: s.mainProjectOn,
           journal: s.journal,
           closedThrough: closedThrough ?? created.first.addDays(-1),
           today: today,

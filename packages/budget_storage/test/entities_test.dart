@@ -548,6 +548,27 @@ void main() {
       final journal = (await repo.load()).journal;
       expect(journal.balance(const Pocket.project('b')), 5000);
     });
+    test('un reste d\'avant l\'arrêt va encore au principal', () async {
+      await repo.saveProject(
+        p('a', month: 3, stop: Suspension(Day(2027, 5, 1), Day(2027, 6, 1))),
+      );
+      await repo.record([opening(5000, Day(2027, 4, 1))]);
+      await repo.saveEnvelope(
+        Envelope(
+          id: 'fun',
+          name: 'Loisirs',
+          position: 0,
+          createdOn: Day(2027, 4, 1),
+          leftover: Leftover.toProject,
+        ),
+      );
+      await repo.record([
+        transfer(5000, Day(2027, 4, 1), const Pocket.envelope('fun')),
+      ]);
+      await repo.closeEndedPeriods(Day(2027, 5, 1));
+      final journal = (await repo.load()).journal;
+      expect(journal.balance(const Pocket.project('a')), 5000);
+    });
   });
 
   group('photos et vidéos', () {
@@ -555,6 +576,16 @@ void main() {
     setUp(() async {
       repo = await newRepository();
       await repo.saveProject(project('moto'));
+    });
+    test('annuler un retrait ne dépasse pas la limite', () async {
+      await repo.addMedia('moto', [
+        for (var i = 0; i < maxProjectMedia; i++) ('m$i', MediaKind.photo),
+      ]);
+      final first = (await repo.load()).mediaOf('moto').first;
+      await repo.removeMedia(first.id);
+      await repo.addMedia('moto', [('new', MediaKind.photo)]);
+      await expectLater(repo.restoreMedia(first), throwsStateError);
+      expect((await repo.load()).media, hasLength(maxProjectMedia));
     });
     Future<List<String>> ids() async => [
       for (final m in (await repo.load()).mediaOf('moto')) m.id,

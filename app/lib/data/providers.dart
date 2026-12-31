@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:budget_engine/budget_engine.dart';
@@ -9,6 +10,7 @@ import 'package:uuid/uuid.dart';
 
 import 'key_store.dart';
 import 'launcher.dart';
+import 'media_files.dart';
 
 final keyStoreProvider = Provider<DatabaseKeyStore>((_) => SecureKeyStore());
 
@@ -26,6 +28,8 @@ final launchProvider = FutureProvider<LaunchResult>((ref) async {
       await result.close();
     } else {
       ref.onDispose(result.close);
+      // Android may have killed the app before it was done.
+      unawaited(ref.read(mediaPickerProvider).clean().catchError((_) {}));
     }
   }
   return result;

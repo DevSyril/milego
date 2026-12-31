@@ -218,7 +218,7 @@ void main() {
         leftover: Leftover.toProject);
     List<Movement> close(Project p) => closePeriods(
         envelopes: [fun],
-        project: p,
+        projectOn: (_) => p,
         journal: Journal([move(5000, created, to: fun.pocket)]),
         closedThrough: created.addDays(-1),
         today: Day(2027, 5, 20),

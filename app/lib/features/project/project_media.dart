@@ -47,6 +47,8 @@ class _ProjectMediaSectionState extends ConsumerState<ProjectMediaSection> {
     final repository = ref.read(repositoryProvider);
     final newId = ref.read(newIdProvider);
     final picker = ref.read(mediaPickerProvider);
+    // Taking a removal back could go over the limit.
+    messenger.removeCurrentSnackBar();
     try {
       var tooHeavy = 0;
       final isSaved = await trySavingWith(messenger, () async {
@@ -55,7 +57,6 @@ class _ProjectMediaSectionState extends ConsumerState<ProjectMediaSection> {
           if (picked.kind == MediaKind.video &&
               picked.file.statSync().size > _maxVideoMegabytes * 1024 * 1024) {
             tooHeavy++;
-            _drop(picked.file);
             continue;
           }
           final id = newId();
@@ -84,15 +85,11 @@ class _ProjectMediaSectionState extends ConsumerState<ProjectMediaSection> {
       }
     } finally {
       if (mounted) setState(() => _isAdding = false);
-    }
-  }
-
-  /// The copy that the picker made.
-  static void _drop(File copy) {
-    try {
-      copy.deleteSync();
-    } on FileSystemException {
-      // Android clears what is left of the cache.
+      try {
+        await picker.clean();
+      } on FileSystemException {
+        // The next launch tries again.
+      }
     }
   }
 

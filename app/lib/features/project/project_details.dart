@@ -19,6 +19,7 @@ import '../envelopes/move_money_screen.dart';
 import 'finish_project_screen.dart';
 import 'project_actions.dart';
 import 'project_calendar.dart';
+import 'project_carousel.dart';
 import 'project_media.dart';
 import 'project_form.dart';
 import 'project_view.dart';
@@ -72,7 +73,10 @@ class ProjectDetails extends ConsumerWidget {
     final today = ref.watch(todayProvider);
     final c = context.colors;
     final text = context.text;
+    // It may no longer be the first one: the screen stays on it.
+    void stay() => ref.read(selectedProjectProvider.notifier).choose(p.id);
     void save(Project changed) {
+      stay();
       final repository = ref.read(repositoryProvider);
       trySaving(context, () => repository.saveProject(changed));
     }
@@ -82,7 +86,10 @@ class ProjectDetails extends ConsumerWidget {
     final main = FilledButton(
       style: _sideBySide,
       onPressed: !p.isActive
-          ? () => resumeProject(context, ref, p)
+          ? () {
+              stay();
+              resumeProject(context, ref, p);
+            }
           : isSuspended
           ? () => save(p.endSuspension(today))
           : () => openScreen(context, MoveMoneyScreen(to: p.pocket)),
@@ -222,7 +229,10 @@ class ProjectDetails extends ConsumerWidget {
                 label: suspension == null
                     ? 'Suspendre pour une période'
                     : 'Modifier la suspension',
-                onTap: () => openScreen(context, SuspendScreen(p)),
+                onTap: () {
+                  stay();
+                  openScreen(context, SuspendScreen(p));
+                },
               ),
             if (suspension != null && !isSuspended)
               ListRow.action(
