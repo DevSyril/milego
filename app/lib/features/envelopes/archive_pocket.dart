@@ -38,7 +38,7 @@ Future<bool> archivePocket(
         SnackBar(
           content: Text(
             'Il manque ${formatFrancs(-left)} dans $name. Ajoute cet argent '
-            "d'abord.",
+            "d'abord."
           ),
         ),
       );
