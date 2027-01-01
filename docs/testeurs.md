@@ -65,6 +65,31 @@ Une version construite sans la clé porte un nom qui finit par `-essai` : ne l'e
 
 Pour chaque nouvelle version, augmente le nombre après le `+` dans `app/pubspec.yaml`. Il ne doit jamais diminuer.
 
+### Ou laisser GitHub les construire
+
+`.github/workflows/release.yml` lance les tests, construit les deux APK signés et les publie dans une release GitHub.
+
+**Une seule fois**, après avoir créé la clé (partie 2), confie-la aux secrets du dépôt. La seconde commande demande le mot de passe sans l'afficher :
+
+```bash
+base64 -w0 ~/milego-release.jks | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD
+```
+
+Le workflow attend l'alias `milego` et un seul mot de passe, pour le fichier et pour la clé.
+
+**Pour chaque version**, augmente `version` dans `app/pubspec.yaml`, commite et pousse, puis pose le tag correspondant :
+
+```bash
+git tag v1.0.0+3
+git push origin v1.0.0+3
+```
+
+- Le tag doit être `v` suivi de la version exacte, sinon rien n'est publié.
+- Sans la clé, ou si un test échoue, rien n'est publié non plus.
+- Lancé à la main (*Actions > Release > Run workflow*), il construit seulement les APK, à récupérer pendant 7 jours dans la page du lancement. Ceux dont le nom contient `-essai` ne doivent pas être envoyés.
+- Tant que le dépôt est privé, les testeurs ne voient pas ses releases : télécharge l'APK et envoie-le toi-même.
+
 ## 4. Message aux testeurs
 
 > Merci de tester Milego pendant 30 jours !

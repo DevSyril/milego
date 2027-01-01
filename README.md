@@ -110,6 +110,8 @@ cd app
 flutter build apk --release --split-per-abi
 ```
 
+Pousser un tag comme `v1.0.0+3`, identique à la version de `app/pubspec.yaml`, fait construire les APK signés par GitHub et les publie dans une release.
+
 Sans clé de signature, le nom de la version finit par `-essai` : elle ne doit pas être distribuée. La création de la clé, la signature et l'envoi aux testeurs sont décrits dans [docs/testeurs.md](docs/testeurs.md).
 
 ## Documentation
